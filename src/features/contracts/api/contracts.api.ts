@@ -1,3 +1,5 @@
+import { apiV1BaseUrl } from '@/shared/constants/env';
+import { contractPdf } from '@/shared/utils/documentBlob';
 let inFlightContracts: Promise<EnterpriseContract[]> | null = null;
 let lastContractsFetch = 0;
 let cachedContractsList: EnterpriseContract[] | null = null;
@@ -391,8 +393,10 @@ export const contractsApi = {
     return apiClient.get<{ organizations: any[]; leads: any[] }>('/api/enterprise-contracts/customers');
   },
 
-  getPdfUrl: (contractId: string): string => {
-    const base = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-    return `${base}/api/v1/enterprise-contracts/${contractId}/pdf`;
+  getPdf: (contractId: string, download = false): Promise<Blob> => {
+    const path = `/enterprise-contracts/${encodeURIComponent(contractId)}/pdf`;
+    const override = import.meta.env.VITE_API_URL?.trim();
+    const url = override ? `${apiV1BaseUrl(override)}${path}` : path;
+    return contractPdf(apiClient.get<Blob>(download ? `${url}?download=true` : url, { responseType: 'blob' }));
   },
 };
