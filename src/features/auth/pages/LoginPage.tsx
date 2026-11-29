@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth, isUserStaffOrAdmin } from '@/app/providers';
 import { ROUTES } from '@/shared/constants/routes';
+import { env } from '@/shared/constants/env';
 import { ApiError } from '@/services/api/apiError';
 import logo from '@/assets/logo.png';
 import alsm3dBg from '@/assets/alsm-3d-bg.jpg';
@@ -354,7 +355,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    const userPortalUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
+                    const userPortalUrl = env.userPortalUrl;
                     const callbackUrl = `${window.location.origin}/auth/callback`;
                     window.location.href = `${userPortalUrl}/login?returnTo=${encodeURIComponent(callbackUrl)}&auto_google=1`;
                   }}
@@ -513,7 +514,7 @@ function toErrorMessage(err: unknown): string {
     }
     if (errorObj.message) {
       if (errorObj.message.includes('Network Error') || errorObj.message.includes('ERR_FAILED')) {
-        return 'Cannot connect to Backend server (http://localhost:3000). Please check backend service.';
+        return `Cannot connect to Backend server (${env.apiBaseUrl}). Please check backend service.`;
       }
       return errorObj.message;
     }

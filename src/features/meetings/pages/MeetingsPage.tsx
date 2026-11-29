@@ -396,18 +396,12 @@ export const MeetingsPage: React.FC = () => {
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#0652CC] bg-[#E8F1FF] px-2.5 py-0.5 rounded-full">
                 Enterprise Collaboration
               </span>
-              <span className="text-xs font-semibold text-[#6B778C]">
-                Google Meet API Integrated
-              </span>
+
             </div>
             <h1 className="text-2xl font-black text-[#091E42] tracking-tight">
               Meeting Requests
             </h1>
-            <p className="text-xs text-[#42526E] max-w-2xl leading-relaxed">
-              Schedule and manage consultations with your assigned ALSM modernization team. Connect
-              with Solutions Architects for AST conversion mappings, Spring Boot microservice
-              architectures, and delivery reviews.
-            </p>
+      
           </div>
 
           <div className="flex items-center space-x-2.5 shrink-0">

@@ -64,7 +64,10 @@ const BulkConvertContent: React.FC = () => {
 
   const handleStartConversion = () => {
     bulkConvert.mutate(selectedIds, {
-      onSuccess: () => navigate(ROUTES.PROJECTS.SCREENS(projectId)),
+      onSuccess: () =>
+        navigate(ROUTES.PROJECTS.SCREENS(projectId), {
+          state: { startPolling: true, screenIds: selectedIds },
+        }),
     });
   };
 

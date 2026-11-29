@@ -8,6 +8,7 @@ import { useWorkspace } from '@/context/WorkspaceContext';
 
 import { Web1ThemeProvider, useWeb1Theme } from '@/context/Web1ThemeContext';
 import { ROUTES } from '@/shared/constants/routes';
+import { env } from '@/shared/constants/env';
 import { billingService } from '@/features/billing/services/billing.service';
 
 const getInitials = (name?: string) => {
@@ -93,7 +94,7 @@ export const AppLayoutContent: React.FC = () => {
     try {
       await logout();
     } finally {
-      const userPortalUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
+      const userPortalUrl = env.userPortalUrl;
       const callbackUrl = `${window.location.origin}/auth/callback`;
       window.location.href = `${userPortalUrl}/login?returnTo=${encodeURIComponent(callbackUrl)}`;
     }

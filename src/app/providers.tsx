@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { authService } from '@/features/auth/services/auth.service';
 import { apiClient } from '@/services/api/apiClient';
 import { tokenStore } from '@/services/api/tokenStore';
+import { env } from '@/shared/constants/env';
 import type { AuthState, LoginCredentials, RegisterData, RegisterResponse, User } from '@/features/auth/types/auth';
 
 interface AuthContextType extends AuthState {
@@ -96,7 +97,7 @@ export function getTargetHandoffUrl(u: User | null | undefined): string | null {
 
   // 2. Internal staff / admin -> redirect to Web 2 Staff Portal
   if (isUserStaffOrAdmin(u)) {
-    const staffUrl = import.meta.env.VITE_STAFF_PORTAL_URL || "http://localhost:3002";
+    const staffUrl = env.staffPortalUrl;
     return `${staffUrl}/auth/callback`;
   }
 
@@ -106,7 +107,7 @@ export function getTargetHandoffUrl(u: User | null | undefined): string | null {
   }
 
   // 4. Other standard users without Web 3 access -> redirect to Web 1 User Portal
-  const userPortalUrl = import.meta.env.VITE_USER_PORTAL_URL || "http://localhost:5173";
+  const userPortalUrl = env.userPortalUrl;
   return `${userPortalUrl}/auth/callback`;
 }
 
@@ -115,7 +116,7 @@ export function getTargetHandoffUrl(u: User | null | undefined): string | null {
  * Clears FE3 tokens so that on any back-navigation FE3 won't loop.
  */
 export function redirectUserToPortal(targetUrl?: string | null): void {
-  const staffUrl = import.meta.env.VITE_STAFF_PORTAL_URL || "http://localhost:3002";
+  const staffUrl = env.staffPortalUrl;
   const target = targetUrl || `${staffUrl}/auth/callback`;
   void tokenStore.handoff(({ accessToken, refreshToken }) => {
     if (target.includes('#')) {

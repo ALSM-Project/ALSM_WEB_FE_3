@@ -3,6 +3,7 @@ let lastContractsFetch = 0;
 let cachedContractsList: EnterpriseContract[] | null = null;
 
 import { apiClient } from '@/services/api/apiClient';
+import { env } from '@/shared/constants/env';
 
 export type ServiceMode = 'SELF_SERVICE_CONVERSION' | 'SELF_SERVICE' | 'WE_CONVERT_FOR_YOU' | 'HYBRID';
 
@@ -392,7 +393,7 @@ export const contractsApi = {
   },
 
   getPdfUrl: (contractId: string): string => {
-    const base = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+    const base = env.apiBaseUrl.replace(/\/+$/, '');
     return `${base}/api/v1/enterprise-contracts/${contractId}/pdf`;
   },
 };
