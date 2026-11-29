@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { AxiosError, AxiosInstance, AxiosProgressEvent, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
-import { env } from '@/shared/constants/env';
+import { apiV1BaseUrl, env } from '@/shared/constants/env';
 import { ApiError } from './apiError';
 import { tokenStore, type AuthTokens } from './tokenStore';
 
@@ -43,7 +43,7 @@ export class ApiClient {
   private authFailureHandler: (() => void) | null = null;
 
   constructor() {
-    this.baseUrl = `${env.apiBaseUrl.replace(/\/+$/, '')}/api/v1`;
+    this.baseUrl = apiV1BaseUrl(env.apiBaseUrl);
     this.axios = axios.create({
       baseURL: this.baseUrl,
       timeout: Number(import.meta.env.VITE_API_TIMEOUT_MS ?? 30000),

@@ -1,3 +1,4 @@
+import { useDocumentPreview } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -32,6 +33,8 @@ export const ContractsDashboardPage: React.FC = () => {
   const [serviceFilter, setServiceFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [pdfContract, setPdfContract] = useState<EnterpriseContract | null>(null);
+  const pdf = useDocumentPreview(pdfContract?.id, contractsApi.getPdf);
 
   // Quick Action Modal states
   const [quickSignContract, setQuickSignContract] = useState<EnterpriseContract | null>(null);
@@ -466,15 +469,15 @@ export const ContractsDashboardPage: React.FC = () => {
                           <span>View</span>
                         </button>
 
-                        <a
-                          href={contractsApi.getPdfUrl(c.id)}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => setPdfContract(c)}
                           className="p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg transition-colors inline-block"
-                          title="Preview HTML / Print PDF"
+                          aria-label="Preview or download PDF"
+                          title="Preview or download PDF"
                         >
                           <Download className="w-3.5 h-3.5" />
-                        </a>
+                        </button>
 
                         {/* Sign Action: Navigate to full-page formal contract document */}
                         {!c.signingStatus?.customer && c.status !== 'ACTIVE' && (
@@ -584,6 +587,18 @@ export const ContractsDashboardPage: React.FC = () => {
           </div>
         </Modal>
       )}
+      <Modal isOpen={Boolean(pdfContract)} onClose={() => setPdfContract(null)} title="Contract PDF" maxWidth="2xl">
+        {pdf?.url ? (
+          <>
+            <iframe src={pdf.url} title="Contract PDF" className="w-full h-[55vh] border-none" />
+            <a className="mt-3 inline-block font-semibold text-[#244A70] underline" href={pdf.url} download={`ALSM-Contract-${pdfContract?.contractNumber}.pdf`}>
+              Download PDF
+            </a>
+          </>
+        ) : (
+          <p role={pdf?.error ? 'alert' : 'status'}>{pdf?.error ?? 'Loading contract document…'}</p>
+        )}
+      </Modal>
     </PageContainer>
   );
 };

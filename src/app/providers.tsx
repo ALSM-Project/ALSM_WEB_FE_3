@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { authService } from '@/features/auth/services/auth.service';
 import { apiClient } from '@/services/api/apiClient';
 import { tokenStore } from '@/services/api/tokenStore';
-import { env } from '@/shared/constants/env';
+import { approvedCallback, fragmentHandoff, preferredOrigin } from './handoffUrl';
 import type { AuthState, LoginCredentials, RegisterData, RegisterResponse, User } from '@/features/auth/types/auth';
 
 interface AuthContextType extends AuthState {
@@ -65,67 +65,21 @@ export function isUserPartner(u: User | null | undefined): boolean {
   return partnerRoles.includes(role) || roles.some((r) => partnerRoles.includes(r));
 }
 
-/**
- * Determine target portal URL for token handoff in Web 3:
- * 1. returnTo query param if present
- * 2. Staff/Admin roles -> Web 2 Staff Portal (VITE_STAFF_PORTAL_URL || http://localhost:3002/auth/callback)
- * 3. Partner and workspace users with Web 3 access stay in Web 3 (null)
- * 4. Other standard users without Web 3 access -> Web 1 User Portal (VITE_USER_PORTAL_URL || http://localhost:5173/auth/callback)
- */
-export function getTargetHandoffUrl(u: User | null | undefined): string | null {
-  if (!u) return null;
-
-  // 1. Check if returnTo query parameter is in URL
-  if (typeof window !== "undefined" && window.location) {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const returnTo = params.get("returnTo");
-      if (returnTo && (returnTo.startsWith("http://") || returnTo.startsWith("https://"))) {
-        // If returnTo points to Web 2 (Staff Portal), ONLY redirect if user is staff/admin
-        if (returnTo.includes('3002') || returnTo.includes('staff')) {
-          if (isUserStaffOrAdmin(u)) {
-            return returnTo;
-          }
-          return null;
-        }
-        return returnTo;
-      }
-    } catch {
-      // Ignore if URLSearchParams is unavailable
-    }
-  }
-
-  // 2. Internal staff / admin -> redirect to Web 2 Staff Portal
-  if (isUserStaffOrAdmin(u)) {
-    const staffUrl = env.staffPortalUrl;
-    return `${staffUrl}/auth/callback`;
-  }
-
-  // 3. Partner and workspace users with Web 3 access stay in Web 3
-  if (isUserPartner(u) || u.hasWeb3Access) {
-    return null;
-  }
-
-  // 4. Other standard users without Web 3 access -> redirect to Web 1 User Portal
-  const userPortalUrl = env.userPortalUrl;
-  return `${userPortalUrl}/auth/callback`;
+export function getTargetHandoffUrl(user: User | null | undefined): string | null {
+  if (!user) return null;
+  const staff = isUserStaffOrAdmin(user);
+  const returnTo = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('returnTo');
+  const requested = approvedCallback(returnTo);
+  if (requested && (requested.portal === 'user' || staff)) return requested.url.href;
+  if (staff) return new URL('/auth/callback', preferredOrigin('staff')).href;
+  if (isUserPartner(user) || user.hasWeb3Access) return null;
+  return new URL('/auth/callback', preferredOrigin('user')).href;
 }
 
-/**
- * Redirect user from FE3 to target portal (FE1 or FE2) with token handoff.
- * Clears FE3 tokens so that on any back-navigation FE3 won't loop.
- */
-export function redirectUserToPortal(targetUrl?: string | null): void {
-  const staffUrl = env.staffPortalUrl;
-  const target = targetUrl || `${staffUrl}/auth/callback`;
-  void tokenStore.handoff(({ accessToken, refreshToken }) => {
-    if (target.includes('#')) {
-      const separator = target.includes('?') ? '&' : '?';
-      window.location.href = `${target}${separator}access_token=${encodeURIComponent(accessToken)}&refresh_token=${encodeURIComponent(refreshToken)}`;
-    } else {
-      window.location.href = `${target}#access_token=${encodeURIComponent(accessToken)}&refresh_token=${encodeURIComponent(refreshToken)}`;
-    }
-  });
+export function redirectUserToPortal(targetUrl: string): void {
+  const target = approvedCallback(targetUrl);
+  if (!target) return;
+  void tokenStore.handoff((tokens) => window.location.assign(fragmentHandoff(target.url, tokens)));
 }
 
 const redirectAdminToStaffPortal = redirectUserToPortal;
