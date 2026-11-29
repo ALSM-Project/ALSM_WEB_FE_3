@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { localDestination } from '@/app/handoffUrl';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Lock,
@@ -32,13 +33,13 @@ export const LoginPage: React.FC = () => {
       return '';
     }
   });
-  const [password, setPassword] = useState(() => {
-    try {
-      return localStorage.getItem(REMEMBER_PASSWORD_KEY) || '';
-    } catch {
-      return '';
-    }
-  });
+  const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    try { window.localStorage.removeItem(REMEMBER_PASSWORD_KEY); } catch { /* Storage unavailable. */ }
+    try { window.sessionStorage.removeItem(REMEMBER_PASSWORD_KEY); } catch { /* Storage unavailable. */ }
+  }, []);
+
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(() => {
     try {
@@ -58,8 +59,9 @@ export const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const getRedirectTarget = () => {
-    const returnTo = (location.state as { returnTo?: string })?.returnTo;
-    return returnTo || ROUTES.DASHBOARD;
+    const requested = new URLSearchParams(window.location.search).get('returnTo');
+    const stored = (location.state as { returnTo?: string })?.returnTo;
+    return localDestination(requested) ?? localDestination(stored) ?? ROUTES.DASHBOARD;
   };
 
   const handleEmailChange = (val: string) => {
@@ -77,48 +79,27 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handlePasswordChange = (val: string) => {
-    setPassword(val);
-    if (rememberMe) {
-      try {
-        if (val) {
-          localStorage.setItem(REMEMBER_PASSWORD_KEY, val);
-        } else {
-          localStorage.removeItem(REMEMBER_PASSWORD_KEY);
-        }
-      } catch {
-        // Ignore localStorage errors
-      }
-    }
-  };
-
   const handleRememberMeChange = (checked: boolean) => {
     setRememberMe(checked);
     try {
       localStorage.setItem(REMEMBER_ME_FLAG_KEY, String(checked));
       if (!checked) {
         localStorage.removeItem(REMEMBER_EMAIL_KEY);
-        localStorage.removeItem(REMEMBER_PASSWORD_KEY);
       } else {
         if (email.trim()) localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim());
-        if (password) localStorage.setItem(REMEMBER_PASSWORD_KEY, password);
       }
     } catch {
       // Ignore localStorage exceptions in private browsing mode
     }
   };
 
-  const persistRememberMeCredentials = (savedEmail: string, savedPassword?: string) => {
+  const persistRememberedEmail = (savedEmail: string) => {
     try {
       localStorage.setItem(REMEMBER_ME_FLAG_KEY, String(rememberMe));
       if (rememberMe) {
         localStorage.setItem(REMEMBER_EMAIL_KEY, savedEmail.trim());
-        if (savedPassword) {
-          localStorage.setItem(REMEMBER_PASSWORD_KEY, savedPassword);
-        }
       } else {
         localStorage.removeItem(REMEMBER_EMAIL_KEY);
-        localStorage.removeItem(REMEMBER_PASSWORD_KEY);
       }
     } catch {
       // Ignore localStorage exceptions
@@ -133,7 +114,7 @@ export const LoginPage: React.FC = () => {
     if (!email.trim()) return setError('Please enter your work email');
     if (!password) return setError('Please enter your password');
 
-    persistRememberMeCredentials(email, password);
+    persistRememberedEmail(email);
 
     setLoading(true);
     try {
@@ -283,7 +264,7 @@ export const LoginPage: React.FC = () => {
                       required
                       disabled={loading}
                       value={password}
-                      onChange={(e) => handlePasswordChange(e.target.value)}
+                      onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
                       className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-colors disabled:opacity-60 shadow-xs"
                     />
