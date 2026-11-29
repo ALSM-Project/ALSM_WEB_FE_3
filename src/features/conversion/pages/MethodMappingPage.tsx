@@ -13,6 +13,7 @@ import {
   Code2,
   FileCode,
   Cpu,
+  History,
 } from 'lucide-react';
 import { conversionService } from '../services/conversion.service';
 import type { MethodMappingEntry } from '../types/conversion';
@@ -188,6 +189,14 @@ const MethodMappingContent: React.FC = () => {
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Result</span>
             </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
+              className="text-xs font-semibold space-x-1"
+            >
+              <History className="w-3.5 h-3.5 text-slate-500" />
+              <span>Version History</span>
+            </Button>
             {modifiedCount > 0 && (
               <Button
                 variant="secondary"
@@ -234,9 +243,19 @@ const MethodMappingContent: React.FC = () => {
 
       {/* Notifications */}
       {savedMsg && (
-        <div className="bg-[#ECFDF3] border border-[#ABEFC6] text-[#079455] p-4 rounded-xl text-xs font-medium flex items-center space-x-2 shadow-2xs">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-          <span>{savedMsg}</span>
+        <div className="bg-[#ECFDF3] border border-[#ABEFC6] text-[#079455] p-4 rounded-xl text-xs font-medium flex items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+            <span>{savedMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#067647] hover:underline shrink-0 cursor-pointer"
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>View Versions</span>
+          </button>
         </div>
       )}
 

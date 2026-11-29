@@ -114,17 +114,17 @@ export const FindingCard: React.FC<FindingCardProps> = ({
       </div>
 
       <h3 className="mt-4 text-sm font-bold text-slate-900">{finding.title}</h3>
-      <p className="mt-2 text-sm leading-6 text-slate-600">{finding.explanation}</p>
+      <p className="mt-2 max-w-[68ch] text-sm leading-6 text-slate-600">{finding.explanation}</p>
 
-      <div className="mt-4 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-2">
+      <div className="mt-4 grid gap-3 border-y border-slate-100 py-3 text-xs sm:grid-cols-2">
         <div>
-          <span className="block font-bold uppercase tracking-wide text-slate-400">Source</span>
+          <span className="block font-bold uppercase tracking-wide text-slate-600">Source</span>
           <span className="mt-1 block font-mono font-semibold text-slate-700">
             {formatCodeLocation(finding.sourceLocation)}
           </span>
         </div>
         <div>
-          <span className="block font-bold uppercase tracking-wide text-slate-400">Target</span>
+          <span className="block font-bold uppercase tracking-wide text-slate-600">Target</span>
           <span className="mt-1 block font-mono font-semibold text-brand-700">
             {formatCodeLocation(finding.targetLocation)}
           </span>
@@ -145,7 +145,7 @@ export const FindingCard: React.FC<FindingCardProps> = ({
           </div>
         )}
         {finding.suggestion && (
-          <div className="rounded-lg border border-brand-200 bg-brand-50 p-3 text-brand-800">
+          <div className="border-l-2 border-brand-500 pl-3 py-1 text-brand-900">
             <dt className="inline font-bold">Suggestion: </dt>
             <dd className="inline">{finding.suggestion}</dd>
           </div>
@@ -165,7 +165,7 @@ export const FindingCard: React.FC<FindingCardProps> = ({
       </div>
 
       {finding.reviewNote && (
-        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+        <div className="mt-3 border-l-2 border-slate-300 pl-3 py-1 text-xs text-slate-700">
           <span className="font-bold text-slate-900">Review note: </span>
           {finding.reviewNote}
         </div>

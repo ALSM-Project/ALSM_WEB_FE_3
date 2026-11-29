@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/app/providers';
+import { env } from '@/shared/constants/env';
 import {
   Cpu,
   ChevronDown,
@@ -200,7 +201,7 @@ export const PublicNavbar: React.FC = () => {
     try {
       await logout();
     } finally {
-      const userPortalUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
+      const userPortalUrl = env.userPortalUrl;
       const callbackUrl = `${window.location.origin}/auth/callback`;
       window.location.href = `${userPortalUrl}/login?returnTo=${encodeURIComponent(callbackUrl)}`;
     }

@@ -27,7 +27,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   const lines = code.split('\n');
 
   return (
-    <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden font-mono text-xs flex flex-col h-full shadow-inner">
+    <div className="bg-slate-950 rounded-xl overflow-hidden font-mono text-xs flex flex-col h-full">
       <div className="bg-slate-900 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center text-slate-400">
         <span className="font-semibold text-slate-300 flex items-center space-x-2">
           <span className="w-2.5 h-2.5 rounded-full bg-brand-500"></span>

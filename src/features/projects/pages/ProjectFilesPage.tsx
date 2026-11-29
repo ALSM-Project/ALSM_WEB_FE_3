@@ -468,9 +468,7 @@ export const ProjectFilesPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-[#0F172A]">
             Project Files & Deliverables
           </h1>
-          <p className="text-xs text-[#64748B] mt-0.5 max-w-2xl">
-            Separated management of Customer Input Source Files and Official Published Deliverables.
-          </p>
+
         </div>
 
         {/* Project Selector & Direct Action */}

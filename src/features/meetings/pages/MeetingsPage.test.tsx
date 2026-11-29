@@ -171,10 +171,8 @@ describe('MeetingsPage', () => {
 
     renderComponent();
 
-    expect(screen.getByText('Meeting Requests')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Schedule and manage consultations with your assigned ALSM modernization team/i)
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Meeting Requests' })).toBeInTheDocument();
+    expect(screen.getByText('Enterprise Collaboration')).toBeInTheDocument();
 
     expect(screen.getByText('Total Meetings')).toBeInTheDocument();
     expect(screen.getByText('Pending Requests')).toBeInTheDocument();

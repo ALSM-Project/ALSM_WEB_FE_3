@@ -8,6 +8,7 @@ import {
   Clock3,
   Download,
   FileCode,
+  History,
   LoaderCircle,
   RotateCcw,
   Sliders,
@@ -449,19 +450,19 @@ const ReviewFindingsContent: React.FC = () => {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              <div className="space-y-2 border-b border-slate-200 pb-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
                     Original legacy source
                   </p>
                   {legacySource?.linesOfCode ? (
-                    <span className="text-[11px] font-mono text-slate-500 font-medium">
+                    <span className="text-xs font-mono text-slate-600 font-medium">
                       {legacySource.linesOfCode} lines
                     </span>
                   ) : null}
                 </div>
                 {legacySource?.content ? (
-                  <div className="max-h-[340px] overflow-hidden rounded-lg border border-slate-700">
+                  <div className="max-h-[340px] overflow-hidden rounded-xl">
                     <CodeViewer
                       code={legacySource.content}
                       filename={legacySource.name || screen?.name || 'legacy-source.cbl'}
@@ -473,7 +474,7 @@ const ReviewFindingsContent: React.FC = () => {
                 ) : (
                   <>
                     <p className="mt-2 text-sm font-semibold text-slate-800">Source preview unavailable</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                    <p className="mt-1 text-xs leading-5 text-slate-600">
                       No authorized source-file read endpoint is available. Use the source file and line
                       metadata shown on the finding.
                     </p>
@@ -619,6 +620,14 @@ const ReviewFindingsContent: React.FC = () => {
             )}
             <Button
               variant="outline"
+              onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
+              className="space-x-1.5 text-xs font-medium rounded-full border-[#D7E2F0] text-[#0B2B5B] hover:bg-[#F0F6FF] shadow-none"
+            >
+              <History className="h-3.5 w-3.5 text-slate-500" />
+              <span>Version History</span>
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => navigate(mappingRoute)}
               className="space-x-1.5 text-xs font-medium rounded-full border-[#D7E2F0] text-[#0B2B5B] hover:bg-[#F0F6FF] shadow-none"
             >
@@ -649,6 +658,14 @@ const ReviewFindingsContent: React.FC = () => {
             <span className="text-slate-400">Review decisions are saved automatically.</span>
           </div>
           <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
+              className="space-x-1.5 text-xs font-medium rounded-full border-[#D7E2F0] text-[#0B2B5B] hover:bg-[#F0F6FF] shadow-none"
+            >
+              <History className="h-3.5 w-3.5 text-slate-500" />
+              <span>Version History</span>
+            </Button>
             <Button
               variant="outline"
               onClick={() => navigate(mappingRoute)}

@@ -60,9 +60,11 @@ export const ROUTES = {
   },
 };
 
+import { env } from './env';
+
 export const getCentralAuthUrls = () => {
-  const userPortalUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
-  const callbackUrl = typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : 'http://localhost:3003/auth/callback';
+  const userPortalUrl = env.userPortalUrl;
+  const callbackUrl = typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : `${env.web3PortalUrl}/auth/callback`;
   return {
     login: `${userPortalUrl}/login?returnTo=${encodeURIComponent(callbackUrl)}`,
     register: `${userPortalUrl}/register?returnTo=${encodeURIComponent(callbackUrl)}`,

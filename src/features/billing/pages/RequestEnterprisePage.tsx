@@ -439,9 +439,6 @@ export const RequestEnterprisePage: React.FC = () => {
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
           Upgrade to Enterprise Full Migration
         </h1>
-        <p className="text-sm sm:text-base text-slate-600">
-          Accelerate your mission-critical system modernization with high-capacity processing, custom AI adapters, and dedicated technical architects.
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
