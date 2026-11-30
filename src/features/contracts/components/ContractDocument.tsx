@@ -64,7 +64,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({ contract, on
     signatoryTitle: 'General Director',
     contactEmail: 'contracts@alsm.io',
     contactPhone: '0819734122',
-    bankAccountInfo: '0899886249 at Military Commercial Joint Stock Bank (MB Bank)',
+    bankAccountInfo: contract.commercialTerms?.bankAccountInfo || 'Awaiting administrator confirmation',
   };
 
   const customer = contract.customer || contract.parties?.customer || {
@@ -196,7 +196,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({ contract, on
             <p>Title: {provider.signatoryTitle}</p>
             <p>Phone: {provider.contactPhone || '0819734122'}</p>
             <p>Email: {provider.contactEmail}</p>
-            <p>Bank Account: <strong>{provider.bankAccountInfo || '0899886249 at Military Commercial Joint Stock Bank (MB Bank)'}</strong></p>
+            <p>Bank Account: <strong>{provider.bankAccountInfo || contract.commercialTerms?.bankAccountInfo || 'Awaiting administrator confirmation'}</strong></p>
           </div>
         </div>
 
@@ -294,7 +294,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({ contract, on
             {discountAmount > 0 ? '3.6' : '3.4'}. Payment currency: Vietnamese Dong (VND).
           </p>
           <p>
-            {discountAmount > 0 ? '3.7' : '3.5'}. Payment method: Party B shall pay Party A by bank transfer via QR code or direct wire transfer to Party A's bank account No. {provider.bankAccountInfo || '0899886249 at Military Commercial Joint Stock Bank (MB Bank)'}.
+            {discountAmount > 0 ? '3.7' : '3.5'}. Payment method: Party B shall pay Party A by bank transfer via QR code or direct wire transfer to Party A's bank account No. {provider.bankAccountInfo || contract.commercialTerms?.bankAccountInfo || 'Awaiting administrator confirmation'}.
           </p>
           <p>
             {discountAmount > 0 ? '3.8' : '3.6'}. Payment term: Within seventy-two (72) business hours from full execution of this Contract by both Parties, Party B shall pay 100% of the contract value for Party A to activate service access and provision quotas. Party A is responsible for issuing a lawful electronic invoice to Party B upon receiving full payment.
