@@ -1,3 +1,4 @@
+import { contractPdf } from '@/shared/utils/documentBlob';
 import { apiClient } from '@/services/api/apiClient';
 import {
   mockCurrentSubscription,
@@ -138,15 +139,7 @@ export class BillingService {
   }
 
   async downloadReceiptPdf(id: string): Promise<Blob> {
-    try {
-      const res = await apiClient.get<Blob>(`/billing/invoices/${id}/receipt.pdf`, {
-        responseType: 'blob',
-      });
-      return res instanceof Blob ? res : new Blob([res as any], { type: 'application/pdf' });
-    } catch (err) {
-      console.warn(`[BillingService] Failed to download receipt for ${id}:`, err);
-      return new Blob([`%PDF-1.4 simulated receipt for invoice ${id}`], { type: 'application/pdf' });
-    }
+    return contractPdf(apiClient.get<Blob>(`/billing/invoices/${encodeURIComponent(id)}/receipt.pdf`, { responseType: 'blob' }));
   }
 
   // ─── Payment (QR) ────────────────────────────────────────

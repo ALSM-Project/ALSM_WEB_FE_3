@@ -26,6 +26,7 @@ export const InvoicesPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const fetchInvoices = async () => {
     try {
@@ -48,6 +49,7 @@ export const InvoicesPage: React.FC = () => {
 
   const handleDownloadPdf = async (invoice: Invoice) => {
     try {
+      setDownloadError(null);
       setDownloadingId(invoice.id);
       const blob = await billingService.downloadReceiptPdf(invoice.id);
       const url = window.URL.createObjectURL(blob);
@@ -61,6 +63,7 @@ export const InvoicesPage: React.FC = () => {
       document.body.removeChild(a);
     } catch (err) {
       console.error('Failed to download invoice receipt:', err);
+      setDownloadError('Unable to download the invoice PDF. Please try again.');
     } finally {
       setDownloadingId(null);
     }
@@ -160,6 +163,7 @@ export const InvoicesPage: React.FC = () => {
 
   return (
     <div className="w-full space-y-6 min-w-0 pb-12">
+      {downloadError && <div role="alert" className="rounded border border-red-200 p-3 text-red-700">{downloadError}</div>}
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5EAF0] pb-5">
         <div>

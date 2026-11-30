@@ -62,6 +62,16 @@ describe('InvoicesPage (Web 1)', () => {
     window.URL.revokeObjectURL = vi.fn();
   });
 
+
+  it('shows an actual error and does not save a fake PDF when download fails', async () => {
+    vi.mocked(billingService.downloadReceiptPdf).mockRejectedValue(new Error('HTTP 503'));
+    render(<InvoicesPage />);
+    await waitFor(() => expect(screen.getByText('INV-2026-001')).toBeInTheDocument());
+    fireEvent.click(screen.getAllByTitle(/Download Official Receipt PDF/i)[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to download the invoice PDF');
+    expect(window.URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
   it('renders page header and summary metrics correctly', async () => {
     render(<InvoicesPage />);
 
