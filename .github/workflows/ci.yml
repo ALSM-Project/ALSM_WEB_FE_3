@@ -1,3 +1,4 @@
+# ALSM CI manual trigger verification
 name: Frontend CI/CD Pipeline
 
 on:
