@@ -1,0 +1,84 @@
+name: Publish verified Workspace source release
+
+# This workflow never connects to production.
+# It packages exactly the develop commit whose existing CI run passed.
+on:
+  workflow_run:
+    workflows:
+      - Frontend CI/CD Pipeline
+    types:
+      - completed
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alsm-workspace-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'develop' &&
+          github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm CI commit is still the develop HEAD
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT_SHA="$(gh api "repos/$REPO/branches/develop" --jq '.commit.sha')"
+          if [[ "$CURRENT_SHA" != "$CI_SHA" ]]; then
+            echo "Skipping superseded CI commit $CI_SHA (develop is $CURRENT_SHA)"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout verified source commit
+        if: steps.verify.outputs.publish == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Package immutable source archive
+        if: steps.verify.outputs.publish == 'true'
+        env:
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="alsm-workspace-source-${CI_SHA}.tar.gz"
+          git archive --format=tar.gz --output="$ARCHIVE" HEAD
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+
+      - name: Publish GitHub release
+        if: steps.verify.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+          CI_URL: ${{ github.event.workflow_run.html_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="alsm-workspace-${CI_SHA}"
+          ARCHIVE="alsm-workspace-source-${CI_SHA}.tar.gz"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release exists; not overwriting: $TAG"
+            exit 0
+          fi
+          gh release create "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" \
+            --repo "$REPO" \
+            --target "$CI_SHA" \
+            --title "ALSM Workspace $CI_SHA" \
+            --notes "Source archive for ALSM Workspace. Existing CI passed: $CI_URL. This release does not deploy to production." \
+            --latest=false
