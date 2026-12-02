@@ -45,8 +45,20 @@ jobs:
             if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
               # Manual verification is allowed only for the current develop HEAD,
               # and only after the existing develop push CI has passed.
-              MATCH="$(gh api "repos/$REPO/actions/runs?branch=develop&event=push&per_page=50" \
-                --jq '.workflow_runs[] | select(.head_sha == "'$CI_SHA'" and .name == "Frontend CI/CD Pipeline" and .conclusion == "success") | .id' | head -1)"
+              # Query unfiltered runs, then filter the exact SHA/branch/event/CI
+              # locally: GitHub API query filters can exclude otherwise valid runs.
+              MATCH="$(gh api "repos/$REPO/actions/runs?per_page=100" |
+                jq -r --arg sha "$CI_SHA" '
+                  .workflow_runs[]
+                  | select(
+                      .head_sha == $sha
+                      and .head_branch == "develop"
+                      and .event == "push"
+                      and .conclusion == "success"
+                      and .name == "Frontend CI/CD Pipeline"
+                    )
+                  | .id
+                ' | head -1)"
               if [[ -z "$MATCH" ]]; then
                 echo "No successful develop push CI found for $CI_SHA" >&2
                 exit 1
