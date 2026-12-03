@@ -52,7 +52,7 @@ export const ProfileInfoPage: React.FC = () => {
             </div>
           )}
 
-          <form id="profile-form" onSubmit={handleSave} className="space-y-6">
+          <form noValidate id="profile-form" onSubmit={handleSave} className="space-y-6">
             {/* Section 1: Personal Credentials */}
             <div className="space-y-4">
               <div className="border-b border-slate-100 pb-2">

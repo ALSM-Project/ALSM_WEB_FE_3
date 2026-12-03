@@ -4,7 +4,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { MeetingsPage } from './MeetingsPage';
 import { meetingRequestsApi } from '../api/meeting-requests.api';
 import { projectService } from '@/features/projects/services/project.service';
-import { organizationApi } from '@/features/organization/api/organization.api';
 import type { MeetingRequest } from '../types/meeting';
 
 const mockNavigate = vi.fn();
@@ -45,11 +44,8 @@ vi.mock('@/features/projects/services/project.service', () => ({
   },
 }));
 
-vi.mock('@/features/organization/api/organization.api', () => ({
-  organizationApi: {
-    getMembers: vi.fn(),
-  },
-}));
+const futureIsoStart = new Date(Date.now() + 86400000).toISOString();
+const futureIsoEnd = new Date(Date.now() + 90000000).toISOString();
 
 const mockMeetings: MeetingRequest[] = [
   {
@@ -77,8 +73,8 @@ const mockMeetings: MeetingRequest[] = [
       projectName: 'Core Banking Migration',
     },
     scheduling: {
-      scheduledStartTime: '2026-11-10T14:00:00Z',
-      scheduledEndTime: '2026-11-10T15:00:00Z',
+      scheduledStartTime: futureIsoStart,
+      scheduledEndTime: futureIsoEnd,
       timezone: 'Asia/Ho_Chi_Minh',
       durationMinutes: 60,
       format: 'GOOGLE_MEET',
@@ -138,8 +134,8 @@ describe('MeetingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(meetingRequestsApi.getConsultationTypes).mockResolvedValue([
-      { key: 'TECHNICAL', label: 'Technical Consultation', description: '', recommendedDurationMinutes: 45 },
-      { key: 'ENTERPRISE_ARCHITECTURE', label: 'Architecture Review', description: '', recommendedDurationMinutes: 60 },
+      { key: 'TECHNICAL', label: 'Technical Clarification', description: '', recommendedDurationMinutes: 45 },
+      { key: 'ENTERPRISE_ARCHITECTURE', label: 'Deliverable Review', description: '', recommendedDurationMinutes: 60 },
     ]);
     vi.mocked(meetingRequestsApi.getOrganizationMembers).mockResolvedValue([
       { id: 'mem-001', name: 'Alice Engineer', email: 'alice@acme.com', role: 'MEMBER', status: 'Active' },
@@ -147,48 +143,45 @@ describe('MeetingsPage', () => {
     vi.mocked(projectService.getProjects).mockResolvedValue([
       { id: 'proj-001', name: 'Core Banking Migration' } as any,
     ]);
-    vi.mocked(organizationApi.getMembers).mockResolvedValue([
-      { id: 'mem-001', fullName: 'Alice Engineer', email: 'alice@acme.com', role: 'MEMBER' } as any,
-    ]);
   });
 
   const renderComponent = () =>
     render(
       <MemoryRouter>
         <MeetingsPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-  it('renders page header, KPI cards, and meetings list', async () => {
+  it('renders page header, 3 summary metrics, Next Scheduled Meeting, and Meeting History table', async () => {
     vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
       items: mockMeetings,
       total: 2,
       page: 1,
-      limit: 10,
+      limit: 100,
       totalPages: 1,
       statusCounts: { CONFIRMED: 1, COMPLETED: 1 },
     });
 
     renderComponent();
 
-    expect(screen.getByRole('heading', { name: 'Meeting Requests' })).toBeInTheDocument();
-    expect(screen.getByText('Enterprise Collaboration')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Meetings & Consultations/i })).toBeInTheDocument();
+    expect(screen.getByText('Coordinate with your ALSM modernization team.')).toBeInTheDocument();
 
-    expect(screen.getByText('Total Meetings')).toBeInTheDocument();
-    expect(screen.getByText('Pending Requests')).toBeInTheDocument();
     expect(screen.getByText('Upcoming Meetings')).toBeInTheDocument();
+    expect(screen.getByText('Pending Requests')).toBeInTheDocument();
     expect(screen.getByText('Completed Meetings')).toBeInTheDocument();
+    expect(screen.getByText('Next Scheduled Meeting')).toBeInTheDocument();
 
-    expect(await screen.findByText('Enterprise Architecture & AST Validation Review')).toBeInTheDocument();
+    expect((await screen.findAllByText('Enterprise Architecture & AST Validation Review')).length).toBeGreaterThan(0);
     expect(screen.getByText('Initial Kickoff & Ingestion Consultation')).toBeInTheDocument();
   });
 
-  it('opens Google Meet link when Join Google Meet is clicked', async () => {
+  it('opens meeting link when Join Meeting is clicked', async () => {
     vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
       items: mockMeetings,
       total: 2,
       page: 1,
-      limit: 10,
+      limit: 100,
       totalPages: 1,
       statusCounts: { CONFIRMED: 1 },
     });
@@ -196,9 +189,9 @@ describe('MeetingsPage', () => {
 
     renderComponent();
 
-    const joinButton = await screen.findByRole('button', { name: /Join Google Meet/i });
-    expect(joinButton).toBeInTheDocument();
-    fireEvent.click(joinButton);
+    const joinButtons = await screen.findAllByRole('button', { name: /Join Meeting/i });
+    expect(joinButtons.length).toBeGreaterThan(0);
+    fireEvent.click(joinButtons[0]);
 
     expect(windowOpenSpy).toHaveBeenCalledWith(
       'https://meet.google.com/abc-defg-hij',
@@ -212,7 +205,7 @@ describe('MeetingsPage', () => {
       items: [],
       total: 0,
       page: 1,
-      limit: 10,
+      limit: 100,
       totalPages: 0,
       statusCounts: {},
     });
@@ -222,12 +215,21 @@ describe('MeetingsPage', () => {
     expect(await screen.findByText('No Meeting Requests Found')).toBeInTheDocument();
   });
 
-  it('navigates to the Request Meeting page when clicking + Request Meeting', async () => {
+  it('shows network error state rather than empty state when API fails', async () => {
+    vi.mocked(meetingRequestsApi.listMeetingRequests).mockRejectedValueOnce(new Error('Network Error'));
+
+    renderComponent();
+
+    expect(await screen.findByText('Unable to load meetings')).toBeInTheDocument();
+    expect(screen.queryByText('No Meeting Requests Found')).not.toBeInTheDocument();
+  });
+
+  it('navigates to the Request Meeting page when clicking Request Meeting', async () => {
     vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
       items: mockMeetings,
       total: 2,
       page: 1,
-      limit: 10,
+      limit: 100,
       totalPages: 1,
       statusCounts: {},
     });

@@ -1,58 +1,90 @@
 import React from 'react';
-import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
 
 export interface BadgeProps {
   children: React.ReactNode;
-  variant?: 'success' | 'processing' | 'warning' | 'danger' | 'neutral' | 'info' | 'ai' | 'purple';
+  variant?: 'primary' | 'secondary' | 'neutral' | 'ai' | 'success' | 'warning' | 'danger' | 'info';
+  title?: string;
   className?: string;
 }
 
-export const Badge: React.FC<BadgeProps> = ({ children, variant = 'neutral', className }) => {
-  const variants = {
-    success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    processing: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
-    warning: 'bg-amber-50 text-amber-700 border-amber-200',
-    danger: 'bg-rose-50 text-rose-700 border-rose-200',
-    neutral: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]',
-    info: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
-    ai: 'bg-blue-50 text-blue-700 border-blue-200',
-    purple: 'bg-purple-50 text-purple-700 border-purple-200',
+export function formatBadgeLabel(raw: string): string {
+  const upper = raw.trim().toUpperCase();
+  const map: Record<string, string> = {
+    'PLATFORM-BASED': 'Platform-Based',
+    PLATFORM_BASED: 'Platform-Based',
+    CUSTOMER_SELF_SERVICE: 'Self-Service',
+    'SELF-SERVICE': 'Self-Service',
+    ALSM_MANAGED: 'Managed Services',
+    MANAGED_SERVICES: 'Managed Services',
+    ENTERPRISE: 'Enterprise',
+    STANDARD: 'Standard',
+    PARTNER: 'Partner',
+    ACTIVE: 'Active',
+    TRIAL: 'Trial',
+    SUSPENDED: 'Suspended',
+    INACTIVE: 'Inactive',
+    PENDING: 'Pending',
+    APPROVED: 'Approved',
+    REJECTED: 'Rejected',
+    COMPLETED: 'Completed',
+    PROCESSING: 'Processing',
+    IN_PROGRESS: 'In Progress',
+    NOT_STARTED: 'Not Started',
+    FAILED: 'Failed',
+    DEAD_LETTER: 'Dead Letter',
+    REVIEW_REQUIRED: 'Review Required',
+    UNASSIGNED: 'Unassigned',
+  };
+  if (map[upper]) return map[upper];
+  return raw
+    .trim()
+    .replace(/[_-]+/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+export const Badge: React.FC<BadgeProps> = ({ children, variant = 'primary', title, className = '' }) => {
+  const styles = {
+    primary: 'bg-[#EEF1F6] text-[#244A70] border-[#DCE3EC]',
+    secondary: 'bg-[#F4F7FB] text-[#17263A] border-[#DCE3EC]',
+    neutral: 'bg-slate-100 text-slate-700 border-slate-200',
+    ai: 'bg-purple-50 text-purple-800 border-purple-200',
+    success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    warning: 'bg-amber-50 text-amber-800 border-amber-200',
+    danger: 'bg-rose-50 text-rose-800 border-rose-200',
+    info: 'bg-blue-50 text-[#244A70] border-blue-200',
   };
 
   return (
     <span
-      className={twMerge(
-        clsx(
-          'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border tracking-wide',
-          variants[variant],
-          className
-        )
-      )}
+      title={title}
+      className={`inline-flex items-center justify-center shrink-0 w-max gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold border leading-5 whitespace-nowrap ${styles[variant]} ${className}`}
     >
       {children}
     </span>
   );
 };
 
-export const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
-  let variant: BadgeProps['variant'] = 'neutral';
+export const StatusBadge: React.FC<{ status: string; className?: string }> = ({ status, className = '' }) => {
+  let variant: BadgeProps['variant'] = 'secondary';
   const lower = status.toLowerCase();
   if (['completed', 'passed', 'active', 'ready', 'success', 'converted', 'approved'].some((s) => lower.includes(s))) {
     variant = 'success';
-  } else if (['processing', 'uploading', 'converting', 'analyzing', 'validating', 'queued'].some((s) => lower.includes(s))) {
-    variant = 'processing';
-  } else if (['review', 'required', 'warning', 'pending', 'revision'].some((s) => lower.includes(s))) {
+  } else if (['processing', 'uploading', 'converting', 'analyzing', 'validating', 'queued', 'in_progress', 'in progress'].some((s) => lower.includes(s))) {
+    variant = 'info';
+  } else if (['review', 'required', 'warning', 'pending', 'attention', 'trial'].some((s) => lower.includes(s))) {
     variant = 'warning';
-  } else if (['failed', 'error', 'danger', 'fatal', 'rejected'].some((s) => lower.includes(s))) {
+  } else if (['failed', 'error', 'danger', 'fatal', 'dead_letter', 'suspended', 'rejected'].some((s) => lower.includes(s))) {
     variant = 'danger';
-  } else if (['managed'].some((s) => lower.includes(s))) {
-    variant = 'purple';
-  } else if (['draft'].some((s) => lower.includes(s))) {
-    variant = 'neutral';
+  } else if (['draft', 'not_started', 'unassigned'].some((s) => lower.includes(s))) {
+    variant = 'secondary';
   }
 
-  return <Badge variant={variant}>{status}</Badge>;
+  return (
+    <Badge variant={variant} title={status} className={className}>
+      {status}
+    </Badge>
+  );
 };
 
 export default Badge;

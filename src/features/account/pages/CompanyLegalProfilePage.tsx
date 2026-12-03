@@ -206,7 +206,7 @@ export const CompanyLegalProfilePage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Form: Legal Identification with Tax ID Lookup */}
         <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-6 shadow-xs">
-          <form id="company-profile-form" onSubmit={handleSubmit} className="space-y-6">
+          <form noValidate id="company-profile-form" onSubmit={handleSubmit} className="space-y-6">
             {/* Step 1: Tax ID & Verification */}
             <div className="space-y-3 pb-5 border-b border-slate-100">
               <div className="flex items-center justify-between">

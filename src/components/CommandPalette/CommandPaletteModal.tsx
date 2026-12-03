@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { useCommandPalette } from '../../hooks/useCommandPalette';
+import { notify } from '@/shared/ui/Toast';
 import './CommandPaletteModal.css';
 
 export const CommandPaletteModal: React.FC = () => {
@@ -35,7 +36,7 @@ export const CommandPaletteModal: React.FC = () => {
     } else if (cmd.data?.route) {
       window.location.href = cmd.data.route;
     } else {
-      alert(`Executed command: ${cmd.label}`);
+      notify.info(`Executed command: ${cmd.label}`);
     }
   };
 

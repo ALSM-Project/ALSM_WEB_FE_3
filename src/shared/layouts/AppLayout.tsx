@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
-import { Bell, Settings, ChevronDown, User, CreditCard, LogOut, BarChart3, FileText, Search, Zap, Building2 } from 'lucide-react';
+import { Bell, Settings, ChevronDown, User, CreditCard, LogOut, BarChart3, FileText, Search, Zap, Building2, Menu } from 'lucide-react';
 import { Breadcrumb } from '@/shared/navigation/Breadcrumb';
 import { Sidebar } from '@/components/Sidebar/Sidebar';
+import { useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { useAuth } from '@/app/providers';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
@@ -10,6 +11,7 @@ import { Web1ThemeProvider, useWeb1Theme } from '@/context/Web1ThemeContext';
 import { ROUTES } from '@/shared/constants/routes';
 import { env } from '@/shared/constants/env';
 import { billingService } from '@/features/billing/services/billing.service';
+import { ErrorBoundary } from '@/shared/ui/error';
 
 const getInitials = (name?: string) => {
   if (!name) return 'U';
@@ -27,7 +29,13 @@ export const AppLayoutContent: React.FC = () => {
 
   useWeb1Theme();
   const [profileOpen, setProfileOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const {
+    sidebarCollapsed,
+    toggleSidebar,
+    mobileNavOpen,
+    setMobileNavOpen,
+    closeMobileNav,
+  } = useResponsiveSidebar();
 
   // Contract Theme Adaptation:
   // - Contract 1 (PLATFORM-BASED MODERNIZATION / SELF_SERVICE): Clean pure white background (#FFFFFF)
@@ -115,27 +123,40 @@ export const AppLayoutContent: React.FC = () => {
       {/* Dynamic Dark Navy Sidebar */}
       <Sidebar
         isCollapsed={sidebarCollapsed}
-        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+        onToggle={toggleSidebar}
         onLogout={handleLogout}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={closeMobileNav}
       />
 
       {/* Main Container (Header + Content Area, NO FOOTER) */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header matching PoC design */}
         <header
-          className="sticky top-0 z-40 bg-white border-b border-[#E2E8F0] px-6 lg:px-8 flex items-center justify-between shadow-2xs gap-4 box-border h-[var(--app-header-height,64px)] min-h-[var(--app-header-height,64px)]"
+          className="sticky top-0 z-40 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between shadow-2xs gap-2 sm:gap-4 box-border h-[var(--app-header-height,64px)] min-h-[var(--app-header-height,64px)]"
           style={{
             height: 'var(--app-header-height, 64px)',
             minHeight: 'var(--app-header-height, 64px)',
             boxSizing: 'border-box',
           }}
         >
-          {/* Left: Dynamic Breadcrumb & Workspace Mode Badge/Switcher */}
-          <div className="flex items-center space-x-3 shrink-0 min-w-0">
-            <Breadcrumb />
+          {/* Left: Mobile Menu Toggle, Dynamic Breadcrumb & Workspace Mode Badge */}
+          <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1 sm:flex-initial">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(!mobileNavOpen)}
+              className="lg:hidden p-1.5 -ml-1 text-[#475569] hover:text-[#244A70] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer shrink-0"
+              aria-label="Open Navigation Menu"
+              aria-expanded={mobileNavOpen}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="min-w-0 truncate">
+              <Breadcrumb />
+            </div>
 
             {/* Mode Badge (Strictly 2 Types: Platform-Based vs Managed Services) */}
-            <div className="hidden sm:flex items-center ml-2 border-l border-[#E2E8F0] pl-3">
+            <div className="hidden xl:flex items-center ml-2 border-l border-[#E2E8F0] pl-3 shrink-0">
               {activeWorkspace === 'MANAGED' || serviceMode === 'WE_CONVERT_FOR_YOU' ? (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#EEF1F6] text-[#244A70] border border-[#DCE3EC]">
                   <Building2 className="w-3.5 h-3.5 text-[#244A70]" />
@@ -286,14 +307,16 @@ export const AppLayoutContent: React.FC = () => {
 
         {/* Content Area */}
         <main
-          className={`flex-1 w-full min-w-0 p-6 lg:p-8 transition-colors ${
+          className={`flex-1 w-full min-w-0 p-4 sm:p-6 lg:p-8 transition-colors ${
             isManaged ? 'bg-[#F8FAFC]' : 'bg-white'
           }`}
           style={{
             backgroundColor: appBgColor,
           }}
         >
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

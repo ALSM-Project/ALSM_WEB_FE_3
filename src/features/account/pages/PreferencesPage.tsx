@@ -34,7 +34,7 @@ export const PreferencesPage: React.FC = () => {
       )}
 
       {/* Meaningful 4-Group Responsive Grid Layout */}
-      <form onSubmit={handleSave} className="space-y-6 w-full">
+      <form noValidate onSubmit={handleSave} className="space-y-6 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
           {/* Group 1: General Preferences */}
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 shadow-xs min-w-0">

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { notify } from '@/shared/ui/Toast';
+import { normalizeApiError } from '@/shared/utils/normalizeApiError';
 import {
   Download,
   FileArchive,
@@ -68,7 +70,7 @@ export const DeliverablesPage: React.FC = () => {
     e.preventDefault();
     if (!selectedForReview) return;
     if (reviewDecision === 'REVISION_REQUESTED' && !feedbackNotes.trim()) {
-      alert('Please provide feedback notes explaining the revision requirements.');
+      notify.warning('Please provide feedback notes explaining the revision requirements.');
       return;
     }
 
@@ -91,8 +93,10 @@ export const DeliverablesPage: React.FC = () => {
       );
       setTimeout(() => setActionSuccess(null), 6000);
       handleCloseReview();
-    } catch (err: any) {
-      alert(`Error submitting review: ${err?.message || 'Please try again.'}`);
+    } catch (err: unknown) {
+      notify.error(normalizeApiError(err, 'Unable to submit review. Please try again.').message, {
+        title: 'Review Submission Failed',
+      });
     } finally {
       setIsSubmittingReview(false);
     }
@@ -177,7 +181,7 @@ export const DeliverablesPage: React.FC = () => {
       {/* ── Page Header ────────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E2E8F0] pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F172A] mt-2">
+          <h1 className="text-2xl font-bold text-[#0F172A]">
             Deliverables & Quality Sign-Off
           </h1>
         </div>
@@ -290,22 +294,22 @@ export const DeliverablesPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                  <th className="py-3 px-4">Version & Title</th>
-                  <th className="py-3 px-4">Project</th>
-                  <th className="py-3 px-4">Artifact Type</th>
-                  <th className="py-3 px-4">Files & Size</th>
-                  <th className="py-3 px-4">Review Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Version & Title</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Project</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Artifact Type</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Files & Size</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Review Status</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] text-xs">
                 {filtered.map((item) => (
                   <tr key={item.id} className="hover:bg-[#F8FAFC] transition-colors">
                     {/* Version & Title */}
-                    <td className="py-3.5 px-4 max-w-md">
+                    <td className="py-3 px-4 align-middle max-w-md">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        <span className="font-mono text-xs font-bold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200 whitespace-nowrap">
                           {item.version}
                         </span>
                         <span className="font-bold text-[#0F172A]">{item.title}</span>
@@ -327,42 +331,48 @@ export const DeliverablesPage: React.FC = () => {
                     </td>
 
                     {/* Project */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4 align-middle text-left">
                       <div className="font-semibold text-[#0F172A]">{item.projectName}</div>
-                      <div className="text-[10px] text-[#64748B] mt-0.5">
+                      <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums whitespace-nowrap">
                         Delivered on {new Date(item.createdAt).toLocaleDateString()}
                       </div>
                     </td>
 
                     {/* Package Type */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                       {getPackageBadge(item.packageType)}
                     </td>
 
                     {/* Files & Size */}
-                    <td className="py-3.5 px-4 font-mono">
+                    <td className="py-3 px-4 align-middle text-right font-mono tabular-nums whitespace-nowrap">
                       <div className="font-semibold text-[#0F172A]">{item.fileCount} files</div>
                       <div className="text-[11px] text-[#64748B]">{item.totalSizeFormatted}</div>
                     </td>
 
                     {/* Status */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                       {getStatusBadge(item.status)}
                     </td>
 
                     {/* Actions */}
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
                         {item.downloadUrl && (
-                          <a
-                            href={item.downloadUrl}
-                            download
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await deliverablesApi.downloadDeliverableZip(item);
+                              } catch (err) {
+                                notify.error(normalizeApiError(err, 'Failed to download deliverable ZIP.').message);
+                              }
+                            }}
                             className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#0F172A] transition-colors cursor-pointer shadow-2xs"
                             title="Download package bundle (.zip)"
                           >
                             <Download className="w-3.5 h-3.5 text-[#2563EB]" />
                             Download
-                          </a>
+                          </button>
                         )}
 
                         {item.status === 'READY_FOR_REVIEW' && (
@@ -415,7 +425,7 @@ export const DeliverablesPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReview} className="p-6 space-y-4">
+            <form noValidate onSubmit={handleSubmitReview} className="p-6 space-y-4">
               {/* Decision Toggle */}
               <div>
                 <label className="text-xs font-bold text-[#0F172A] block mb-1">

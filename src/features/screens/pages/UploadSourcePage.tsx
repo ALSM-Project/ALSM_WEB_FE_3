@@ -391,13 +391,7 @@ export const UploadSourcePage: React.FC = () => {
               ? 'Upload COBOL Source Files'
               : 'Upload Screen Maps'}
           </h1>
-          <p className="text-xs text-[#64748B] mt-1 max-w-2xl">
-            {isDirectFilesPage
-              ? 'Manage legacy source files (BMS, DSPF, COBOL, RPG), specifications, and documents by project.'
-              : isProgramProject
-              ? 'Upload COBOL programs, copybooks, and related application files to start the Java modernization pipeline.'
-              : 'Add legacy BMS/DSPF screen map files to start modernization pipeline.'}
-          </p>
+      
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
@@ -522,9 +516,23 @@ export const UploadSourcePage: React.FC = () => {
         </div>
         <p className="text-xs text-slate-500 mt-4">
           {isProgramProject
-            ? 'Accepted: COBOL programs (.cbl, .cob), copybooks (.cpy), or a .zip archive (max 50MB/file). Subfolders and duplicates are auto-handled.'
+            ? 'Accepted Category A Source: COBOL programs (.cbl, .cob), copybooks (.cpy), or a .zip archive (max 50MB/file). Subfolders and duplicates are auto-handled.'
             : 'Accepted: Screen map files (.bms, .dspf), application folder, or a .zip archive (max 50MB/file).'}
         </p>
+
+        {isProgramProject && activeProjectId && (
+          <div className="mt-4 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-600">
+            <span>
+              <strong>Optional Data Ingestion:</strong> Extracted legacy datasets (<code>.txt</code>, <code>.dat</code>, <code>.csv</code>) can be configured independently without blocking source conversion.
+            </span>
+            <Link
+              to={ROUTES.PROJECTS.DATA_MIGRATION(activeProjectId)}
+              className="font-bold text-[#244A70] underline hover:text-[#1B3856]"
+            >
+              Configure Data Migration
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Upload Confirmation Modal */}

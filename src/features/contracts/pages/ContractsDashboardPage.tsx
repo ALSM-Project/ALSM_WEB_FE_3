@@ -1,5 +1,7 @@
 import { useDocumentPreview } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect } from 'react';
+import { notify } from '@/shared/ui/Toast';
+import { normalizeApiError } from '@/shared/utils/normalizeApiError';
 import { useNavigate } from 'react-router-dom';
 import {
   FileText,
@@ -85,9 +87,12 @@ export const ContractsDashboardPage: React.FC = () => {
       });
       setActionSuccess(`Contract ${quickSignContract.contractNumber} signed successfully with VNPT eContract assurance.`);
       setQuickSignContract(null);
+      notify.success(`Contract ${quickSignContract.contractNumber} signed successfully.`);
       await loadData();
-    } catch (err: any) {
-      alert(`Signing error: ${err?.message || 'Failed to sign contract'}`);
+    } catch (err: unknown) {
+      notify.error(normalizeApiError(err, 'Failed to sign contract.').message, {
+        title: 'Signing Error',
+      });
     } finally {
       setIsSigningSubmitting(false);
     }
@@ -175,12 +180,9 @@ export const ContractsDashboardPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-[#0F172A] mt-2 tracking-tight">
             Enterprise Contract Management
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569] mt-1">
-            Legally Binding Electronic Contracts & Service Agreements
-          </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="outline"
             onClick={loadData}
@@ -219,7 +221,7 @@ export const ContractsDashboardPage: React.FC = () => {
       )}
 
       {/* ── KPI Stat Cards ───────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
         <StatCard
           label="Total Contracts"
           value={stats?.total ?? 0}
@@ -293,7 +295,7 @@ export const ContractsDashboardPage: React.FC = () => {
 
         {/* Filters and Search Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md">
+          <form noValidate onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md">
             <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
             <input
               type="text"
@@ -327,15 +329,15 @@ export const ContractsDashboardPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                <th className="px-4 py-3">Contract Number</th>
-                <th className="px-4 py-3">Customer / Organization</th>
-                <th className="px-4 py-3">Service Scope</th>
-                <th className="px-4 py-3">Contract Value</th>
-                <th className="px-4 py-3">Effective Term</th>
-                <th className="px-4 py-3">E-Signing</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                <th className="px-4 py-3 text-left whitespace-nowrap">Contract Number</th>
+                <th className="px-4 py-3 text-left whitespace-nowrap">Customer / Organization</th>
+                <th className="px-4 py-3 text-left whitespace-nowrap">Service Scope</th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">Contract Value</th>
+                <th className="px-4 py-3 text-left whitespace-nowrap">Effective Term</th>
+                <th className="px-4 py-3 text-center whitespace-nowrap">E-Signing</th>
+                <th className="px-4 py-3 text-center whitespace-nowrap">Status</th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-xs">
@@ -402,7 +404,7 @@ export const ContractsDashboardPage: React.FC = () => {
                     </td>
 
                     {/* Total Value */}
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-3 align-middle text-right tabular-nums whitespace-nowrap">
                       <span className="font-bold text-[#0F172A]">
                         {formatCurrency(c.totalValue, c.currency)}
                       </span>
@@ -412,9 +414,9 @@ export const ContractsDashboardPage: React.FC = () => {
                     </td>
 
                     {/* Term / Duration */}
-                    <td className="px-4 py-3.5 text-[11px] text-[#475569]">
+                    <td className="px-4 py-3 align-middle text-left text-[11px] text-[#475569] tabular-nums whitespace-nowrap">
                       <div className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-[#94A3B8]" />
+                        <Calendar className="w-3 h-3 text-[#94A3B8] shrink-0" />
                         <span>{c.effectiveDate}</span>
                       </div>
                       <span className="text-[#94A3B8]">&darr;</span>
@@ -422,8 +424,8 @@ export const ContractsDashboardPage: React.FC = () => {
                     </td>
 
                     {/* E-Signing Progress */}
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-col gap-1 text-[11px]">
+                    <td className="px-4 py-3 align-middle text-center whitespace-nowrap">
+                      <div className="inline-flex flex-col items-start gap-1 text-[11px]">
                         <span
                           className={`inline-flex items-center gap-1 ${
                             c.signingStatus?.alsm ? 'text-emerald-700 font-semibold' : 'text-slate-400'

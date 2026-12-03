@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { notify } from '@/shared/ui/Toast';
+import { confirmDialog } from '@/shared/ui/ConfirmationDialog';
+import { normalizeApiError } from '@/shared/utils/normalizeApiError';
 import { useSearchParams, useParams } from 'react-router-dom';
 import {
   FileCode2,
@@ -200,8 +203,25 @@ export const ProjectFilesPage: React.FC = () => {
   };
 
   // Upload handlers
-  const handleUploadFiles = async (fileList: File[]) => {
-    if (!selectedProjectId || fileList.length === 0) return;
+  const handleUploadFiles = async (rawFiles: File[]) => {
+    if (!selectedProjectId || rawFiles.length === 0) return;
+
+    // When uploading a folder or batch, skip hidden/system files (e.g. .c9nk.lock, .DS_Store, .git/*)
+    // and empty 0-byte files so one stray lock file does not block the entire COBOL upload.
+    const isHiddenOrSystem = (file: File) => {
+      const rel = ((file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name).trim();
+      return /(^|[\\/])\./.test(rel) || /(^|[\\/])thumbs\.db$/i.test(rel);
+    };
+    const fileList =
+      rawFiles.length > 1
+        ? rawFiles.filter((f) => !isHiddenOrSystem(f) && f.size > 0)
+        : rawFiles;
+
+    if (fileList.length === 0) {
+      setUploadError('No valid non-empty source files found to upload.');
+      return;
+    }
+
     setIsUploading(true);
     setUploadError(null);
     setUploadSuccess(null);
@@ -256,7 +276,13 @@ export const ProjectFilesPage: React.FC = () => {
 
   const handleDeleteFile = async (file: IntakeFile) => {
     if (!selectedProjectId) return;
-    if (!window.confirm(`Are you sure you want to remove "${file.fileName}" from the project intake?`)) {
+    const confirmed = await confirmDialog({
+      title: 'Remove Project File',
+      description: `Are you sure you want to remove "${file.fileName}" from the project intake?`,
+      confirmLabel: 'Remove File',
+      variant: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     setDeletingId(file.id);
@@ -297,7 +323,7 @@ export const ProjectFilesPage: React.FC = () => {
     e.preventDefault();
     if (!selectedForReview) return;
     if (reviewDecision === 'REVISION_REQUESTED' && !feedbackNotes.trim()) {
-      alert('Please provide feedback notes explaining the revision requirements.');
+      notify.warning('Please provide feedback notes explaining the revision requirements.');
       return;
     }
 
@@ -320,8 +346,10 @@ export const ProjectFilesPage: React.FC = () => {
       );
       setTimeout(() => setUploadSuccess(null), 6000);
       setSelectedForReview(null);
-    } catch (err: any) {
-      alert(`Error submitting review: ${err?.message || 'Please try again.'}`);
+    } catch (err: unknown) {
+      notify.error(normalizeApiError(err, 'Unable to submit review. Please try again.').message, {
+        title: 'Review Submission Failed',
+      });
     } finally {
       setIsSubmittingReview(false);
     }
@@ -460,11 +488,7 @@ export const ProjectFilesPage: React.FC = () => {
       {/* ── Page Header ──────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E2E8F0] pb-5">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]">
-              Managed Modernization Services
-            </span>
-          </div>
+  
           <h1 className="text-2xl font-bold text-[#0F172A]">
             Project Files & Deliverables
           </h1>
@@ -556,38 +580,30 @@ export const ProjectFilesPage: React.FC = () => {
          ══════════════════════════════════════════════════════════════════════════ */}
       {activeSection === 'CUSTOMER_INPUT' && (
         <div className="space-y-6">
-          {/* Context Banner */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[#2563EB] shrink-0 mt-0.5">
-                <FileCode2 className="w-5 h-5" />
+          {/* Context Summary Bar */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] px-5 py-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="p-2 rounded-xl bg-blue-50 border border-blue-200 text-[#2563EB] shrink-0">
+                <FileCode2 className="w-4 h-4" />
               </div>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-bold text-[#0F172A]">
-                    {currentProject?.name ? `Source Files & Dossier: ${currentProject.name}` : 'Input Source Files & Dossier for ALSM Engineers'}
-                  </h2>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> SLA Guaranteed
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                <h2 className="text-sm font-bold text-[#0F172A]">Source Files</h2>
+                {currentProject?.name && (
+                  <span className="text-xs font-semibold text-[#475569] bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 truncate">
+                    {currentProject.name}
                   </span>
-                </div>
-                <p className="text-xs text-[#64748B] max-w-3xl leading-relaxed">
-                  Legacy source files (BMS/DSPF screens, COBOL programs, copybooks) and specification documents are securely stored in your enterprise project space. ALSM engineers handle full conversion, test harness construction, and acceptance packaging.
-                </p>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-4 text-xs shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-[#F1F5F9]">
-              <div className="text-left md:text-right">
-                <span className="text-[#64748B] text-[11px] block">Files Received</span>
-                <strong className="text-base font-bold text-[#0F172A] font-mono">{files.length}</strong>
+            <div className="flex items-center gap-5 text-xs shrink-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[#64748B]">Files Received:</span>
+                <strong className="font-bold text-[#0F172A] font-mono tabular-nums">{files.length}</strong>
               </div>
-              <div className="text-left md:text-right">
-                <span className="text-[#64748B] text-[11px] block">Status</span>
-                <span className="inline-block px-2 py-0.5 text-xs font-bold text-emerald-700 bg-emerald-50 rounded border border-emerald-200">
-                  Intake Active
-                </span>
-              </div>
+              <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-md border border-emerald-200 whitespace-nowrap">
+                Intake Active
+              </span>
             </div>
           </div>
 
@@ -595,20 +611,15 @@ export const ProjectFilesPage: React.FC = () => {
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleFileDrop}
-            className="bg-white rounded-2xl border-2 border-dashed border-[#CBD5E1] hover:border-[#2563EB] p-8 text-center transition-all bg-slate-50/40 relative group"
+            className="bg-white rounded-2xl border-2 border-dashed border-[#CBD5E1] hover:border-[#2563EB] p-6 text-center transition-all bg-slate-50/40 relative group"
           >
             <div className="max-w-md mx-auto space-y-3">
-              <div className="w-12 h-12 mx-auto rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-[#2563EB] group-hover:scale-105 transition-transform">
-                <UploadCloud className="w-6 h-6" />
+              <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-[#2563EB] group-hover:scale-105 transition-transform">
+                <UploadCloud className="w-5 h-5" />
               </div>
-              <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">
-                  Drag and drop your legacy files or project folder here
-                </h3>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Drag and drop files here, or browse from your device
-                </p>
-              </div>
+              <h3 className="text-sm font-bold text-[#0F172A]">
+                Drop files or folders here
+              </h3>
 
               <div className="flex items-center justify-center gap-3 pt-1 flex-wrap">
                 <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] rounded-xl cursor-pointer shadow-2xs transition-colors">
@@ -630,7 +641,7 @@ export const ProjectFilesPage: React.FC = () => {
 
                 <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0F172A] bg-white border border-[#CBD5E1] hover:bg-slate-50 rounded-xl cursor-pointer shadow-2xs transition-colors">
                   <FolderUp className="w-3.5 h-3.5 text-[#2563EB]" />
-                  <span>Upload Entire Folder</span>
+                  <span>Upload Folder</span>
                   <input
                     type="file"
                     ref={setFolderInputRef}
@@ -757,13 +768,13 @@ export const ProjectFilesPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                    <th className="py-3 px-4">File Name</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Size</th>
-                    <th className="py-3 px-4">Date Provided</th>
-                    <th className="py-3 px-4">Intake Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                    <th className="py-3 px-4 text-left whitespace-nowrap">File Name</th>
+                    <th className="py-3 px-4 text-left whitespace-nowrap">Category</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Size</th>
+                    <th className="py-3 px-4 text-left whitespace-nowrap">Date Provided</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Intake Status</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
@@ -774,34 +785,34 @@ export const ProjectFilesPage: React.FC = () => {
 
                       return (
                         <tr key={file.id} className="hover:bg-slate-50/60 transition-colors">
-                          <td className="py-3.5 px-4 font-mono font-bold text-[#0F172A]">
+                          <td className="py-3 px-4 align-middle font-mono font-bold text-[#0F172A]">
                             <div className="flex items-center gap-2.5">
                               <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
                               <span className="truncate max-w-xs">{file.fileName}</span>
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-4">
-                            <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${cat.color}`}>
+                          <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${cat.color}`}>
                               {cat.label}
                             </span>
                           </td>
 
-                          <td className="py-3.5 px-4 text-[#64748B] font-mono">
+                          <td className="py-3 px-4 align-middle text-right text-[#64748B] font-mono tabular-nums whitespace-nowrap">
                             {file.sizeKb} KB
                           </td>
 
-                          <td className="py-3.5 px-4 text-[#64748B]">
+                          <td className="py-3 px-4 align-middle text-left text-[#64748B] tabular-nums whitespace-nowrap">
                             {file.uploadedAt}
                           </td>
 
-                          <td className="py-3.5 px-4">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Received & Ingested
+                          <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200 whitespace-nowrap">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Received & Ingested
                             </span>
                           </td>
 
-                          <td className="py-3.5 px-4 text-right">
+                          <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1">
                               <button
                                 type="button"
@@ -828,12 +839,14 @@ export const ProjectFilesPage: React.FC = () => {
                   ) : (
                     <tr>
                       <td colSpan={6} className="py-12 text-center text-xs text-[#64748B]">
-                        <FileArchive className="w-10 h-10 mx-auto text-[#CBD5E1] mb-2.5" />
-                        <p className="font-bold text-[#0F172A] text-sm">No Intake Files Found</p>
+                        <FileArchive className="w-9 h-9 mx-auto text-[#CBD5E1] mb-2" />
+                        <p className="font-bold text-[#0F172A] text-sm">
+                          {files.length === 0 ? 'No source files yet' : 'No matching files'}
+                        </p>
                         <p className="mt-1 text-[#64748B]">
                           {files.length === 0
-                            ? 'No input source files in this project yet. Please drag & drop or upload files above for ALSM engineers.'
-                            : 'No files matched the current filter.'}
+                            ? 'Upload files to get started.'
+                            : 'Adjust your search or filter.'}
                         </p>
                       </td>
                     </tr>
@@ -929,24 +942,15 @@ export const ProjectFilesPage: React.FC = () => {
          ══════════════════════════════════════════════════════════════════════════ */}
       {activeSection === 'DELIVERABLES' && (
         <div className="space-y-6">
-          {/* Deliverables Governance Banner */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 shrink-0 mt-0.5">
-                <Package className="w-5 h-5" />
+          {/* Deliverables Summary Bar */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] px-5 py-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 shrink-0">
+                <Package className="w-4 h-4" />
               </div>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-bold text-[#0F172A]">
-                    Official Published Deliverables & Results
-                  </h2>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                    <ShieldCheck className="w-3.5 h-3.5 text-blue-600" /> ALSM Verified Release
-                  </span>
-                </div>
-                <p className="text-xs text-[#64748B] max-w-3xl leading-relaxed">
-                  All modernized source code (React 19 / Spring Boot), AST test artifacts, and validation reports approved and officially published by ALSM. Customers can view, download, and confirm acceptance; modification or uploads are restricted to ensure integrity.
-                </p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-[#0F172A]">Published Deliverables</h2>
+                <span className="text-xs font-medium text-[#64748B]">Approved releases (read-only)</span>
               </div>
             </div>
 
@@ -1018,30 +1022,28 @@ export const ProjectFilesPage: React.FC = () => {
             <div className="bg-white rounded-xl border border-[#E2E8F0] p-12 text-center space-y-3">
               <FileArchive className="w-10 h-10 text-[#94A3B8] mx-auto" />
               <h3 className="text-sm font-bold text-[#0F172A]">No official deliverables published yet</h3>
-              <p className="text-xs text-[#64748B] max-w-sm mx-auto leading-relaxed">
-                Once ALSM engineers complete modernization, run AST validation tests, and Team Lead/Admin approve publication, the deliverable package will appear here for download and sign-off.
-              </p>
+              
             </div>
           ) : (
             <div className="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                      <th className="py-3 px-4">Version & Title</th>
-                      <th className="py-3 px-4">Artifact Type</th>
-                      <th className="py-3 px-4">Files & Size</th>
-                      <th className="py-3 px-4">Delivery Status</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
+                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                      <th className="py-3 px-4 text-left whitespace-nowrap">Version & Title</th>
+                      <th className="py-3 px-4 text-center whitespace-nowrap">Artifact Type</th>
+                      <th className="py-3 px-4 text-right whitespace-nowrap">Files & Size</th>
+                      <th className="py-3 px-4 text-center whitespace-nowrap">Delivery Status</th>
+                      <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0] text-xs">
                     {paginatedDeliverables.map((item) => (
                       <tr key={item.id} className="hover:bg-[#F8FAFC] transition-colors">
                         {/* Version & Title */}
-                        <td className="py-3.5 px-4 max-w-md">
+                        <td className="py-3 px-4 align-middle max-w-md">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                            <span className="font-mono text-xs font-bold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200 whitespace-nowrap">
                               {item.version}
                             </span>
                             <span className="font-bold text-[#0F172A]">{item.title}</span>
@@ -1063,34 +1065,38 @@ export const ProjectFilesPage: React.FC = () => {
                         </td>
 
                         {/* Artifact Type */}
-                        <td className="py-3.5 px-4">
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                           {getPackageBadge(item.packageType)}
                         </td>
 
                         {/* Files & Size */}
-                        <td className="py-3.5 px-4 font-mono">
+                        <td className="py-3 px-4 align-middle text-right font-mono tabular-nums whitespace-nowrap">
                           <div className="font-semibold text-[#0F172A]">{item.fileCount} files</div>
                           <div className="text-[11px] text-[#64748B]">{item.totalSizeFormatted}</div>
                         </td>
 
                         {/* Status */}
-                        <td className="py-3.5 px-4">
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                           {getDeliverableStatusBadge(item.status)}
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-2">
-                            <a
-                              href={item.downloadUrl || `/api/v1/projects/${selectedProjectId}/partner-export/download`}
-                              download
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] shadow-2xs transition-colors"
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await deliverablesApi.downloadDeliverableZip(item);
+                                } catch (err) {
+                                  notify.error(normalizeApiError(err, 'Failed to download deliverable ZIP.').message);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] shadow-2xs transition-colors cursor-pointer"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Download</span>
-                            </a>
+                            </button>
 
                             {item.status !== 'APPROVED' && (
                               <button
@@ -1196,7 +1202,7 @@ export const ProjectFilesPage: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateFolder} className="space-y-4">
+            <form noValidate onSubmit={handleCreateFolder} className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">
                   Folder Name
@@ -1252,7 +1258,7 @@ export const ProjectFilesPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReview} className="space-y-4">
+            <form noValidate onSubmit={handleSubmitReview} className="space-y-4">
               <div>
                 <label className="text-xs font-bold text-[#0F172A] block mb-2">
                   Review Decision

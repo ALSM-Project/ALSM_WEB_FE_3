@@ -152,7 +152,7 @@ export const ConversionRequestsListPage: React.FC = () => {
         </div>
 
         {/* Search input */}
-        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+        <form noValidate onSubmit={handleSearchSubmit} className="flex items-center gap-2">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
             <input
@@ -188,15 +188,15 @@ export const ConversionRequestsListPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                <th className="py-3 px-4">Request ID</th>
-                <th className="py-3 px-4">Project & Scope</th>
-                <th className="py-3 px-4">Conversion Pipeline</th>
-                <th className="py-3 px-4">Contact</th>
-                <th className="py-3 px-4">Submission Date</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Linked Project</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Request ID</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Project & Scope</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Conversion Pipeline</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Contact</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Submission Date</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Linked Project</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-xs">

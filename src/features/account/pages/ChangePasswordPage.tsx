@@ -121,7 +121,7 @@ export const ChangePasswordPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start w-full">
         {/* Left Column (60%): Password change form */}
         <div className="lg:col-span-7 min-w-0">
-          <form onSubmit={handleSubmit} className="space-y-6 w-full">
+          <form noValidate onSubmit={handleSubmit} className="space-y-6 w-full">
             {/* 1. Current Password */}
             {hasPassword && (
               <div className="space-y-1.5">

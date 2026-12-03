@@ -9,9 +9,12 @@ import {
 } from 'lucide-react';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/ui/Button';
+import { PageHeader } from '@/shared/ui/PageHeader';
 import { Badge } from '@/shared/ui/Badge';
 import { conversionService } from '../services/conversion.service';
 import { exportService } from '../services/export.service';
+import { dataMigrationService } from '@/features/data-migration/services/dataMigration.service';
+import type { ProjectDataMigrationOverview } from '@/features/data-migration/types/dataMigration';
 import { projectService } from '@/features/projects/services/project.service';
 import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
 import { isCobolProjectSync } from '@/shared/utils/projectCache';
@@ -57,6 +60,8 @@ const ExportCodeContent: React.FC = () => {
   const [includeTypeScriptStrict, setIncludeTypeScriptStrict] = useState(true);
   const [includeUnitTests, setIncludeUnitTests] = useState(true);
   const [includeDocumentation, setIncludeDocumentation] = useState(true);
+  const [includeMigratedData, setIncludeMigratedData] = useState(false);
+  const [migrationOverview, setMigrationOverview] = useState<ProjectDataMigrationOverview | null>(null);
   const [selectedScreenIds, setSelectedScreenIds] = useState<string[]>([]);
 
   // Generation / Export modal state
@@ -73,13 +78,15 @@ const ExportCodeContent: React.FC = () => {
     (async () => {
       setIsLoading(true);
       try {
-        const [projData, screensData] = await Promise.all([
+        const [projData, screensData, migData] = await Promise.all([
           projectService.getProjectById(projectId),
           conversionService.getScreens(projectId),
+          dataMigrationService.getOverview(projectId).catch(() => null),
         ]);
         if (mounted) {
           setProject(projData);
           setScreens(screensData);
+          setMigrationOverview(migData);
           const isCobolDetected = Boolean(
             isCobolProjectSync(projectId) ||
             projData?.conversionType === 'COBOL_TO_JAVA' ||
@@ -121,6 +128,7 @@ const ExportCodeContent: React.FC = () => {
       includeUnitTests,
       includeStorybook: outputOption === 'storybook',
       includeDocumentation,
+      ...(includeMigratedData ? { includeMigratedData: true } : {}),
       selectedScreenIds,
     };
   }, [
@@ -131,6 +139,7 @@ const ExportCodeContent: React.FC = () => {
     includeTypeScriptStrict,
     includeUnitTests,
     includeDocumentation,
+    includeMigratedData,
     selectedScreenIds,
   ]);
 
@@ -265,6 +274,8 @@ const ExportCodeContent: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-24">
+      <PageHeader title={isCobol ? 'Export Java Project' : 'Export'} />
+
       <ModernizationWorkflow
         workflowType={isCobol ? 'PROGRAMS' : 'SCREENS'}
         currentStep="export"
@@ -500,8 +511,6 @@ const ExportCodeContent: React.FC = () => {
                   >
                     <option value="java-17">Java 17 (LTS - Recommended)</option>
                     <option value="java-21">Java 21 (Modern LTS)</option>
-                    <option value="java-11">Java 11 (Legacy LTS)</option>
-                    <option value="java-8">Java 8 (Legacy Enterprise)</option>
                   </select>
                 ) : (
                   <select
@@ -573,6 +582,76 @@ const ExportCodeContent: React.FC = () => {
                       Include Quickstart & Architecture documentation (`README.md`, setup guide)
                     </span>
                   </label>
+
+                  {/* Package Composition Option A vs Option B */}
+                  <div className="pt-3 mt-2 border-t border-slate-100 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-800">
+                        Target Package Composition
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => navigate(ROUTES.PROJECTS.DATA_MIGRATION(projectId))}
+                        className="text-[11px] font-semibold text-[#244A70] underline cursor-pointer"
+                      >
+                        Configure Data Migration
+                      </button>
+                    </div>
+
+                    <label className="flex items-start space-x-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer text-xs bg-white">
+                      <input
+                        type="radio"
+                        name="cobolDataBundleMode"
+                        checked={!includeMigratedData}
+                        onChange={() => setIncludeMigratedData(false)}
+                        className="mt-0.5 text-blue-600 focus:ring-blue-500"
+                      />
+                      <div>
+                        <span className="font-bold text-slate-900">
+                          Option A — Application Source &amp; Database Schema
+                        </span>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Packages Spring Boot Java source and Flyway DDL migrations cleanly without customer dataset records.
+                        </p>
+                      </div>
+                    </label>
+
+                    <label
+                      className={`flex items-start space-x-2.5 p-2.5 rounded-lg border text-xs ${
+                        migrationOverview?.overallState === 'DATA_PREPARED' && !migrationOverview.isTrial
+                          ? 'border-slate-200 cursor-pointer bg-white'
+                          : 'border-slate-200 bg-slate-50 opacity-75 cursor-not-allowed'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="cobolDataBundleMode"
+                        disabled={
+                          migrationOverview?.overallState !== 'DATA_PREPARED' ||
+                          Boolean(migrationOverview?.isTrial)
+                        }
+                        checked={includeMigratedData}
+                        onChange={() => setIncludeMigratedData(true)}
+                        className="mt-0.5 text-blue-600 focus:ring-blue-500"
+                      />
+                      <div>
+                        <span className="font-bold text-slate-900">
+                          Option B — Full Modernization Bundle (Source, Schema &amp; Data)
+                        </span>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {migrationOverview?.isTrial
+                            ? 'Unavailable on Trial plans. Upgrade plan to bundle transformed PostgreSQL datasets.'
+                            : migrationOverview?.overallState === 'DATA_PREPARED' && migrationOverview.manifest
+                            ? `Ready: includes ${migrationOverview.manifest.tables.length} CSV dataset(s) (${migrationOverview.manifest.tables
+                                .reduce((s, t) => s + t.preparedRecords, 0)
+                                .toLocaleString()} prepared rows) + import scripts.`
+                            : `Requires transformed datasets (current state: ${
+                                migrationOverview?.overallState ?? 'NO_DATA'
+                              }). Transform datasets in Data Migration workspace first.`}
+                        </p>
+                      </div>
+                    </label>
+                  </div>
                 </>
               ) : (
                 <>
@@ -643,7 +722,7 @@ const ExportCodeContent: React.FC = () => {
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
                 <p className="text-[10px] uppercase font-bold text-slate-500">
                   {isCobol ? 'Programs' : 'Screens'}
@@ -699,10 +778,6 @@ const ExportCodeContent: React.FC = () => {
                   {isCobol
                     ? frameworkTarget === 'java-21'
                       ? 'Java 21 + Spring Boot 3.3 (Maven)'
-                      : frameworkTarget === 'java-11'
-                      ? 'Java 11 + Spring Boot 2.7 (Maven)'
-                      : frameworkTarget === 'java-8'
-                      ? 'Java 8 + Spring Boot 2.7 (Maven)'
                       : 'Java 17 + Spring Boot 3.3 (Maven)'
                     : frameworkTarget === 'react-19'
                     ? 'React 19'
@@ -727,10 +802,10 @@ const ExportCodeContent: React.FC = () => {
       </div>
 
       {/* Sticky Bottom Action Bar (matching the design system shown in Image 2) */}
-      <div style={{ left: 'var(--sidebar-width, 15rem)' }} className="fixed bottom-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 py-3.5 px-6 lg:px-8 shadow-lg transition-[left] duration-300">
+      <div className="fixed bottom-0 left-0 lg:left-[var(--sidebar-width,15rem)] right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 py-3.5 px-4 sm:px-6 lg:px-8 shadow-lg transition-[left] duration-300">
         <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center space-x-2 text-xs text-slate-600">
-            <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+          <div className="flex items-center space-x-2 text-xs text-slate-600 text-center sm:text-left">
+            <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
             <span>
               <strong>{metrics.selectedScreensCount}</strong>{' '}
               {isCobol ? 'programs' : 'screens'} selected •{' '}
@@ -743,7 +818,7 @@ const ExportCodeContent: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex items-center space-x-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3 shrink-0">
             <Button
               variant="outline"
               onClick={handleCancel}

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { notify } from '@/shared/ui/Toast';
+import { normalizeApiError } from '@/shared/utils/normalizeApiError';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   FileText,
@@ -211,15 +213,15 @@ export const ContractDetailPage: React.FC = () => {
     e.preventDefault();
     if (!contract || !id) return;
     if (!termsAgreed) {
-      alert('Please review and agree to the electronic contract terms before signing.');
+      notify.warning('Please review and agree to the electronic contract terms before signing.');
       return;
     }
     if (!signerName.trim() || !signerEmail.trim()) {
-      alert('Please provide your full legal name and official contact email.');
+      notify.warning('Please provide your full legal name and official contact email.');
       return;
     }
     if (!hasDrawn) {
-      alert('Please draw your digital signature with your mouse or stylus in the signature box before submitting.');
+      notify.warning('Please draw your digital signature with your mouse or stylus in the signature box before submitting.');
       return;
     }
 
@@ -236,10 +238,13 @@ export const ContractDetailPage: React.FC = () => {
         authMethod: 'Enterprise Digital Signature (Cryptographic SHA-256 Assurance)',
         signatureImageUrl: signatureDataUrl,
       });
+      notify.success('Contract signed successfully.');
       await fetchContract(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[ContractDetailPage] Signing failed:', err);
-      alert(`Signature failed: ${err.message || 'Unable to execute digital signature.'}`);
+      notify.error(normalizeApiError(err, 'Unable to execute digital signature.').message, {
+        title: 'Signature Failed',
+      });
     } finally {
       setSigningLoading(false);
     }
@@ -644,7 +649,7 @@ export const ContractDetailPage: React.FC = () => {
                   </div>
                 ) : (
                   /* Interactive Drawing Canvas Form */
-                  <form onSubmit={handleSignContract} className="space-y-4">
+                  <form noValidate onSubmit={handleSignContract} className="space-y-4">
                     {/* Guidance alert with link to preview */}
                     <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-start gap-2.5">
                       <PenTool className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />

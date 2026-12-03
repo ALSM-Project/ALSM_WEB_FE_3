@@ -129,7 +129,7 @@ export const RegisterPage: React.FC = () => {
               )}
 
               {/* SECTION 2 — EMAIL REGISTRATION FORM (Full Name -> Work Email -> Password -> Confirm Password) */}
-              <form onSubmit={handleSubmit} className="space-y-3.5">
+              <form noValidate onSubmit={handleSubmit} className="space-y-3.5">
                 {/* Field 1: Full Name */}
                 <div>
                   <label

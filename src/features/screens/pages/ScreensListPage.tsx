@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import {
   Search,
-  Plus,
   FileCode,
   Layers,
   AlertTriangle,
@@ -25,7 +24,11 @@ import type { LegacyScreen } from '../types/screen';
 import { ROUTES } from '@/shared/constants/routes';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
-import { PageHeader } from '@/shared/ui/PageHeader';
+import {
+  WorkspaceHeader,
+  type WorkspaceHeaderAction,
+  type WorkspaceStatusTone,
+} from '@/shared/ui/WorkspaceHeader';
 import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
 import { DependencyDiagnosticsModal } from '../components/DependencyDiagnosticsModal';
 import { CobolTranspilerPipeline } from '../components/CobolTranspilerPipeline';
@@ -309,34 +312,94 @@ export const ScreensListPage: React.FC = () => {
     }
   };
 
+  const workspaceStatus = (() => {
+    if (activeFullList.some((a) => a.status === 'Failed')) {
+      return { label: 'Failed', tone: 'danger' as WorkspaceStatusTone };
+    }
+    if (activeFullList.some((a) => a.status === 'Review Required')) {
+      return { label: 'Review Required', tone: 'warning' as WorkspaceStatusTone };
+    }
+    if (activeFullList.some((a) => a.status === 'Processing')) {
+      return { label: 'Processing', tone: 'info' as WorkspaceStatusTone };
+    }
+    if (metrics.total > 0 && metrics.converted === metrics.total) {
+      return { label: 'Completed', tone: 'success' as WorkspaceStatusTone };
+    }
+    if (metrics.converted > 0) {
+      return { label: 'Processing', tone: 'info' as WorkspaceStatusTone };
+    }
+    return { label: 'Not Started', tone: 'neutral' as WorkspaceStatusTone };
+  })();
+
+  const currentStageLabel = isProgramProject
+    ? cobolStage === 'ANALYZE'
+      ? 'Analyze & Prepare'
+      : cobolStage === 'CONVERT'
+      ? 'Convert to Java'
+      : 'Validate & Build'
+    : 'Convert';
+
+  const workspaceActions: WorkspaceHeaderAction[] = [
+    {
+      key: 'upload',
+      label: 'Upload',
+      fullLabel: 'Upload Source File',
+      onClick: navigateToUpload,
+    },
+    ...(isProgramProject
+      ? [
+          {
+            key: 'dataMigration' as const,
+            label: 'Data Migration',
+            fullLabel: 'Legacy Data Migration',
+            onClick: () =>
+              navigate(`${ROUTES.PROJECTS.DATA_MIGRATION(projectId)}?stage=${cobolStage.toLowerCase()}`),
+          },
+        ]
+      : []),
+    {
+      key: 'convert',
+      label: 'Convert All',
+      fullLabel: 'Bulk Convert',
+      onClick: handleBulkConvertClick,
+    },
+    {
+      key: 'export',
+      label: 'Export',
+      fullLabel: 'Export Code Bundle',
+      onClick: () => navigate(ROUTES.PROJECTS.EXPORT(projectId)),
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Standard PageHeader */}
-      <PageHeader
+      {/* Compact Enterprise Workspace Header */}
+      <WorkspaceHeader
         title={isProgramProject ? 'Programs Workspace' : 'Screens Workspace'}
-        subtitle={
-          isProgramProject
-            ? 'Analyze, convert, validate, and inspect legacy COBOL business logic programs.'
-            : 'Analyze, convert, validate, and inspect legacy BMS/DSPF screen maps.'
-        }
-        actions={
-          <div className="flex items-center space-x-3 shrink-0">
-            <Button
-              variant="secondary"
-              onClick={handleBulkConvertClick}
-              className="space-x-1.5 text-xs font-semibold"
-            >
-              <Play className="w-4 h-4 text-[#244A70]" />
-              <span>Bulk Convert</span>
-            </Button>
-            <Button
-              onClick={navigateToUpload}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-1.5 text-xs font-bold shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Upload Source File</span>
-            </Button>
-          </div>
+        statusLabel={workspaceStatus.label}
+        statusTone={workspaceStatus.tone}
+        organizationName={(project as { organizationName?: string } | null)?.organizationName}
+        serviceModelShort="Self-Service"
+        serviceModelFull="Contract 1: Platform-Based Modernization"
+        conversionFlow={isProgramProject ? 'COBOL → Java' : 'BMS/DSPF → React'}
+        projectName={project?.name}
+        details={[
+          ...(project?.name ? [{ label: 'Project', value: project.name }] : []),
+          { label: 'Service Model', value: 'Contract 1: Platform-Based Modernization' },
+          { label: 'Current Stage', value: currentStageLabel },
+          {
+            label: 'Target Stack',
+            value: isProgramProject ? 'Java 17 • Spring Boot 3' : 'React 19 • TypeScript',
+          },
+          { label: 'Assets', value: `${metrics.converted}/${metrics.total} Converted` },
+        ]}
+        actions={workspaceActions}
+        primaryActionKey={
+          metrics.total === 0
+            ? 'upload'
+            : metrics.converted === metrics.total
+            ? 'export'
+            : 'convert'
         }
       />
 
@@ -410,7 +473,7 @@ export const ScreensListPage: React.FC = () => {
               onClick={() => updateCobolStage('CONVERT')}
               className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer"
             >
-              <span>Proceed to Convert to Java (Pass 2.5)</span>
+              <span>Proceed to Convert to Java</span>
               <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
@@ -576,13 +639,13 @@ export const ScreensListPage: React.FC = () => {
                 <col className="w-[18%]" />
                 <col className="w-[28%]" />
               </colgroup>
-              <thead className="text-slate-600 font-bold uppercase tracking-wider text-xs border-b border-[#E5EAF0]">
+              <thead className="bg-[#F8FAFC] text-slate-600 font-semibold uppercase tracking-wider text-[11px] border-b border-[#E5EAF0]">
                 <tr>
-                  <th className="py-3.5 px-4">{isProgramProject ? 'PROGRAM NAME' : 'SCREEN NAME'}</th>
-                  <th className="py-3.5 px-4">LEGACY SOURCE TYPE</th>
-                  <th className="py-3.5 px-4">STATUS</th>
-                  <th className="py-3.5 px-4">LAST UPDATED</th>
-                  <th className="py-3.5 px-4 text-center">ACTIONS</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">{isProgramProject ? 'PROGRAM NAME' : 'SCREEN NAME'}</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">LEGACY SOURCE TYPE</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">STATUS</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">LAST UPDATED</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">ACTIONS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5EAF0]">
@@ -624,18 +687,18 @@ export const ScreensListPage: React.FC = () => {
                       </td>
 
                       {/* 3. STATUS (14%) */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                         <StatusBadge status={item.status} />
                       </td>
 
                       {/* 4. LAST UPDATED (18%) */}
-                      <td className="py-3.5 px-4 text-xs text-slate-500 truncate">
+                      <td className="py-3 px-4 align-middle text-left text-xs text-slate-500 tabular-nums whitespace-nowrap">
                         {item.lastUpdated}
                       </td>
 
                       {/* 5. ACTIONS (28%) */}
-                      <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-center space-x-1.5 shrink-0 whitespace-nowrap">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end space-x-1.5 shrink-0 whitespace-nowrap">
                           {item.status === 'Failed' ? (
                             <>
                               <Link
@@ -774,7 +837,7 @@ export const ScreensListPage: React.FC = () => {
                 onClick={() => updateCobolStage('VALIDATE')}
                 className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer"
               >
-                <span>Proceed to Validate & Build (Pass 3)</span>
+                <span>Proceed to Validate & Build</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </div>

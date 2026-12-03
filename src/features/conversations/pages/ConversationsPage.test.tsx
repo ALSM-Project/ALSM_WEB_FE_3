@@ -6,6 +6,15 @@ import { conversationsApi } from '../api/conversations.api';
 import { projectService } from '@/features/projects/services/project.service';
 import type { ConversationItem, ConversationMessageItem } from '../types/conversation';
 
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
+
 vi.mock('@/app/providers', () => ({
   useAuth: () => ({
     user: { id: 'usr-001', email: 'customer@acme.com', fullName: 'John Doe', role: 'ORGANIZATION_OWNER' },
@@ -24,11 +33,11 @@ vi.mock('../api/conversations.api', () => ({
     getById: vi.fn(),
     listMessages: vi.fn(),
     postMessage: vi.fn(),
+    markAsRead: vi.fn().mockResolvedValue({ success: true }),
     create: vi.fn(),
     createWebSocket: vi.fn(() => ({
-      ws: null,
       close: vi.fn(),
-      sendMessage: vi.fn(),
+      send: vi.fn(),
     })),
   },
 }));
@@ -51,9 +60,11 @@ const mockConversations: ConversationItem[] = [
     projectName: 'Core Banking Migration',
     title: 'Core Banking — AST Architecture Review',
     conversationType: 'PROJECT',
+    assignedToName: 'Lead Architect',
+    assignedToEmail: 'lead@alsm.io',
     participants: [
       { userId: 'usr-001', name: 'John Doe', role: 'CUSTOMER', email: 'customer@acme.com', type: 'CUSTOMER' },
-      { userId: 'alsm-001', name: 'Lead Architect', role: 'STAFF', email: 'lead@alsm.io', type: 'ALSM' },
+      { userId: 'alsm-001', name: 'Lead Architect', role: 'ALSM Team Lead', email: 'lead@alsm.io', type: 'ALSM' },
     ],
     lastMessage: 'We have updated the AST parser rules for Cobol subroutines.',
     unreadCount: 2,
@@ -71,6 +82,7 @@ const mockConversations: ConversationItem[] = [
     conversationType: 'SUPPORT',
     participants: [
       { userId: 'usr-001', name: 'John Doe', role: 'CUSTOMER', email: 'customer@acme.com', type: 'CUSTOMER' },
+      { userId: 'alsm-002', name: 'Support Desk', role: 'Technical Support', email: 'support@alsm.io', type: 'ALSM' },
     ],
     unreadCount: 3,
     createdAt: '2026-11-02T00:00:00Z',
@@ -107,22 +119,28 @@ describe('ConversationsPage', () => {
     render(
       <MemoryRouter>
         <ConversationsPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-  it('renders page header, filters, and loads conversation list', async () => {
+  it('renders page header, assigned service team, filters, and loads conversation list', async () => {
     renderComponent();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Conversations' })).toBeInTheDocument();
+    expect(screen.getByText('Communicate with your assigned ALSM service team.')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Search conversations/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Service' })).toBeInTheDocument();
 
     const convCards = await screen.findAllByText('Core Banking — AST Architecture Review');
     expect(convCards.length).toBeGreaterThan(0);
     expect(screen.getByText('ALSM Technical Support — General Inquiries')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
+
+    // Assigned Service Team strip shows real assigned staff
+    expect(screen.getByText('Assigned Service Team')).toBeInTheDocument();
+    expect(screen.getByText('Conversion Specialist')).toBeInTheDocument();
   });
 
-  it('selects a conversation and displays messages in the chat workspace', async () => {
+  it('selects a conversation, navigates to View Project, and displays messages', async () => {
     renderComponent();
 
     const convCards = await screen.findAllByText('Core Banking — AST Architecture Review');
@@ -130,11 +148,13 @@ describe('ConversationsPage', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('We have updated the AST parser rules for Cobol subroutines.')
+        screen.getByText('We have updated the AST parser rules for Cobol subroutines.'),
       ).toBeInTheDocument();
     });
 
-    expect(screen.getByPlaceholderText(/Type your message/i)).toBeInTheDocument();
+    const viewProjectBtn = screen.getByRole('button', { name: /View Project/i });
+    fireEvent.click(viewProjectBtn);
+    expect(mockNavigate).toHaveBeenCalledWith('/projects/proj-001');
   });
 
   it('allows sending a message', async () => {
@@ -170,8 +190,35 @@ describe('ConversationsPage', () => {
         'conv-001',
         expect.objectContaining({
           content: 'Thank you, looks good!',
-        })
+        }),
       );
     });
+  });
+
+  it('shows network error state rather than empty state when API fails', async () => {
+    vi.mocked(conversationsApi.list).mockRejectedValueOnce(new Error('Network Error'));
+
+    renderComponent();
+
+    expect(await screen.findByText('Unable to load conversations')).toBeInTheDocument();
+    expect(screen.queryByText('No conversations yet')).not.toBeInTheDocument();
+  });
+
+  it('shows access denied state on 403 error', async () => {
+    vi.mocked(conversationsApi.list).mockRejectedValueOnce({ status: 403, message: 'Forbidden' });
+
+    renderComponent();
+
+    expect(await screen.findByText('Access denied')).toBeInTheDocument();
+  });
+
+  it('shows no results matching search when search query has no match', async () => {
+    renderComponent();
+
+    await screen.findAllByText('Core Banking — AST Architecture Review');
+    const searchInput = screen.getByPlaceholderText(/Search conversations/i);
+    fireEvent.change(searchInput, { target: { value: 'nonexistent-topic-xyz' } });
+
+    expect(await screen.findByText('No results matching search')).toBeInTheDocument();
   });
 });

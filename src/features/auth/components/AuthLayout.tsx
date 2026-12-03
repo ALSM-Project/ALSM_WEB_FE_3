@@ -20,12 +20,13 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   description = 'Modernize legacy BMS/DSPF screens and COBOL business logic into modern web technologies with structured analysis, generation and validation.',
 }) => {
   const isRegister = variant === 'register';
+  const isRecovery = variant === 'recovery';
 
   // Informational Marketing Panel: Subtle Same-Tone Gradient Depth
   const marketingPanelNode = (
     <section
       aria-label="Platform Overview"
-      className={`auth-marketing-card ${isRegister ? 'hidden lg:flex' : ''}`}
+      className={`auth-marketing-card ${isRegister ? 'hidden lg:flex' : ''} ${isRecovery ? 'order-last lg:order-first' : ''}`}
     >
       <div className="space-y-6">
         {/* ALSM Brand Identity - Original Logo Kept */}
@@ -157,7 +158,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   );
 
   const authCardNode = (
-    <main className="auth-card-wrapper">
+    <main className={`auth-card-wrapper ${isRecovery ? 'order-first lg:order-last' : ''}`}>
       <div className="auth-card-box">
         {/* Mobile-only brand identity header */}
         <div className="lg:hidden flex items-center space-x-2.5 pb-4 mb-2 border-b border-[var(--alsm-border)]">

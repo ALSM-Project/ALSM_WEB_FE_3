@@ -36,16 +36,6 @@ function formatQuotaValue(value: number): string {
   return value.toLocaleString();
 }
 
-function getPlanBadgeClass(tier: string, isContract?: boolean): string {
-  if (isContract) return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
-  switch (tier?.toUpperCase()) {
-    case 'PROFESSIONAL': return 'bg-blue-100 text-blue-800 border border-blue-200';
-    case 'ENTERPRISE': return 'bg-purple-100 text-purple-800 border border-purple-200';
-    case 'TRIAL': return 'bg-amber-100 text-amber-800 border border-amber-200';
-    default: return 'bg-slate-100 text-slate-700 border border-slate-200';
-  }
-}
-
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 interface QuotaCardProps {
@@ -284,27 +274,29 @@ export const UsageStatsPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-bold text-slate-900">{planName}</span>
-              {contractNumber && (
-                <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                  {contractNumber}
-                </span>
-              )}
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${getPlanBadgeClass(planTier, Boolean(contractNumber))}`}>
-                {planTier?.toUpperCase()}
-              </span>
-              {contractNumber && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  CONTRACT ACTIVE
+              {contractNumber ? (
+                <>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#244A70] border border-blue-200 font-mono">
+                    {contractNumber}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    CONTRACT ACTIVE
+                  </span>
+                </>
+              ) : (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                  {planTier.toUpperCase()}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 mt-0.5">
               {contractNumber
-                ? 'Enterprise modernization contract quota • SLA: 99.9% Uptime with AST Equivalence Warranty'
+                ? 'Enterprise modernization contract quota and resource allocation'
                 : isEnterprise
                 ? 'Unlimited resources — Enterprise plan'
-                : 'Current active subscription plan'}
+                : 'Current plan usage and monthly conversion limits'}
             </p>
+              
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">

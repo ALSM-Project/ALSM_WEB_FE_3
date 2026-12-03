@@ -118,21 +118,21 @@ export const DownloadsPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                  <th className="py-3 px-6">Package Name</th>
-                  <th className="py-3 px-6">Project Source</th>
-                  <th className="py-3 px-6">Type</th>
-                  <th className="py-3 px-6">File Count & Size</th>
-                  <th className="py-3 px-6">Released Date</th>
-                  <th className="py-3 px-6 text-right">Download</th>
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Package Name</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Project Source</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Type</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">File Count & Size</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Released Date</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Download</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] text-xs">
                 {filtered.map((item) => (
                   <tr key={item.id} className="hover:bg-[#F8FAFC] transition-colors">
-                    <td className="py-4 px-6 max-w-md">
+                    <td className="py-3 px-4 align-middle max-w-md">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        <span className="font-mono text-xs font-bold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200 whitespace-nowrap">
                           {item.version}
                         </span>
                         <strong className="text-[#0F172A]">{item.title}</strong>
@@ -140,26 +140,26 @@ export const DownloadsPage: React.FC = () => {
                       <p className="text-[11px] text-[#64748B] mt-1 line-clamp-1">{item.description}</p>
                     </td>
 
-                    <td className="py-4 px-6">
+                    <td className="py-3 px-4 align-middle text-left">
                       <div className="font-semibold text-[#0F172A]">{item.projectName}</div>
                     </td>
 
-                    <td className="py-4 px-6">
-                      <span className="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
                         {item.packageType.replace(/_/g, ' ')}
                       </span>
                     </td>
 
-                    <td className="py-4 px-6 font-mono text-xs">
+                    <td className="py-3 px-4 align-middle text-right font-mono tabular-nums whitespace-nowrap text-xs">
                       <div>{item.fileCount} files</div>
                       <div className="text-[11px] text-[#64748B]">{item.totalSizeFormatted}</div>
                     </td>
 
-                    <td className="py-4 px-6 text-[#64748B]">
+                    <td className="py-3 px-4 align-middle text-left tabular-nums whitespace-nowrap text-[#64748B]">
                       {new Date(item.createdAt).toLocaleDateString()}
                     </td>
 
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                       {item.downloadUrl ? (
                         <a
                           href={item.downloadUrl}

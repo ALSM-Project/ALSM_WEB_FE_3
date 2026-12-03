@@ -204,7 +204,8 @@ describe('ALSM_WEB_FE_3 End-to-End Workflow Integration', () => {
     renderAppWithRoute('/projects/proj-e2e/screens');
 
     expect(await screen.findByText('ACCT010.bms')).toBeInTheDocument();
-    expect(screen.getByText('Screens Workspace')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Screens Workspace' })).toBeInTheDocument();
+    expect(screen.getAllByText('Convert').length).toBeGreaterThan(0);
   });
 
   it('2. Step: Field Mapping correctly displays fields and allows persistence', async () => {

@@ -136,7 +136,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         )}
 
         {/* Form Content */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <Input
             label="PROJECT NAME"
             placeholder="e.g. Core Banking Modernization"

@@ -143,7 +143,7 @@ describe('Big Tech Bootstrap & Capabilities Context Specification', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText('Access Denied')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Access Restricted' })).toBeInTheDocument();
     expect(screen.queryByText('Screen Compiler Page')).not.toBeInTheDocument();
   });
 });

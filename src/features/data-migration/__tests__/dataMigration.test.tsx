@@ -1,0 +1,189 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { VsamDataMigrationCard } from '../components/VsamDataMigrationCard';
+import { DataMigrationPage } from '../pages/DataMigrationPage';
+
+const mocks = vi.hoisted(() => ({
+  getOverview: vi.fn(),
+  skipMigration: vi.fn(),
+  validateDataset: vi.fn(),
+  triggerTransform: vi.fn(),
+}));
+
+vi.mock('../services/dataMigration.service', () => ({
+  dataMigrationService: {
+    getOverview: mocks.getOverview,
+    skipMigration: mocks.skipMigration,
+    validateDataset: mocks.validateDataset,
+    triggerTransform: mocks.triggerTransform,
+    uploadDatasets: vi.fn(),
+    updateMapping: vi.fn(),
+    previewDataset: vi.fn(),
+    getJob: vi.fn(),
+    cancelJob: vi.fn(),
+    deleteDataset: vi.fn(),
+    downloadRejectedCsv: vi.fn(),
+    importToPostgres: vi.fn(),
+    reconcilePostgres: vi.fn(),
+  },
+}));
+
+vi.mock('@/features/projects/services/project.service', () => ({
+  projectService: {
+    getProjectById: vi.fn().mockResolvedValue({
+      id: 'proj-1',
+      name: 'CardDemo Modernization',
+      conversionType: 'COBOL_TO_JAVA',
+    }),
+  },
+}));
+
+describe('VSAM Data Migration UI Components', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders NO_DATA state in Step 5 card and allows explicit Skip Data Migration', async () => {
+    mocks.getOverview.mockResolvedValue({
+      projectId: 'proj-1',
+      conversionType: 'COBOL_TO_JAVA',
+      skipped: false,
+      isTrial: false,
+      trialRestrictions: {
+        previewOnly: false,
+        maxDatasetBytes: 262144,
+        maxPreviewRows: 50,
+        exportAndImportDisabled: false,
+      },
+      overallState: 'NO_DATA',
+      copybooks: [],
+      targetTables: [],
+      datasets: [],
+      jobs: [],
+    });
+    mocks.skipMigration.mockResolvedValue({ skipped: true, skippedAt: new Date().toISOString() });
+
+    const onOpen = vi.fn();
+    render(<VsamDataMigrationCard projectId="proj-1" onOpenWorkspace={onOpen} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/NO DATA/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('Skip Data Migration'));
+    await waitFor(() => {
+      expect(mocks.skipMigration).toHaveBeenCalledWith('proj-1');
+    });
+
+    fireEvent.click(screen.getByText('Configure Data Migration'));
+    expect(onOpen).toHaveBeenCalled();
+  });
+
+  it('renders DATA_PREPARED metrics & Trial restrictions in DataMigrationPage cleanly', async () => {
+    mocks.getOverview.mockResolvedValue({
+      projectId: 'proj-1',
+      conversionType: 'COBOL_TO_JAVA',
+      skipped: false,
+      isTrial: true,
+      trialRestrictions: {
+        previewOnly: true,
+        maxDatasetBytes: 262144,
+        maxPreviewRows: 50,
+        exportAndImportDisabled: true,
+      },
+      overallState: 'DATA_PREPARED',
+      copybooks: [
+        {
+          id: 'CVACT01Y',
+          name: 'CVACT01Y',
+          sourceFile: 'CVACT01Y.cpy',
+          recordName: 'ACCOUNT-RECORD',
+          recordLength: 300,
+          minMeaningfulLength: 122,
+          ddHints: ['ACCTFILE'],
+          fields: [],
+          unsupportedFeatures: [],
+          fingerprint: 'fp1',
+        },
+      ],
+      targetTables: [
+        {
+          tableName: 'accounts',
+          ddNames: ['ACCTFILE'],
+          cobolCopybookHint: 'CVACT01Y',
+          primaryKeyColumns: ['acct_id'],
+          columns: [],
+          dependencies: [],
+          fingerprint: 'tfp1',
+        },
+      ],
+      datasets: [
+        {
+          id: 'ds-1',
+          organizationId: 'org-1',
+          projectId: 'proj-1',
+          fileName: 'acctdata.txt',
+          extension: '.txt',
+          sizeBytes: 15100,
+          sha256: 'sha',
+          status: 'DATA_PREPARED',
+          detectedFormat: 'FIXED_WIDTH_LINE',
+          estimatedRecordCount: 50,
+          mapping: {
+            copybookId: 'CVACT01Y',
+            copybookName: 'CVACT01Y',
+            copybookFingerprint: 'fp1',
+            targetTableName: 'accounts',
+            targetSchemaFingerprint: 'tfp1',
+            confidence: 'HIGH',
+            stale: false,
+            formatMode: 'FIXED_WIDTH_LINE',
+            allowTrimmedTrailingFiller: true,
+            duplicatePolicy: 'REJECT_ON_CONFLICT',
+            fieldMappings: [],
+          },
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+      jobs: [],
+      manifest: {
+        version: '1.0',
+        projectId: 'proj-1',
+        projectName: 'CardDemo Modernization',
+        generatedAt: new Date().toISOString(),
+        importOrder: ['accounts'],
+        tables: [
+          {
+            tableName: 'accounts',
+            datasetId: 'ds-1',
+            sourceFileName: 'acctdata.txt',
+            csvRelativePath: 'data/datasets/accounts.csv',
+            sha256: 'sha',
+            primaryKeyColumns: ['acct_id'],
+            columns: ['acct_id'],
+            sourceRecords: 50,
+            preparedRecords: 50,
+            rejectedRecords: 0,
+            conflictMode: 'REJECT_ON_CONFLICT',
+          },
+        ],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/projects/proj-1/data-migration']}>
+        <Routes>
+          <Route path="/projects/:projectId/data-migration" element={<DataMigrationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Free \/ Trial Plan Restriction/i)).toBeInTheDocument();
+      expect(screen.getAllByText('acctdata.txt').length).toBeGreaterThan(0);
+      expect(screen.getByRole('button', { name: /Transform Datasets/i })).toBeDisabled();
+    });
+  });
+});

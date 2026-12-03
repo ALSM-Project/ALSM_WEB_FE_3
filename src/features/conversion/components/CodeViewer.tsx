@@ -7,6 +7,7 @@ export interface CodeViewerProps {
   filename?: string;
   highlightStartLine?: number;
   highlightEndLine?: number;
+  maxHeightClassName?: string;
 }
 
 export const CodeViewer: React.FC<CodeViewerProps> = ({
@@ -15,6 +16,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   filename,
   highlightStartLine,
   highlightEndLine,
+  maxHeightClassName = 'max-h-[500px]',
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -25,24 +27,25 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   };
 
   const lines = code.split('\n');
+  const displayName = filename || `generated-screen.${language}`;
 
   return (
-    <div className="bg-slate-950 rounded-xl overflow-hidden font-mono text-xs flex flex-col h-full">
-      <div className="bg-slate-900 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center text-slate-400">
-        <span className="font-semibold text-slate-300 flex items-center space-x-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
-          <span>{filename || `generated-screen.${language}`}</span>
+    <div className="bg-slate-950 rounded-xl overflow-hidden font-mono text-xs flex flex-col h-full min-w-0 w-full">
+      <div className="bg-slate-900 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center gap-3 text-slate-400 min-w-0">
+        <span className="font-semibold text-slate-300 flex items-center gap-2 min-w-0">
+          <span className="w-2.5 h-2.5 rounded-full bg-brand-500 shrink-0"></span>
+          <span className="truncate" title={displayName}>{displayName}</span>
         </span>
         <button
           onClick={handleCopy}
-          className="flex items-center space-x-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+          className="shrink-0 flex items-center space-x-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
         >
           {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
 
-      <div className="p-4 overflow-auto flex-grow max-h-[500px]">
+      <div className={`p-4 overflow-auto flex-grow min-h-0 ${maxHeightClassName}`}>
         <table className="w-full border-collapse">
           <tbody>
             {lines.map((line, idx) => {
@@ -66,7 +69,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                   >
                     {lineNumber}
                   </td>
-                  <td className="text-slate-200 whitespace-pre py-0.5">{line}</td>
+                  <td className={`text-slate-200 py-0.5 ${language === 'markdown' || filename?.endsWith('.md') ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'}`}>{line}</td>
                 </tr>
               );
             })}

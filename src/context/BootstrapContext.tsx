@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { apiClient } from '@/services/api/apiClient';
 import { AuthContext } from '@/app/providers';
 import { RouteLoading } from '@/app/guards';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { ServerErrorPage } from '@/shared/pages/ServerErrorPage';
 
 export interface BootstrapUser {
   id: string;
@@ -151,22 +151,10 @@ export const BootstrapProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // 2. On bootstrap error: show clean Error state with a Retry button
   if (error && !bootstrapData && isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] px-4 font-sans">
-        <div className="max-w-md w-full bg-white rounded-xl shadow-lg border border-[#E2E8F0] p-6 text-center">
-          <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-6 h-6" />
-          </div>
-          <h3 className="text-lg font-bold text-[#0F172A] mb-2">Không thể tải phiên làm việc</h3>
-          <p className="text-sm text-[#64748B] mb-6">{error}</p>
-          <button
-            onClick={() => void fetchBootstrap()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#2563EB] text-white rounded-lg text-sm font-semibold hover:bg-[#1D4ED8] transition-colors cursor-pointer shadow-sm"
-          >
-            <RefreshCw className="w-4 h-4" />
-            Thử lại (Retry)
-          </button>
-        </div>
-      </div>
+      <ServerErrorPage
+        fullPage
+        onRetry={() => void fetchBootstrap()}
+      />
     );
   }
 

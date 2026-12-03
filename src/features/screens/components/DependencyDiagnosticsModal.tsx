@@ -181,7 +181,7 @@ export const DependencyDiagnosticsModal: React.FC<DependencyDiagnosticsModalProp
               <StatusBadge status={overallStatusLabel(analysis.status)} />
             </div>
 
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {[
                 { label: 'Resolved', value: counts.resolved },
                 { label: 'Missing', value: counts.missing },

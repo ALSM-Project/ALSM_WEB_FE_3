@@ -45,6 +45,13 @@ export const conversationsApi = {
     );
   },
 
+  markAsRead: async (conversationId: string): Promise<{ success: boolean }> => {
+    return apiClient.post<{ success: boolean }>(
+      `/crm/conversations/${encodeURIComponent(conversationId)}/read`,
+      {},
+    );
+  },
+
   createWebSocket: (
     conversationId: string,
     user: { id?: string; email?: string; fullName?: string },

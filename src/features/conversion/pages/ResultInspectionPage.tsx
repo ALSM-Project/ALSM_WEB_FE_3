@@ -33,9 +33,11 @@ import { ROUTES } from '@/shared/constants/routes';
 import { CodeViewer } from '../components/CodeViewer';
 import { CodeEditor } from '../components/CodeEditor';
 import { Button } from '@/shared/ui/Button';
+import { PageHeader } from '@/shared/ui/PageHeader';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
 import { ProgramSwitcher } from '../components/ProgramSwitcher';
+import { VsamDataMigrationCard } from '@/features/data-migration/components/VsamDataMigrationCard';
 import { generateScreenBundle, isDisplayableCodeFile } from '../utils/screenGenerator';
 
 const JOB_STATUS_LABELS: Record<ConversionJob['status'], string> = {
@@ -329,6 +331,8 @@ export const ResultInspectionPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <PageHeader title={isCobolProgram ? 'Review Results' : 'Convert'} />
+
       {/* Modernization Workflow Step Bar */}
       <ModernizationWorkflow
         workflowType={isCobolProgram ? 'PROGRAMS' : 'SCREENS'}
@@ -376,11 +380,7 @@ export const ResultInspectionPage: React.FC = () => {
               />
             )}
           </div>
-          <p className="text-slate-500 text-xs mt-1">
-            {isCobolProgram
-              ? 'Complete modernization journey: Trace transformation from legacy COBOL divisions to modern Java Spring Boot microservice.'
-              : 'Inspect generated React TypeScript components and UI conversion.'}
-          </p>
+       
         </div>
 
         <div className="flex items-center space-x-2 flex-wrap gap-2">
@@ -442,24 +442,24 @@ export const ResultInspectionPage: React.FC = () => {
       {/* Metrics Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-          <p className="text-slate-500 text-[11px] font-semibold uppercase">SOURCE PROGRAM</p>
-          <p className="font-bold text-slate-700 font-mono mt-0.5 truncate">{screenName}</p>
+          <p className="text-slate-600 text-xs font-semibold">Source Program</p>
+          <p className="font-bold text-slate-800 font-mono mt-0.5 truncate">{screenName}</p>
         </div>
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-          <p className="text-slate-500 text-[11px] font-semibold uppercase">LEGACY COBOL LOC</p>
-          <p className="font-bold text-blue-600 mt-0.5">{cobolLoc} lines</p>
+          <p className="text-slate-600 text-xs font-semibold">Legacy COBOL LOC</p>
+          <p className="font-bold text-blue-700 mt-0.5">{cobolLoc} lines</p>
         </div>
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-          <p className="text-slate-500 text-[11px] font-semibold uppercase">EXECUTION DURATION</p>
-          <p className="font-bold text-[#079455] mt-0.5">{executionDuration ?? '2.4s'}</p>
+          <p className="text-slate-600 text-xs font-semibold">Execution Duration</p>
+          <p className="font-bold text-emerald-700 mt-0.5">{executionDuration ?? '2.4s'}</p>
         </div>
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-          <p className="text-slate-500 text-[11px] font-semibold uppercase">FILES GENERATED</p>
-          <p className="font-bold text-indigo-600 mt-0.5">{hasRealResult ? files.length : '4'}</p>
+          <p className="text-slate-600 text-xs font-semibold">Files Generated</p>
+          <p className="font-bold text-indigo-700 mt-0.5">{hasRealResult ? files.length : '4'}</p>
         </div>
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-          <p className="text-slate-500 text-[11px] font-semibold uppercase">MODERN JAVA LOC</p>
-          <p className="font-bold text-brand-600 mt-0.5">{generatedLoc ?? '—'} lines</p>
+          <p className="text-slate-600 text-xs font-semibold">Modern Java LOC</p>
+          <p className="font-bold text-brand-700 mt-0.5">{generatedLoc ?? '—'} lines</p>
         </div>
       </div>
 
@@ -520,71 +520,71 @@ export const ResultInspectionPage: React.FC = () => {
       {/* 1. ARCHITECTURE & DIVISION MAPPING VIEW */}
       {activeViewTab === 'architecture' && isCobolProgram ? (
         <div className="space-y-6">
-          <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 rounded-2xl p-6 text-white shadow-md">
+          <div className="bg-white border border-[#D9E2EC] rounded-2xl p-6 text-[#091E42] shadow-2xs">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-semibold border border-blue-400/30 uppercase tracking-wider mb-2">
+                <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#E8F1FF] text-[#244A70] text-xs font-semibold border border-[#B3D4FF] mb-2">
                   <Workflow className="w-3.5 h-3.5" />
                   <span>Mainframe Decomposition Architecture</span>
                 </span>
-                <h2 className="text-xl font-bold">Deterministic Modernization Pipeline</h2>
-                <p className="text-slate-300 text-xs mt-1 max-w-2xl leading-relaxed">
+                <h2 className="text-xl font-bold text-[#091E42]">Deterministic Modernization Pipeline</h2>
+                <p className="text-[#42526E] text-sm mt-1 max-w-[60ch] leading-relaxed">
                   How the transpile engine breaks down legacy monolithic COBOL files ({screenName}) into modular Spring Boot Batch enterprise components.
                 </p>
               </div>
-              <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-white/10 text-xs font-mono">
-                <span className="text-cyan-300">{cobolLoc} COBOL LOC</span>
-                <ArrowRight className="w-4 h-4 text-slate-400" />
-                <span className="text-emerald-300">{generatedLoc} Java LOC</span>
+              <div className="flex items-center space-x-2 border-l-2 border-[#244A70] pl-3 py-1 text-xs font-mono shrink-0">
+                <span className="text-[#244A70] font-semibold">{cobolLoc} COBOL LOC</span>
+                <ArrowRight className="w-4 h-4 text-[#526071]" />
+                <span className="text-[#006644] font-semibold">{generatedLoc} Java LOC</span>
               </div>
             </div>
 
-            {/* Pipeline Stage Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-              <div className="bg-white/10 rounded-xl p-4 border border-white/10 backdrop-blur-sm hover:bg-white/15 transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-cyan-300 uppercase">IDENTIFICATION &amp; ENV</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-cyan-500/20 text-cyan-200">Pass 1</span>
+            {/* Pipeline Stage Columns */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6 pt-5 border-t border-slate-200">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#244A70]">Identification &amp; Env</span>
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#E8F1FF] text-[#244A70]">Pass 1</span>
                 </div>
-                <h4 className="text-sm font-bold text-white mt-1.5">Spring Batch Job Config</h4>
-                <p className="text-[11px] text-slate-300 font-mono mt-1 truncate">...Job.java</p>
-                <p className="text-[11px] text-slate-300 mt-2 leading-relaxed">
+                <h3 className="text-sm font-bold text-[#091E42]">Spring Batch Job Config</h3>
+                <p className="text-xs text-[#42526E] font-mono truncate">...Job.java</p>
+                <p className="text-xs text-[#42526E] leading-relaxed">
                   Translates program metadata, environment DD names, and batch flow into Spring Batch @Configuration with Job &amp; Step definitions.
                 </p>
               </div>
 
-              <div className="bg-white/10 rounded-xl p-4 border border-white/10 backdrop-blur-sm hover:bg-white/15 transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-purple-300 uppercase">WORKING-STORAGE</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-purple-500/20 text-purple-200">Pass 2</span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#403294]">Working-Storage</span>
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#EAE6FF] text-[#403294]">Pass 2</span>
                 </div>
-                <h4 className="text-sm font-bold text-white mt-1.5">Record &amp; Domain Model</h4>
-                <p className="text-[11px] text-slate-300 font-mono mt-1 truncate">...Model.java</p>
-                <p className="text-[11px] text-slate-300 mt-2 leading-relaxed">
+                <h3 className="text-sm font-bold text-[#091E42]">Record &amp; Domain Model</h3>
+                <p className="text-xs text-[#42526E] font-mono truncate">...Model.java</p>
+                <p className="text-xs text-[#42526E] leading-relaxed">
                   Converts 01-level and 05-level COBOL records, COMP-3 packed decimals, and 88 conditionals into type-safe POJOs and Records.
                 </p>
               </div>
 
-              <div className="bg-white/10 rounded-xl p-4 border border-white/10 backdrop-blur-sm hover:bg-white/15 transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-emerald-300 uppercase">PROCEDURE DIVISION</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-200">Pass 3</span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#006644]">Procedure Division</span>
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#E3FCEF] text-[#006644]">Pass 3</span>
                 </div>
-                <h4 className="text-sm font-bold text-white mt-1.5">Tasklet Business Logic</h4>
-                <p className="text-[11px] text-slate-300 font-mono mt-1 truncate">...Tasklet.java</p>
-                <p className="text-[11px] text-slate-300 mt-2 leading-relaxed">
+                <h3 className="text-sm font-bold text-[#091E42]">Tasklet Business Logic</h3>
+                <p className="text-xs text-[#42526E] font-mono truncate">...Tasklet.java</p>
+                <p className="text-xs text-[#42526E] leading-relaxed">
                   Refactors PERFORM loops, EVALUATE TRUE conditionals, and CICS calls into Spring Batch Tasklet execute() methods.
                 </p>
               </div>
 
-              <div className="bg-white/10 rounded-xl p-4 border border-white/10 backdrop-blur-sm hover:bg-white/15 transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-amber-300 uppercase">AST &amp; AUDIT LOGS</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-200">Pass 4</span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#974F0C]">AST &amp; Audit Logs</span>
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#FFF0B3] text-[#172B4D]">Pass 4</span>
                 </div>
-                <h4 className="text-sm font-bold text-white mt-1.5">Transpiler Compliance</h4>
-                <p className="text-[11px] text-slate-300 font-mono mt-1 truncate">conversion_report.md</p>
-                <p className="text-[11px] text-slate-300 mt-2 leading-relaxed">
+                <h3 className="text-sm font-bold text-[#091E42]">Transpiler Compliance</h3>
+                <p className="text-xs text-[#42526E] font-mono truncate">conversion_report.md</p>
+                <p className="text-xs text-[#42526E] leading-relaxed">
                   Full AST verification report, CICS statement normalization metrics, and unresolved copybook warnings.
                 </p>
               </div>
@@ -597,7 +597,7 @@ export const ResultInspectionPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold bg-slate-50">
+                  <tr className="border-b border-slate-200 text-slate-600 text-xs font-semibold">
                     <th className="py-2.5 px-4">COBOL Legacy Construct</th>
                     <th className="py-2.5 px-4">Java 17 + Spring Boot Equivalent</th>
                     <th className="py-2.5 px-4">Generated Target File</th>
@@ -651,6 +651,11 @@ export const ResultInspectionPage: React.FC = () => {
               </table>
             </div>
           </div>
+
+          <VsamDataMigrationCard
+            projectId={projectId}
+            onOpenWorkspace={() => navigate(ROUTES.PROJECTS.DATA_MIGRATION(projectId))}
+          />
         </div>
       ) : activeViewTab === 'mapping' && isCobolProgram ? (
         /* 2. METHOD & PARAGRAPH MAPPING VIEW */
@@ -776,22 +781,23 @@ export const ResultInspectionPage: React.FC = () => {
           </div>
 
           {/* Side-by-Side 2-Column Split Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch min-w-0">
             {/* LEFT COLUMN: LEGACY COBOL SOURCE */}
-            <div className="space-y-3">
+            <div className="flex flex-col space-y-3 min-w-0">
               <div className="flex justify-between items-center text-xs font-semibold text-slate-700">
                 <span className="flex items-center space-x-2">
                   <FileCode className="w-4 h-4 text-blue-600" />
                   <span className="text-slate-900 font-bold">Original COBOL Source</span>
-                  <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded border border-blue-200 font-mono">
+                  <span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded border border-blue-200 font-mono">
                     {screenName}
                   </span>
                 </span>
-                <span className="text-slate-500 font-mono text-[11px]">
+                <span className="text-slate-600 font-mono text-xs">
                   {loadingSource ? 'Loading...' : `${cobolLoc} lines`}
                 </span>
               </div>
 
+              <div className="flex-1 min-h-0">
               <CodeViewer
                 code={cobolContent}
                 filename={screenName}
@@ -815,16 +821,17 @@ export const ResultInspectionPage: React.FC = () => {
                     : undefined
                 }
               />
+              </div>
             </div>
 
             {/* RIGHT COLUMN: GENERATED MODERN JAVA COMPONENT */}
-            <div className="space-y-3">
+            <div className="flex flex-col space-y-3 min-w-0">
               <div className="flex justify-between items-center text-xs font-semibold text-slate-700 flex-wrap gap-2">
                 <span className="flex items-center space-x-2">
                   <Code2 className="w-4 h-4 text-emerald-600" />
                   <span className="text-slate-900 font-bold">Modern Java Microservice</span>
                   {isEditing && (
-                    <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded border border-amber-300">
+                    <span className="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded border border-amber-300">
                       Editing Mode
                     </span>
                   )}
@@ -946,9 +953,9 @@ export const ResultInspectionPage: React.FC = () => {
                         }`}
                       >
                         <span>{fileName}</span>
-                        {isJob && <span className={`text-[9px] px-1 py-0.2 rounded font-sans uppercase font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'}`}>Job</span>}
-                        {isModel && <span className={`text-[9px] px-1 py-0.2 rounded font-sans uppercase font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-purple-100 text-purple-800'}`}>Model</span>}
-                        {isTasklet && <span className={`text-[9px] px-1 py-0.2 rounded font-sans uppercase font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'}`}>Tasklet</span>}
+                        {isJob && <span className={`text-xs px-1.5 py-0.5 rounded font-sans font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'}`}>Job</span>}
+                        {isModel && <span className={`text-xs px-1.5 py-0.5 rounded font-sans font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-purple-100 text-purple-800'}`}>Model</span>}
+                        {isTasklet && <span className={`text-xs px-1.5 py-0.5 rounded font-sans font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'}`}>Tasklet</span>}
                       </button>
                     );
                   })}
