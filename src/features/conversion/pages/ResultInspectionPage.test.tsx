@@ -87,7 +87,7 @@ describe('ResultInspectionPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('FILES GENERATED')).toBeInTheDocument();
+    expect(await screen.findByText(/Files Generated/i)).toBeInTheDocument();
     expect(screen.queryByText(/Abstract Syntax Tree/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/AST NODES/i)).not.toBeInTheDocument();
   });
@@ -101,7 +101,7 @@ describe('ResultInspectionPage', () => {
 
     expect((await screen.findAllByText('cobolprogramclasses/Cbact01cTasklet.java')).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Cbact01cConfig\.java/).length).toBeGreaterThan(0);
-    expect(screen.getByText('FILES GENERATED')).toBeInTheDocument();
+    expect(screen.getByText(/Files Generated/i)).toBeInTheDocument();
   });
 
   it('shows queued state before a real result exists', async () => {
@@ -111,7 +111,7 @@ describe('ResultInspectionPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('FILES GENERATED')).toBeInTheDocument();
+    expect(await screen.findByText(/Files Generated/i)).toBeInTheDocument();
     expect(screen.queryByText('0.8s')).not.toBeInTheDocument();
   });
 
@@ -136,7 +136,7 @@ describe('ResultInspectionPage', () => {
 
     renderPage();
 
-    await screen.findByText('FILES GENERATED');
+    await screen.findByText(/Files Generated/i);
     expect(screen.queryByRole('button', { name: /Retry Transpile/i })).not.toBeInTheDocument();
   });
 });

@@ -11,6 +11,7 @@ import {
   OrganizationAuditLogsPage,
 } from '../pages/OrganizationPages';
 import { companyLegalProfileService } from '@/features/account/services/companyLegalProfile.service';
+import { organizationApi } from '../api/organization.api';
 
 vi.mock('@/features/account/services/companyLegalProfile.service', () => ({
   companyLegalProfileService: {
@@ -113,6 +114,37 @@ describe('Enterprise Organisation Pages — Full Implementation & Layout Verific
 
   // ─── 2. Team Members ──────────────────────────────────────────────────────
   describe('OrganizationMembersPage', () => {
+    beforeEach(() => {
+      vi.spyOn(organizationApi, 'getMembers').mockResolvedValue([
+        {
+          id: 'mem-1',
+          name: 'Vi Huong',
+          email: 'vihuong@acme.io',
+          role: 'Partner Lead',
+          status: 'Active',
+          joinedDate: 'Nov 10, 2026',
+          isCurrentUser: true,
+        },
+        {
+          id: 'mem-2',
+          name: 'Sarah Jenkins',
+          email: 's.jenkins@acme.io',
+          role: 'Enterprise Architect',
+          status: 'Active',
+          joinedDate: 'Nov 12, 2026',
+        },
+        {
+          id: 'mem-3',
+          name: 'David Kim',
+          email: 'd.kim@acme.io',
+          role: 'Modernization Engineer',
+          status: 'Invited',
+          joinedDate: 'Nov 15, 2026',
+          isInvitation: true,
+        },
+      ]);
+    });
+
     it('renders members data table with full available width', async () => {
       const { container } = render(
         <MemoryRouter>
@@ -121,7 +153,7 @@ describe('Enterprise Organisation Pages — Full Implementation & Layout Verific
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Marcus Vance')).toBeInTheDocument();
+        expect(screen.getByText('Vi Huong')).toBeInTheDocument();
       });
 
       const rootDiv = container.firstChild as HTMLElement;

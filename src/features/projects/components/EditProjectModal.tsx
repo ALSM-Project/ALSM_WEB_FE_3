@@ -113,7 +113,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <Input
             label="PROJECT NAME"
             placeholder="e.g. Core Banking Modernization"

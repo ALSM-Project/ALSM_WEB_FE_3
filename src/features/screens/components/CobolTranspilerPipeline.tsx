@@ -104,7 +104,7 @@ export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = (
           <div className="flex items-center space-x-2">
             <Layers className="w-5 h-5 text-[#244A70]" />
             <h3 className="text-sm font-bold text-[#091E42] tracking-tight">
-              Deterministic Transpiler Preparation Passes (Pass 1 – Pass 2.4)
+              Deterministic Transpiler Preparation Passes
             </h3>
           </div>
           <p className="text-xs text-[#42526E] mt-0.5">

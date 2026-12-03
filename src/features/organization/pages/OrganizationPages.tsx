@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Users2,
   FolderGit2,
@@ -55,6 +55,7 @@ export const OrganizationProfilePage: React.FC = () => {
 export const OrganizationMembersPage: React.FC = () => {
   const [members, setMembers] = useState<OrganizationMemberItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -88,8 +89,12 @@ export const OrganizationMembersPage: React.FC = () => {
   const fetchMembers = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await organizationApi.getMembers();
-      setMembers(data);
+      setMembers(Array.isArray(data) ? data : []);
+    } catch (err: any) {
+      setLoadError(err?.message || 'Unable to load organization members.');
+      setMembers([]);
     } finally {
       setLoading(false);
     }
@@ -170,7 +175,7 @@ export const OrganizationMembersPage: React.FC = () => {
   const handleRemove = async () => {
     if (!deletingMember) return;
     try {
-      await organizationApi.removeMember(deletingMember.id);
+      await organizationApi.removeMember(deletingMember.id, deletingMember.isInvitation);
       setDeletingMember(null);
       await fetchMembers();
     } catch {
@@ -215,7 +220,6 @@ export const OrganizationMembersPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Team Members"
-        subtitle="Manage users, access permissions, security statuses, and role assignments within your organisation."
         actions={
           <div className="flex items-center space-x-2">
             <Button variant="secondary" size="sm" onClick={fetchMembers} disabled={loading}>
@@ -341,6 +345,15 @@ export const OrganizationMembersPage: React.FC = () => {
                     Loading members directory...
                   </td>
                 </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-[#BF2600] space-y-2">
+                    <p className="font-semibold">{loadError}</p>
+                    <Button variant="secondary" size="sm" onClick={fetchMembers}>
+                      Retry
+                    </Button>
+                  </td>
+                </tr>
               ) : filteredMembers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-[#6B778C]">
@@ -441,7 +454,7 @@ export const OrganizationMembersPage: React.FC = () => {
       {/* Invite Member Modal */}
       {isInviteOpen && (
         <Modal isOpen={isInviteOpen} onClose={() => setIsInviteOpen(false)} title="Invite Team Member">
-          <form onSubmit={handleInvite} className="space-y-4">
+          <form noValidate onSubmit={handleInvite} className="space-y-4">
             {inviteError && (
               <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl flex items-center space-x-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -514,7 +527,7 @@ export const OrganizationMembersPage: React.FC = () => {
       {/* Change Role Modal */}
       {roleEditMember && (
         <Modal isOpen={Boolean(roleEditMember)} onClose={() => setRoleEditMember(null)} title="Reassign Member Role">
-          <form onSubmit={handleUpdateRole} className="space-y-4">
+          <form noValidate onSubmit={handleUpdateRole} className="space-y-4">
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
               <p className="text-xs font-bold text-[#091E42]">{roleEditMember.name}</p>
               <p className="text-[11px] text-[#6B778C]">{roleEditMember.email}</p>
@@ -804,7 +817,6 @@ export const OrganizationTeamsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Internal Teams"
-        subtitle="Coordinate specialized modernization squads, team lead assignments, and project allocations."
         actions={
           <div className="flex items-center space-x-2">
             <Button variant="secondary" size="sm" onClick={fetchData} disabled={loading}>
@@ -999,7 +1011,7 @@ export const OrganizationTeamsPage: React.FC = () => {
       {/* Create Team Modal */}
       {isCreateOpen && (
         <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Create Internal Squad">
-          <form onSubmit={handleCreateTeam} className="space-y-4">
+          <form noValidate onSubmit={handleCreateTeam} className="space-y-4">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Squad / Team Name</label>
               <input
@@ -1070,7 +1082,7 @@ export const OrganizationTeamsPage: React.FC = () => {
           onClose={() => setAllocatingTeam(null)}
           title={`Allocate Members — ${allocatingTeam.name}`}
         >
-          <form onSubmit={handleSaveAllocatedMembers} className="space-y-4">
+          <form noValidate onSubmit={handleSaveAllocatedMembers} className="space-y-4">
             <p className="text-xs text-[#6B778C]">
               Select staff members from your organisation to allocate to this modernization squad.
             </p>
@@ -1125,7 +1137,7 @@ export const OrganizationTeamsPage: React.FC = () => {
           onClose={() => setAssigningTeam(null)}
           title={`Assign Project — ${assigningTeam.name}`}
         >
-          <form onSubmit={handleSaveAssignedProject} className="space-y-4">
+          <form noValidate onSubmit={handleSaveAssignedProject} className="space-y-4">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Select Modernization Workspace</label>
               <select
@@ -1501,7 +1513,6 @@ export const OrganizationRolesPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Roles & Permissions"
-        subtitle="Configure role-based access control (RBAC), security policies, and granular functional permissions."
         actions={
           <div className="flex items-center space-x-2">
             <Button variant="secondary" size="sm" onClick={fetchRolesData} disabled={loading}>
@@ -1784,7 +1795,7 @@ export const OrganizationRolesPage: React.FC = () => {
       {/* Create Custom Role Modal */}
       {isCreateRoleOpen && (
         <Modal isOpen={isCreateRoleOpen} onClose={() => setIsCreateRoleOpen(false)} title="Create Custom Enterprise Role">
-          <form onSubmit={handleCreateRole} className="space-y-4">
+          <form noValidate onSubmit={handleCreateRole} className="space-y-4">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Role Name</label>
               <input
@@ -1959,38 +1970,7 @@ export const OrganizationAnalyticsPage: React.FC = () => {
       ) : (
         <>
           {/* Active Contract & SLA Context Header */}
-          {data?.contractNumber && (
-            <div className="bg-gradient-to-r from-blue-50/80 via-indigo-50/40 to-white border border-blue-200/80 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#244A70] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
-                  <ShieldCheck className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[#091E42]">
-                      {data.contractPlanName || 'Enterprise Modernization Agreement'}
-                    </span>
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full border border-emerald-200">
-                      Active MSA
-                    </span>
-                    <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full border border-blue-200">
-                      We Convert For You
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#42526E] mt-0.5">
-                    Contract #{data.contractNumber} • SLA: {data.slaCommitment || '99.9% Parity AST Warranty'} • Dedicated Lead Engineer Assigned
-                  </p>
-                </div>
-              </div>
-              <Link
-                to="/service/contracts"
-                className="text-xs font-semibold text-[#0652CC] hover:text-[#0540A3] flex items-center gap-1 shrink-0 self-start md:self-auto"
-              >
-                <span>View Full Contract Scope</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          )}
+        
 
           {/* 4 Responsive KPI Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

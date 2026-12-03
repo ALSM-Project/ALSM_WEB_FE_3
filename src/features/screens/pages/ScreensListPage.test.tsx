@@ -108,7 +108,9 @@ describe('ScreensListPage', () => {
     renderPage();
 
     expect(await screen.findByText('ACCT01.bms')).toBeInTheDocument();
-    expect(screen.getByText('Screens Workspace')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Screens Workspace' })).toBeInTheDocument();
+    expect(screen.getByText('Self-Service')).toBeInTheDocument();
+    expect(screen.getByText('BMS/DSPF → React')).toBeInTheDocument();
     expect(screen.getByText('CUST01.dspf')).toBeInTheDocument();
     expect(screen.getByText('ERR01.bms')).toBeInTheDocument();
 
@@ -123,7 +125,8 @@ describe('ScreensListPage', () => {
     renderPage('proj-cobol', '?stage=convert');
 
     expect(await screen.findByText('CBACT01C.cbl')).toBeInTheDocument();
-    expect(screen.getByText('Programs Workspace')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Programs Workspace' })).toBeInTheDocument();
+    expect(screen.getByText('COBOL → Java')).toBeInTheDocument();
     expect(screen.getByText('CBPAY02C.cbl')).toBeInTheDocument();
     expect(screen.queryByText('ACCT01.bms')).not.toBeInTheDocument();
     expect(screen.getByText('2 Programs')).toBeInTheDocument();
@@ -181,7 +184,7 @@ describe('ScreensListPage', () => {
 
     expect(await screen.findByText('ACCT01.bms')).toBeInTheDocument();
 
-    const bulkConvertBtn = screen.getByRole('button', { name: /Bulk Convert/i });
+    const bulkConvertBtn = screen.getAllByRole('button', { name: /Bulk Convert/i })[0];
     fireEvent.click(bulkConvertBtn);
 
     expect(await screen.findByText('Bulk Convert Page')).toBeInTheDocument();
@@ -221,7 +224,8 @@ describe('ScreensListPage', () => {
     renderPage('proj-cobol', '?stage=convert');
 
     expect(await screen.findByText('CBACT01C.cbl')).toBeInTheDocument();
-    expect(screen.getByText('Programs Workspace')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Programs Workspace' })).toBeInTheDocument();
+    expect(screen.getByText('COBOL → Java')).toBeInTheDocument();
     expect(screen.getByText('CBPAY02C.cbl')).toBeInTheDocument();
 
     // Check for Method Mapping link for ready program

@@ -121,7 +121,7 @@ export const ContactPage: React.FC = () => {
                 <span>Thank you! Your message has been received. Our team will reach out shortly.</span>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="alsm-contact-form">
+              <form noValidate onSubmit={handleSubmit} className="alsm-contact-form">
                 <div className="alsm-contact-field-group">
                   <label htmlFor="name" className="alsm-contact-label">
                     Name <span className="text-red-500">*</span>

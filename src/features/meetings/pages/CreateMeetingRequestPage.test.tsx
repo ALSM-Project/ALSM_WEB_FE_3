@@ -67,7 +67,7 @@ describe('CreateMeetingRequestPage', () => {
   it('renders all sections and loads strictly the organization members in section 3', async () => {
     renderComponent();
 
-    expect(screen.getByText('Request Consultation & Architecture Meeting')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Request Meeting' })).toBeInTheDocument();
     expect(screen.getByText(/Section 1 — Meeting Information & Context/i)).toBeInTheDocument();
     expect(screen.getByText(/Section 2 — Scheduling Preferences/i)).toBeInTheDocument();
     expect(screen.getByText(/Section 3 — Participants/i)).toBeInTheDocument();

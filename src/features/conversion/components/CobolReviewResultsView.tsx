@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { CodeViewer } from './CodeViewer';
+import { VsamDataMigrationCard } from '@/features/data-migration/components/VsamDataMigrationCard';
 
 export interface CobolReviewResultsViewProps {
   projectId: string;
@@ -19,6 +20,7 @@ export interface CobolReviewResultsViewProps {
   selectedFileIndex: number;
   onSelectFileIndex: (idx: number) => void;
   onProceedToExport: () => void;
+  onOpenDataMigration?: () => void;
   onRunAiValidation?: () => void;
 }
 
@@ -30,6 +32,7 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
   selectedFileIndex,
   onSelectFileIndex,
   onProceedToExport,
+  onOpenDataMigration,
   onRunAiValidation,
 }) => {
   const [activeTab, setActiveTab] = useState<'summary' | 'java' | 'mapping' | 'findings' | 'report'>('summary');
@@ -73,14 +76,14 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
 - **Copybooks Resolved**: 2 (\`CUSTREC.cpy\`, \`TRANREC.cpy\`)
 - **System Stand-ins Applied**: \`DFHBMSCA\`, \`DFHAID\` (CICS stub headers)
 
-## 2. Java Code Generation (Pass 2.5)
+## 2. Java Code Generation 
 - **Engine**: Deterministic Cobol2Java & ExecSql2Java Transpiler
 - **Target Runtime**: Java 17 LTS / Spring Boot 3.2.x / Spring Batch 5.x
 - **Total Java Classes Generated**: ${files.length > 0 ? files.length : 3}
 - **State Machine Runner**: Implemented with paragraph-level state dispatchers
 - **Data Representation**: BigDecimal for COMP-3 packed-decimal fields; Fixed-length ASCII record buffers
 
-## 3. Build & Compilation Verification (Pass 3)
+## 3. Build & Compilation Verification
 - **Scaffold**: Spring Boot Batch Application + pom.xml
 - **Maven Compile**: PASSED (0 compilation errors)
 - **Dead-Code Elimination**: Applied during Pass 2.4 Control Flow Analysis
@@ -250,13 +253,24 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
               </Button>
             </div>
           </div>
+
+          <VsamDataMigrationCard
+            projectId={projectId}
+            onOpenWorkspace={() => {
+              if (onOpenDataMigration) {
+                onOpenDataMigration();
+              } else if (typeof window !== 'undefined') {
+                window.location.assign(`/projects/${projectId}/data-migration`);
+              }
+            }}
+          />
         </div>
       )}
 
       {/* Tab 2: Generated Java */}
       {activeTab === 'java' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-white border border-[#D9E2EC] rounded-2xl overflow-hidden shadow-2xs h-fit">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 min-w-0">
+          <div className="min-w-0 bg-white border border-[#D9E2EC] rounded-2xl overflow-hidden shadow-2xs h-fit">
             <div className="p-4 border-b border-[#D9E2EC] bg-[#F7F9FC]">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#091E42]">Generated Java Files</h3>
             </div>
@@ -279,7 +293,7 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
             </div>
           </div>
 
-          <div className="lg:col-span-2 space-y-3">
+          <div className="min-w-0 lg:col-span-2 space-y-3">
             <CodeViewer
               code={selectedFile?.content ?? '// No code selected'}
               filename={selectedFile?.relativePath ?? 'GeneratedJava.java'}

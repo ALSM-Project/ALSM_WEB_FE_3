@@ -183,7 +183,7 @@ export const TwoFactorAuthenticationPage: React.FC = () => {
           )}
 
           {step === 2 && (
-            <form onSubmit={handleVerify} className="space-y-6 w-full">
+            <form noValidate onSubmit={handleVerify} className="space-y-6 w-full">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Step 2: Enter 6-Digit Verification Code</h3>
                 <p className="text-xs text-slate-600 mt-1 max-w-[65ch] [text-wrap:pretty]">

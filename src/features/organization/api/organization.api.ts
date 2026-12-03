@@ -28,9 +28,10 @@ export interface OrganizationMemberItem {
   name: string;
   email: string;
   role: string;
-  status: 'Active' | 'Invited' | 'Inactive' | 'Locked';
+  status: 'Active' | 'Invited' | 'Inactive' | 'Locked' | 'Disabled';
   joinedDate: string;
   isCurrentUser?: boolean;
+  isInvitation?: boolean;
   lockReason?: string;
   lockedAt?: string;
 }
@@ -111,7 +112,6 @@ export interface AuditLogItem {
 }
 
 const LOCAL_STORAGE_ORG_KEY = 'alsm_enterprise_org_profile';
-const LOCAL_STORAGE_MEMBERS_KEY = 'alsm_enterprise_members';
 const LOCAL_STORAGE_TEAMS_KEY = 'alsm_enterprise_teams';
 const LOCAL_STORAGE_ROLES_KEY = 'alsm_enterprise_roles';
 
@@ -223,138 +223,184 @@ export const organizationApi = {
   },
 
   // ─── Team Members ──────────────────────────────────────────────────────
-  getMembers: async (): Promise<OrganizationMemberItem[]> => {
-    try {
-      const users = await apiClient.get<any[]>('/users').catch(() => null);
-      if (Array.isArray(users) && users.length > 0) {
-        return users.map((u, idx) => ({
-          id: u.id || `user-${idx}`,
-          name: u.fullName || u.email.split('@')[0],
-          email: u.email,
-          role: Array.isArray(u.roles) && u.roles.length > 0 ? u.roles[0] : 'Partner Lead',
-          status: u.isActive !== false ? 'Active' : 'Inactive',
-          joinedDate: u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '2026-01-15',
-          isCurrentUser: idx === 0,
-        }));
+  getMembers: async (organizationId?: string): Promise<OrganizationMemberItem[]> => {
+    const endpoint = organizationId
+      ? `/organizations/${encodeURIComponent(organizationId)}/members`
+      : '/organization/members';
+
+    const res = await apiClient.get<{
+      members?: Array<{
+        id: string;
+        name: string;
+        email: string;
+        role: string;
+        status: 'Active' | 'Locked' | 'Disabled';
+        joinedDate?: string;
+        isCurrentUser?: boolean;
+        lockReason?: string;
+      }>;
+      invitations?: Array<{
+        id: string;
+        name?: string;
+        email: string;
+        role: string;
+        status: string;
+        invitedAt?: string;
+      }>;
+    } | any[]>(endpoint);
+
+    const mapBackendRoleToLabel = (role?: string): string => {
+      switch ((role || '').toUpperCase()) {
+        case 'OWNER':
+        case 'ORGANIZATION_OWNER':
+          return 'Partner Lead';
+        case 'ADMIN':
+          return 'Enterprise Architect';
+        case 'MEMBER':
+          return 'Modernization Engineer';
+        case 'VIEWER':
+          return 'Viewer';
+        default:
+          return role || 'Modernization Engineer';
       }
-    } catch {
-      // Continue to local storage fallback
+    };
+
+    const formatJoined = (iso?: string): string => {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+    };
+
+    if (Array.isArray(res)) {
+      return res.map((u, idx) => ({
+        id: u.id || `user-${idx}`,
+        name: u.name || u.fullName || (u.email ? u.email.split('@')[0] : 'Member'),
+        email: u.email || '',
+        role: mapBackendRoleToLabel(u.role),
+        status: u.status || (u.isActive !== false ? 'Active' : 'Inactive'),
+        joinedDate: formatJoined(u.joinedDate || u.createdAt),
+        isCurrentUser: Boolean(u.isCurrentUser),
+        lockReason: u.lockReason,
+      }));
     }
 
-    const cached = localStorage.getItem(LOCAL_STORAGE_MEMBERS_KEY);
-    if (cached) {
-      try {
-        return JSON.parse(cached);
-      } catch {
-        // Fall through
-      }
-    }
+    const activeMembers: OrganizationMemberItem[] = (res?.members || []).map((m) => ({
+      id: m.id,
+      name: m.name || m.email?.split('@')[0] || 'Member',
+      email: m.email,
+      role: mapBackendRoleToLabel(m.role),
+      status: m.status || 'Active',
+      joinedDate: formatJoined(m.joinedDate),
+      isCurrentUser: Boolean(m.isCurrentUser),
+      lockReason: m.lockReason,
+    }));
 
-    const defaults: OrganizationMemberItem[] = [
-      {
-        id: 'mem-1',
-        name: 'Marcus Vance',
-        email: 'partner@fintechnexus.io',
-        role: 'Partner Lead',
-        status: 'Active',
-        joinedDate: 'Jan 10, 2026',
-        isCurrentUser: true,
-      },
-      {
-        id: 'mem-2',
-        name: 'Sarah Jenkins',
-        email: 's.jenkins@fintechnexus.io',
-        role: 'Enterprise Architect',
-        status: 'Active',
-        joinedDate: 'Jan 18, 2026',
-      },
-      {
-        id: 'mem-3',
-        name: 'David Kim',
-        email: 'd.kim@fintechnexus.io',
-        role: 'Modernization Engineer',
-        status: 'Active',
-        joinedDate: 'Feb 02, 2026',
-      },
-      {
-        id: 'mem-4',
-        name: 'Elena Rostova',
-        email: 'e.rostova@fintechnexus.io',
-        role: 'QA Specialist',
-        status: 'Active',
-        joinedDate: 'Mar 12, 2026',
-      },
-      {
-        id: 'mem-5',
-        name: 'Alexander Hayes',
-        email: 'a.hayes@fintechnexus.io',
-        role: 'Viewer',
-        status: 'Invited',
-        joinedDate: 'Oct 28, 2026',
-      },
-    ];
+    const pendingInvitations: OrganizationMemberItem[] = (res?.invitations || []).map((inv) => ({
+      id: inv.id,
+      name: inv.name || inv.email?.split('@')[0] || 'Invited User',
+      email: inv.email,
+      role: mapBackendRoleToLabel(inv.role),
+      status: 'Invited',
+      joinedDate: formatJoined(inv.invitedAt),
+      isInvitation: true,
+    }));
 
-    localStorage.setItem(LOCAL_STORAGE_MEMBERS_KEY, JSON.stringify(defaults));
-    return defaults;
+    return [...activeMembers, ...pendingInvitations];
   },
 
   inviteMember: async (data: { email: string; name: string; role: string }): Promise<OrganizationMemberItem> => {
-    // Attempt real user onboarding
-    try {
-      await apiClient.post('/users', {
-        email: data.email,
-        fullName: data.name,
-        role: data.role,
-      }).catch(() => null);
-    } catch {
-      // Handled
-    }
+    const mapLabelToBackendRole = (label: string): string => {
+      switch (label) {
+        case 'Partner Lead':
+        case 'OWNER':
+        case 'ORGANIZATION_OWNER':
+          return 'ORGANIZATION_OWNER';
+        case 'Enterprise Architect':
+        case 'ADMIN':
+          return 'ADMIN';
+        case 'Viewer':
+        case 'VIEWER':
+          return 'VIEWER';
+        case 'Modernization Engineer':
+        case 'QA Specialist':
+        case 'MEMBER':
+        default:
+          return 'MEMBER';
+      }
+    };
 
-    const members = await organizationApi.getMembers();
-    const newMember: OrganizationMemberItem = {
-      id: `mem-${Date.now()}`,
-      name: data.name,
+    const created = await apiClient.post<{
+      id: string;
+      name?: string;
+      email: string;
+      role: string;
+      invitedAt?: string;
+    }>('/organization/invitations', {
       email: data.email,
+      name: data.name,
+      role: mapLabelToBackendRole(data.role),
+    });
+
+    return {
+      id: created?.id || `inv-${Date.now()}`,
+      name: created?.name || data.name,
+      email: created?.email || data.email,
       role: data.role,
       status: 'Invited',
       joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+      isInvitation: true,
     };
-
-    const updated = [newMember, ...members];
-    localStorage.setItem(LOCAL_STORAGE_MEMBERS_KEY, JSON.stringify(updated));
-    return newMember;
   },
 
   updateMember: async (id: string, updates: Partial<OrganizationMemberItem>): Promise<OrganizationMemberItem[]> => {
-    const members = await organizationApi.getMembers();
-    const updated = members.map((m) => (m.id === id ? { ...m, ...updates } : m));
-    localStorage.setItem(LOCAL_STORAGE_MEMBERS_KEY, JSON.stringify(updated));
-    return updated;
+    const mapLabelToBackendRole = (label?: string): string => {
+      switch (label) {
+        case 'Partner Lead':
+        case 'OWNER':
+        case 'ORGANIZATION_OWNER':
+          return 'ORGANIZATION_OWNER';
+        case 'Enterprise Architect':
+        case 'ADMIN':
+          return 'ADMIN';
+        case 'Viewer':
+        case 'VIEWER':
+          return 'VIEWER';
+        default:
+          return 'MEMBER';
+      }
+    };
+
+    if (updates.role) {
+      await apiClient.patch(`/organizations/current/members/${encodeURIComponent(id)}/role`, {
+        role: mapLabelToBackendRole(updates.role),
+      });
+    }
+    return organizationApi.getMembers();
   },
 
-  removeMember: async (id: string): Promise<OrganizationMemberItem[]> => {
-    const members = await organizationApi.getMembers();
-    const updated = members.filter((m) => m.id !== id);
-    localStorage.setItem(LOCAL_STORAGE_MEMBERS_KEY, JSON.stringify(updated));
-    return updated;
+  removeMember: async (id: string, isInvitation?: boolean): Promise<OrganizationMemberItem[]> => {
+    if (isInvitation) {
+      await apiClient.delete(`/organizations/current/invitations/${encodeURIComponent(id)}`);
+    } else {
+      await apiClient.delete(`/organizations/current/members/${encodeURIComponent(id)}`);
+    }
+    return organizationApi.getMembers();
   },
 
   lockMember: async (id: string, reason: string): Promise<OrganizationMemberItem[]> => {
-    const members = await organizationApi.getMembers();
-    const updated = members.map((m) =>
-      m.id === id ? { ...m, status: 'Locked' as const, lockReason: reason, lockedAt: new Date().toISOString() } : m
-    );
-    localStorage.setItem(LOCAL_STORAGE_MEMBERS_KEY, JSON.stringify(updated));
-    return updated;
+    await apiClient.patch(`/organizations/current/members/${encodeURIComponent(id)}/status`, {
+      status: 'Locked',
+      reason,
+    });
+    return organizationApi.getMembers();
   },
 
   unlockMember: async (id: string): Promise<OrganizationMemberItem[]> => {
-    const members = await organizationApi.getMembers();
-    const updated = members.map((m) =>
-      m.id === id ? { ...m, status: 'Active' as const, lockReason: undefined, lockedAt: undefined } : m
-    );
-    localStorage.setItem(LOCAL_STORAGE_MEMBERS_KEY, JSON.stringify(updated));
-    return updated;
+    await apiClient.patch(`/organizations/current/members/${encodeURIComponent(id)}/status`, {
+      status: 'Active',
+    });
+    return organizationApi.getMembers();
   },
 
   // ─── Internal Teams ────────────────────────────────────────────────────

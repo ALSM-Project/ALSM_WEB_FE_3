@@ -124,4 +124,18 @@ describe('Breadcrumb Component', () => {
     expect(screen.getByText('Organization')).toBeInTheDocument();
     expect(screen.getByText('Team Management')).toBeInTheDocument();
   });
+
+  it('renders screen/program ObjectId as a clickable link in conversion breadcrumbs', () => {
+    render(
+      <MemoryRouter initialEntries={['/projects/proj-1/screens/680659bfb32096f04133cbb7/review']}>
+        <Breadcrumb />
+      </MemoryRouter>
+    );
+
+    const objectIdLink = screen.getByRole('link', { name: '680659BFB32096F04133CBB7' });
+    expect(objectIdLink).toHaveAttribute(
+      'href',
+      '/projects/proj-1/screens/680659bfb32096f04133cbb7/convert',
+    );
+  });
 });

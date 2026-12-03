@@ -9,6 +9,7 @@ export type DeliverableStatus =
   | 'REVISION_REQUESTED';
 export type DeliverablePackageType =
   | 'FULL_MODERNIZATION_PACKAGE'
+  | 'DATA_MIGRATION_PACKAGE'
   | 'FRONTEND_COMPONENTS'
   | 'BACKEND_SERVICES'
   | 'VALIDATION_REPORT'
@@ -70,5 +71,33 @@ export const deliverablesApi = {
       decision,
       feedbackNotes,
     });
+  },
+
+  downloadDeliverableZip: async (item: Pick<DeliverableItem, 'projectId' | 'projectName' | 'version' | 'downloadUrl'>): Promise<void> => {
+    const rawUrl = item.downloadUrl?.trim();
+    const cleanPath = rawUrl ? rawUrl.replace(/^\/api\/v1/, '') : '';
+    const blob = cleanPath
+      ? await apiClient.get<Blob>(cleanPath, { responseType: 'blob' })
+      : await apiClient.post<Blob>(`/projects/${item.projectId}/partner-export/download`, {}, { responseType: 'blob' });
+
+    if (blob.type && blob.type.includes('text/html')) {
+      throw new Error('Download returned an HTML page instead of a ZIP archive.');
+    }
+
+    const baseName = (item.projectName || 'modernized-bundle')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const versionSuffix = item.version ? `-${item.version.replace(/[^a-zA-Z0-9._-]/g, '')}` : '';
+    const filename = `${baseName || 'modernized-bundle'}${versionSuffix}.zip`;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   },
 };

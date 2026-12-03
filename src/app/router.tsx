@@ -4,6 +4,14 @@ import AppLayout from '@/shared/layouts/AppLayout';
 import PublicLayout from '@/shared/layouts/PublicLayout';
 import AccountSettingsLayout from '@/shared/layouts/AccountSettingsLayout';
 import { GuestRoute, ProtectedRoute, RoleGuard, CapabilityGuard, ContractStatusGuard, PasswordCallbackPage, AuthCallbackPage } from './guards';
+import {
+  AccessDeniedPage,
+  NotFoundPage,
+  ServerErrorPage,
+  ServiceUnavailablePage,
+  SessionExpiredPage,
+} from '@/shared/pages';
+import { ErrorBoundaryFallback } from '@/shared/ui/error';
 
 // Feature Modules
 import { LandingPage, RegisterPage, LoginPage, PasswordRecoveryPage, FaqPage, ContactPage, ResetPasswordPage, VerifyEmailPage } from '@/features/auth';
@@ -61,6 +69,7 @@ import {
   ManagedProjectDetailPage,
 } from '@/features/managed';
 import { DeliverablesPage } from '@/features/deliverables/pages/DeliverablesPage';
+import { DataMigrationPage } from '@/features/data-migration/pages/DataMigrationPage';
 import { DownloadsPage } from '@/features/downloads/pages/DownloadsPage';
 import { ServiceCatalogPage } from '@/features/catalog/pages/ServiceCatalogPage';
 import {
@@ -70,11 +79,16 @@ import {
 } from '@/features/conversion-requests';
 
 export const router = createBrowserRouter([
-  { path: '/auth/callback', element: <AuthCallbackPage /> },
-  { path: '/auth/password-callback', element: <PasswordCallbackPage /> },
+  { path: '/auth/callback', element: <AuthCallbackPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
+  { path: '/auth/password-callback', element: <PasswordCallbackPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
+  { path: '/session-expired', element: <SessionExpiredPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
+  { path: '/500', element: <ServerErrorPage fullPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
+  { path: '/503', element: <ServiceUnavailablePage fullPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
+  { path: '/forbidden', element: <AccessDeniedPage fullPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
   // Public Routes (Header & Layout for all visitors)
   {
     element: <PublicLayout />,
+    errorElement: <ErrorBoundaryFallback fullPage />,
     children: [
       { path: '/', element: <LandingPage /> },
       { path: '/faq', element: <FaqPage /> },
@@ -167,6 +181,7 @@ export const router = createBrowserRouter([
           { path: '/projects/:projectId/screens/:screenId/mapping', element: <FieldMappingPage /> },
           { path: '/projects/:projectId/screens/:screenId/method-mapping', element: <MethodMappingPage /> },
           { path: '/projects/:projectId/screens/:screenId/review', element: <ReviewFindingsPage /> },
+          { path: '/projects/:projectId/data-migration', element: <DataMigrationPage /> },
           { path: '/projects/:projectId/export', element: <ExportCodePage /> },
           { path: '/projects/:projectId/diagnostics', element: <DiagnosticsPage /> },
 
@@ -259,12 +274,13 @@ export const router = createBrowserRouter([
           { path: '/portal/dashboard', element: <Navigate to="/dashboard" replace /> },
           { path: '/portal/projects', element: <Navigate to="/projects" replace /> },
           { path: '/portal/downloads', element: <Navigate to="/downloads" replace /> },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
   },
 
   // Fallback Catch-all
-  { path: '*', element: <Navigate to="/" replace /> },
+  { path: '*', element: <NotFoundPage fullPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
 ]);
 

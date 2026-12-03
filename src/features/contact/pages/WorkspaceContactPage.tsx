@@ -144,7 +144,7 @@ export const WorkspaceContactPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form noValidate onSubmit={handleSubmit} className="space-y-5">
               <div>
                   <h2 className="text-lg font-bold text-[#091E42]">{appeal ? 'Contact Admin & Appeal Suspension' : 'Send Upgrade & Technical Request'}</h2>
                 <p className="text-xs text-[#6B778C] mt-1">

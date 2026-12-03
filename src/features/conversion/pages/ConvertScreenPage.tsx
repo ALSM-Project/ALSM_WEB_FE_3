@@ -34,6 +34,7 @@ import type { LegacyScreen } from '@/features/screens/types/screen';
 import { ROUTES } from '@/shared/constants/routes';
 import { Tabs } from '@/shared/ui/Tabs';
 import { Button } from '@/shared/ui/Button';
+import { PageHeader } from '@/shared/ui/PageHeader';
 import { CodeEditor } from '../components/CodeEditor';
 import { ModernizationWorkflow, type WorkflowStepId } from '@/shared/ui/ModernizationWorkflow';
 import { projectService } from '@/features/projects/services/project.service';
@@ -639,6 +640,7 @@ export const ConvertScreenPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <PageHeader title={isCobol ? 'Convert to Java' : 'Convert'} />
 
       {/* Modernization Workflow Step Bar */}
       <ModernizationWorkflow

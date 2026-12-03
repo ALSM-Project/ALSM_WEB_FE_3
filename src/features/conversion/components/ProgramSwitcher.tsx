@@ -114,7 +114,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
           <Code2 className="w-3.5 h-3.5 text-blue-600" />
           <span className="font-mono text-slate-800 max-w-[180px] truncate">{displayName}</span>
           {screens.length > 0 && (
-            <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded font-mono">
+            <span className="text-xs text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded font-mono">
               {currentIndex >= 0 ? `${currentIndex + 1}/${screens.length}` : `${screens.length} total`}
             </span>
           )}

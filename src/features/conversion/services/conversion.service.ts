@@ -58,6 +58,8 @@ export interface UploadConversionSourceResult {
   inputReference: string;
   files: { name: string; sizeBytes: number }[];
   screens: LegacyScreen[];
+  detectedDataEntries?: string[];
+  dataDatasets?: { id: string; fileName: string; status: string }[];
 }
 
 interface FieldMappingResponse {
@@ -110,14 +112,20 @@ export class ConversionService {
     projectId: string,
     files: File[],
     onUploadProgress?: (percent: number) => void,
+    options?: { classifyDataFiles?: boolean },
   ): Promise<UploadConversionSourceResult> {
     const form = new FormData();
     files.forEach((file) => form.append('files', file));
+    const url = options?.classifyDataFiles
+      ? `/projects/${projectId}/conversion-sources?classifyDataFiles=true`
+      : `/projects/${projectId}/conversion-sources`;
     const response = await apiClient.postForm<{
       inputReference: string;
       files: { name: string; sizeBytes: number }[];
       screens: ScreenRecordDto[];
-    }>(`/projects/${projectId}/conversion-sources`, form, {
+      detectedDataEntries?: string[];
+      dataDatasets?: { id: string; fileName: string; status: string }[];
+    }>(url, form, {
       onUploadProgress: (event: AxiosProgressEvent) => {
         if (!onUploadProgress || !event.total) return;
         onUploadProgress(Math.round((event.loaded / event.total) * 100));

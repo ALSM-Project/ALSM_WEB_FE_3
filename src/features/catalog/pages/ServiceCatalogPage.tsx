@@ -185,9 +185,7 @@ export const ServiceCatalogPage: React.FC = () => {
                   <Award className="w-3.5 h-3.5 text-purple-600" />
                   SERVICE B &bull; MANAGED CONVERSION
                 </span>
-                <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-0.5 rounded-full">
-                  Turnkey SLA Guaranteed
-                </span>
+             
               </div>
               <h2 className="text-xl font-bold text-[#0F172A]">
                 Managed Modernization Services (Turnkey)

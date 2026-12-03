@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Layers,
   ArrowRight,
-  Bot,
 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 
@@ -32,15 +31,16 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
   const [showLogs, setShowLogs] = useState(false);
   const [activeLogTab, setActiveLogTab] = useState<'build' | 'compiler'>('build');
   const [isAiValidating, setIsAiValidating] = useState(false);
+  const [aiValidationDone, setAiValidationDone] = useState(false);
 
   const handleRunAiValidation = () => {
     setIsAiValidating(true);
+    setAiValidationDone(false);
     setTimeout(() => {
       setIsAiValidating(false);
+      setAiValidationDone(true);
       if (onRunAiValidation) {
         onRunAiValidation();
-      } else {
-        onProceedToReview();
       }
     }, 500);
   };
@@ -96,14 +96,13 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                 Stage 4 — Validate & Build
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-[#42526E] mt-1.5 max-w-2xl">
-              Spring Batch project scaffold assembly and Maven compiler verification (<code>ProjectScaffold</code> & <code>verifyBuild</code>).
-            </p>
+        
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <Button
               onClick={handleRunAiValidation}
+              disabled={isAiValidating}
               className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold shadow-xs cursor-pointer border-0 py-2.5 px-4"
             >
               <span>{isAiValidating ? 'Running AI Validator…' : 'Run AI Code Validator'}</span>
@@ -129,6 +128,27 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
           </div>
         </div>
       </div>
+
+      {aiValidationDone && (
+        <div
+          role="status"
+          className="bg-[#E3FCEF] border border-[#ABF5D1] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#006644]"
+        >
+          <div className="flex items-center space-x-2 font-medium">
+            <CheckCircle2 className="w-4 h-4 text-[#079455] shrink-0" />
+            <span>
+              AI Code Validator finished checking the build artifacts. Click <strong>Proceed to Review Results</strong> when you are ready to inspect findings.
+            </span>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={onProceedToReview}
+            className="text-xs shrink-0"
+          >
+            Proceed to Review Results
+          </Button>
+        </div>
+      )}
 
       {/* Build Status Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -181,36 +201,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
         </div>
       </div>
 
-      {/* AI Code Validation Engine Card */}
-      <div className="bg-white border border-[#DCE3EC] rounded-2xl p-5 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start space-x-3.5">
-            <div className="p-2.5 bg-[#F0F4F8] text-[#244A70] border border-[#DCE3EC] rounded-xl shadow-xs mt-0.5 shrink-0">
-              <Bot className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-sm font-bold text-[#17263A]">AI Code Validator & Semantic Parity Inspector</h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F0F4F8] text-[#244A70] border border-[#DCE3EC]">
-                  Dual-Layer Rule + LLM
-                </span>
-              </div>
-              <p className="text-xs text-[#8491A3] mt-1 max-w-2xl">
-                Validates semantic equivalence between COBOL data divisions (COMP-3 BigDecimal parity) and generated Spring Batch state machines. Inspect automated findings and AI-suggested fixes.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2 shrink-0">
-            <Button
-              onClick={handleRunAiValidation}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold shadow-xs cursor-pointer border-0 py-2.5 px-4"
-            >
-              <span>{isAiValidating ? 'Analyzing with AI…' : 'Run AI Code Validator'}</span>
-            </Button>
-          </div>
-        </div>
-      </div>
+    
 
       {/* Project Scaffold Breakdown */}
       <div className="bg-white border border-[#D9E2EC] rounded-2xl overflow-hidden shadow-2xs">

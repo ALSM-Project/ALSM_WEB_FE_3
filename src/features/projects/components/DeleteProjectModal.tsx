@@ -156,7 +156,7 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
         )}
 
         {/* Form and Input */}
-        <form onSubmit={handleDelete} className="space-y-4">
+        <form noValidate onSubmit={handleDelete} className="space-y-4">
           <Input
             placeholder={confirmName}
             value={typedName}

@@ -43,29 +43,29 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 w-screen h-screen top-0 left-0 right-0 bottom-0 bg-[#091E42]/40 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-fadeIn"
+      className="fixed inset-0 bg-[#091E42]/40 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-fadeIn"
       style={{ zIndex: 999999 }}
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidths[maxWidth]} bg-white border border-[#D9E2EC] rounded-3xl shadow-[0_20px_60px_rgba(9,30,66,0.15)] overflow-hidden flex flex-col my-auto animate-scaleUp`}
+        className={`w-full ${maxWidths[maxWidth]} bg-white border border-[#D9E2EC] rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_rgba(9,30,66,0.15)] overflow-hidden flex flex-col max-h-[90vh] my-auto animate-scaleUp`}
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="flex items-center justify-between px-6 py-5 border-b border-[#D9E2EC]">
-            <h3 className="text-lg font-bold text-[#091E42] tracking-tight">{title}</h3>
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-[#D9E2EC] shrink-0">
+            <h3 className="text-base sm:text-lg font-bold text-[#091E42] tracking-tight min-w-0">{title}</h3>
             <button
               onClick={onClose}
-              className="text-[#42526E] hover:text-[#091E42] p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+              className="text-[#42526E] hover:text-[#091E42] p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
               aria-label="Close modal"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         )}
-        <div className="p-6 overflow-y-auto max-h-[85vh]">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto">{children}</div>
       </div>
     </div>,
     document.body

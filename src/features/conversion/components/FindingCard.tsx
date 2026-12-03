@@ -94,7 +94,7 @@ export const FindingCard: React.FC<FindingCardProps> = ({
   return (
     <article
       onClick={onSelect}
-      className={`rounded-xl border p-5 transition-colors ${
+      className={`min-w-0 rounded-xl border p-4 sm:p-5 transition-colors ${
         isSelected
           ? 'border-brand-400 bg-brand-50/30 ring-1 ring-brand-300/30'
           : 'border-slate-200 bg-white hover:border-slate-300'
@@ -113,25 +113,25 @@ export const FindingCard: React.FC<FindingCardProps> = ({
         </span>
       </div>
 
-      <h3 className="mt-4 text-sm font-bold text-slate-900">{finding.title}</h3>
-      <p className="mt-2 max-w-[68ch] text-sm leading-6 text-slate-600">{finding.explanation}</p>
+      <h3 className="mt-4 text-sm font-bold text-slate-900 break-words">{finding.title}</h3>
+      <p className="mt-2 max-w-[68ch] text-sm leading-6 text-slate-600 break-words">{finding.explanation}</p>
 
       <div className="mt-4 grid gap-3 border-y border-slate-100 py-3 text-xs sm:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <span className="block font-bold uppercase tracking-wide text-slate-600">Source</span>
-          <span className="mt-1 block font-mono font-semibold text-slate-700">
+          <span className="mt-1 block font-mono font-semibold text-slate-700 [overflow-wrap:anywhere]">
             {formatCodeLocation(finding.sourceLocation)}
           </span>
         </div>
-        <div>
+        <div className="min-w-0">
           <span className="block font-bold uppercase tracking-wide text-slate-600">Target</span>
-          <span className="mt-1 block font-mono font-semibold text-brand-700">
+          <span className="mt-1 block font-mono font-semibold text-brand-700 [overflow-wrap:anywhere]">
             {formatCodeLocation(finding.targetLocation)}
           </span>
         </div>
       </div>
 
-      <dl className="mt-4 space-y-2 text-xs text-slate-700">
+      <dl className="mt-4 space-y-2 text-xs text-slate-700 break-words">
         {finding.expectedBehavior && (
           <div>
             <dt className="inline font-bold text-slate-900">Expected: </dt>

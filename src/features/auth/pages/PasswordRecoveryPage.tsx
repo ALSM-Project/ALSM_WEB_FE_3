@@ -17,6 +17,9 @@ export const PasswordRecoveryPage: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [confirmError, setConfirmError] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Timers for Step 2
@@ -43,10 +46,19 @@ export const PasswordRecoveryPage: React.FC = () => {
   const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!email.includes('@')) return setError('Valid email address is required');
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setEmailError('Email is required.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setEmailError('Enter a valid email address.');
+      return;
+    }
+    setEmailError('');
     setLoading(true);
     try {
-      await authService.sendPasswordRecoveryLink(email);
+      await authService.sendPasswordRecoveryLink(trimmed);
       setStep(2);
     } catch (err) {
       const code = (err as { code?: string })?.code;
@@ -64,8 +76,20 @@ export const PasswordRecoveryPage: React.FC = () => {
     e.preventDefault();
     setError('');
     if (!resetToken) return setError('This reset link is missing its token. Please request a new one.');
-    if (newPassword.length < 8) return setError('Password must be at least 8 characters');
-    if (newPassword !== confirmPassword) return setError('Passwords do not match');
+    if (!newPassword) {
+      setPasswordError('Password is required.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('Password must be at least 8 characters.');
+      return;
+    }
+    setPasswordError('');
+    if (newPassword !== confirmPassword) {
+      setConfirmError('Passwords do not match.');
+      return;
+    }
+    setConfirmError('');
 
     setLoading(true);
     try {
@@ -107,12 +131,17 @@ export const PasswordRecoveryPage: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleRequestSubmit} className="space-y-4">
+            <form onSubmit={handleRequestSubmit} noValidate className="space-y-4">
               <Input
                 label="WORK EMAIL"
+                type="email"
                 placeholder="alex.vance@acmecorp.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                error={emailError}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailError) setEmailError('');
+                }}
                 icon={<Mail className="w-4 h-4 text-slate-400" />}
               />
               <Button 
@@ -180,12 +209,16 @@ export const PasswordRecoveryPage: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleSetPasswordSubmit} className="space-y-4">
+            <form onSubmit={handleSetPasswordSubmit} noValidate className="space-y-4">
               <PasswordInput
                 label="NEW PASSWORD"
                 placeholder="••••••••••••"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                error={passwordError}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  if (passwordError) setPasswordError('');
+                }}
                 icon={<Lock className="w-4 h-4 text-slate-400" />}
               />
 
@@ -213,7 +246,11 @@ export const PasswordRecoveryPage: React.FC = () => {
                 label="CONFIRM PASSWORD"
                 placeholder="••••••••••••"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                error={confirmError}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (confirmError) setConfirmError('');
+                }}
                 icon={<Lock className="w-4 h-4 text-slate-400" />}
               />
               {confirmPassword && newPassword === confirmPassword && (

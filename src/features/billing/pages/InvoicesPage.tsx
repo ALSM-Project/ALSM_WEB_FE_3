@@ -300,14 +300,14 @@ export const InvoicesPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F7F9FC] border-b border-[#E5EAF0] text-[#6B778C] font-bold uppercase tracking-wider text-[11px]">
-                  <th className="py-3.5 px-4">Invoice #</th>
-                  <th className="py-3.5 px-4">Issue Date</th>
-                  <th className="py-3.5 px-4">Due Date</th>
-                  <th className="py-3.5 px-4">Description / Items</th>
-                  <th className="py-3.5 px-4 text-right">Amount</th>
-                  <th className="py-3.5 px-4 text-center">Status</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
+                <tr className="bg-[#F7F9FC] border-b border-[#E5EAF0] text-[#6B778C] font-semibold uppercase tracking-wider text-[11px]">
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Invoice #</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Issue Date</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Due Date</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Description / Items</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Amount</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5EAF0]">
@@ -322,37 +322,37 @@ export const InvoicesPage: React.FC = () => {
                       className="hover:bg-[#F7F9FC]/80 transition-colors group cursor-pointer"
                       onClick={() => setSelectedInvoice(inv)}
                     >
-                      <td className="py-3.5 px-4 font-bold text-[#091E42]">
+                      <td className="py-3 px-4 align-middle font-bold text-[#091E42] whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <FileText className="w-4 h-4 text-[#244A70] shrink-0" />
                           <span>{invNum}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#42526E]">
+                      <td className="py-3 px-4 align-middle text-left text-[#42526E] tabular-nums whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-[#6B778C]" />
+                          <Calendar className="w-3.5 h-3.5 text-[#6B778C] shrink-0" />
                           <span>{formatDate(inv.issueDate || inv.date)}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#42526E]">
+                      <td className="py-3 px-4 align-middle text-left text-[#42526E] tabular-nums whitespace-nowrap">
                         <span>{formatDate(inv.dueDate)}</span>
                       </td>
-                      <td className="py-3.5 px-4 text-[#091E42] max-w-xs truncate font-medium">
+                      <td className="py-3 px-4 align-middle text-[#091E42] max-w-xs truncate font-medium">
                         <span>{firstItem}</span>
                         {moreItemsCount > 0 && (
-                          <span className="ml-1.5 text-[10px] bg-[#EEF1F6] text-[#244A70] font-bold px-1.5 py-0.5 rounded">
+                          <span className="ml-1.5 text-[10px] bg-[#EEF1F6] text-[#244A70] font-bold px-1.5 py-0.5 rounded whitespace-nowrap">
                             +{moreItemsCount} more
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-extrabold text-[#091E42]">
+                      <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap font-extrabold text-[#091E42]">
                         {formatCurrency(inv.amount, inv.currency)}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                         {renderStatusBadge(inv.status)}
                       </td>
                       <td
-                        className="py-3.5 px-4 text-right"
+                        className="py-3 px-4 align-middle text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="flex items-center justify-end gap-1.5">

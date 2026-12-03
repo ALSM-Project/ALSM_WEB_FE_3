@@ -48,7 +48,7 @@ export const Input: React.FC<InputProps> = ({
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={twMerge(
             clsx(
-              'w-full h-11 bg-[var(--alsm-surface)] border text-[var(--alsm-text)] rounded-lg px-3.5 text-sm transition-all placeholder:text-[var(--alsm-text-muted)] shadow-xs font-normal',
+              'w-full h-11 bg-[var(--alsm-surface)] border text-[var(--alsm-text)] rounded-lg px-3.5 text-sm transition-colors placeholder:text-[var(--alsm-text-muted)] shadow-xs font-normal',
               'hover:border-[var(--alsm-text-muted)]',
               'focus:outline-none focus:border-[var(--alsm-primary)] focus:ring-[3px] focus:ring-[var(--alsm-focus-ring)]',
               'disabled:bg-[var(--alsm-bg)] disabled:text-[var(--alsm-text-muted)] disabled:border-[var(--alsm-border)] disabled:cursor-not-allowed',

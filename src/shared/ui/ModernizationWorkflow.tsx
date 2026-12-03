@@ -194,50 +194,64 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
   return (
     <div className={`bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-xs w-full ${className}`}>
       {/* Header */}
-      <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+      <div className="px-4 sm:px-6 py-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-[#0F172A] tracking-tight">
+          <h2 className="text-sm font-bold text-[#0F172A] tracking-tight">
             Modernization Workflow
           </h2>
         </div>
-        <div className="inline-flex items-center space-x-1.5 bg-[#F0F4F8] border border-[#DCE3EC] px-3 py-1 rounded-full text-xs font-semibold text-[#244A70]">
+        <div className="inline-flex items-center space-x-1.5 bg-[#EEF1F6] border border-[#E2E8F0] px-2.5 py-1 rounded-md text-xs font-semibold text-[#21476D]">
           <span>Stage {currentIndex + 1} of {steps.length}</span>
-          <span className="text-[#8491A3]">•</span>
+          <span className="text-[#94A3B8]">•</span>
           <span>{currentStepInfo.label}</span>
         </div>
       </div>
 
       {/* Stepper Body */}
-      <div className="p-6 lg:p-7">
-        {/* Desktop / Tablet Horizontal Stepper */}
-        <div className="hidden md:flex items-center justify-between relative">
+      <div className="px-4 sm:px-6 py-5">
+        {/* Desktop Horizontal Stepper */}
+        <div className="hidden lg:flex items-center justify-between relative overflow-x-auto pb-1">
           {steps.map((step, idx) => {
-            const isCompleted = idx < currentIndex || completedSteps.includes(step.id as WorkflowStepId);
+            const isStepCompleted = (i: number) =>
+              i < currentIndex || completedSteps.includes(steps[i].id as WorkflowStepId);
+            const isCompleted = isStepCompleted(idx);
             const isCurrent = idx === currentIndex;
+            const isReachable =
+              idx === 0 ||
+              idx <= currentIndex ||
+              isCompleted ||
+              steps.slice(0, idx).every((_, prevIdx) => isStepCompleted(prevIdx));
 
             return (
               <React.Fragment key={step.id}>
                 <button
                   type="button"
-                  onClick={() => onStepClick?.(step.id as WorkflowStepId)}
-                  disabled={!onStepClick}
-                  className={`flex items-start space-x-3 text-left transition-colors group ${
-                    onStepClick ? 'cursor-pointer' : 'cursor-default'
+                  onClick={() => {
+                    if (isReachable) onStepClick?.(step.id as WorkflowStepId);
+                  }}
+                  disabled={!onStepClick || !isReachable}
+                  title={!isReachable ? 'Complete the previous step first' : undefined}
+                  className={`flex items-start space-x-2.5 text-left transition-colors group ${
+                    onStepClick && isReachable
+                      ? 'cursor-pointer'
+                      : !isReachable
+                      ? 'cursor-not-allowed opacity-55'
+                      : 'cursor-default'
                   }`}
                 >
                   {/* Step Indicator */}
                   <div className="shrink-0 mt-0.5">
                     {isCompleted ? (
-                      <div className="w-7 h-7 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 flex items-center justify-center shadow-2xs">
-                        <Check className="w-4 h-4 stroke-2" aria-hidden="true" />
+                      <div className="w-6 h-6 rounded-full bg-emerald-50 border border-emerald-300 text-[#059669] flex items-center justify-center">
+                        <Check className="w-3.5 h-3.5 stroke-[2]" aria-hidden="true" />
                       </div>
                     ) : isCurrent ? (
-                      <div className="w-7 h-7 rounded-full bg-[#244A70] text-white flex items-center justify-center shadow-xs ring-4 ring-[#DCE3EC]">
-                        <span className="w-2 h-2 bg-white rounded-full"></span>
+                      <div className="w-6 h-6 rounded-full bg-[#EEF1F6] border-2 border-[#21476D] text-[#21476D] flex items-center justify-center">
+                        <span className="w-2 h-2 bg-[#21476D] rounded-full"></span>
                       </div>
                     ) : (
-                      <div className="w-7 h-7 rounded-full bg-white border border-[#CBD5E1] text-[#94A3B8] flex items-center justify-center">
-                        <span className="w-2 h-2 rounded-full bg-[#CBD5E1]"></span>
+                      <div className="w-6 h-6 rounded-full bg-white border border-[#E2E8F0] text-[#94A3B8] flex items-center justify-center">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#CBD5E1]"></span>
                       </div>
                     )}
                   </div>
@@ -245,9 +259,9 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
                   {/* Step Labels */}
                   <div className="leading-tight min-w-0">
                     <p
-                      className={`text-sm font-bold transition-colors ${
+                      className={`text-xs font-bold transition-colors ${
                         isCurrent
-                          ? 'text-[#244A70]'
+                          ? 'text-[#21476D]'
                           : isCompleted
                           ? 'text-[#0F172A]'
                           : 'text-[#64748B] group-hover:text-[#0F172A]'
@@ -255,7 +269,7 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
                     >
                       {step.label}
                     </p>
-                    <p className="text-xs font-normal text-[#64748B] truncate mt-1">
+                    <p className="text-[11px] font-normal text-[#64748B] truncate mt-0.5">
                       {step.sublabel}
                     </p>
                   </div>
@@ -264,8 +278,8 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
                 {/* Connector line */}
                 {idx < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-[2px] mx-4 lg:mx-6 rounded-full transition-colors ${
-                      idx < currentIndex ? 'bg-emerald-400' : 'bg-[#E2E8F0]'
+                    className={`flex-1 h-[2px] mx-3 lg:mx-5 rounded-full transition-colors ${
+                      idx < currentIndex ? 'bg-[#059669]/40' : 'bg-[#E2E8F0]'
                     }`}
                   />
                 )}
@@ -274,36 +288,48 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
           })}
         </div>
 
-        {/* Mobile Vertical Stepper */}
-        <div className="md:hidden space-y-3">
+        {/* Mobile / Tablet Vertical Stepper */}
+        <div className="lg:hidden space-y-2.5">
           {steps.map((step, idx) => {
-            const isCompleted = idx < currentIndex;
+            const isStepCompleted = (i: number) =>
+              i < currentIndex || completedSteps.includes(steps[i].id as WorkflowStepId);
+            const isCompleted = isStepCompleted(idx);
             const isCurrent = idx === currentIndex;
+            const isReachable =
+              idx === 0 ||
+              idx <= currentIndex ||
+              isCompleted ||
+              steps.slice(0, idx).every((_, prevIdx) => isStepCompleted(prevIdx));
 
             return (
               <button
                 key={step.id}
                 type="button"
-                onClick={() => onStepClick?.(step.id as WorkflowStepId)}
-                disabled={!onStepClick}
-                className={`w-full flex items-center space-x-3.5 p-3 rounded-lg text-left transition-colors ${
-                  isCurrent
-                    ? 'bg-[#F0F4F8] text-[#244A70]'
+                onClick={() => {
+                  if (isReachable) onStepClick?.(step.id as WorkflowStepId);
+                }}
+                disabled={!onStepClick || !isReachable}
+                title={!isReachable ? 'Complete the previous step first' : undefined}
+                className={`w-full flex items-center space-x-3 p-2.5 rounded-lg text-left transition-colors ${
+                  !isReachable
+                    ? 'opacity-55 cursor-not-allowed text-[#64748B]'
+                    : isCurrent
+                    ? 'bg-[#EEF1F6] text-[#21476D]'
                     : 'hover:bg-[#F8FAFC] text-[#0F172A]'
                 }`}
               >
                 <div className="shrink-0">
                   {isCompleted ? (
-                    <div className="w-7 h-7 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 flex items-center justify-center">
-                      <Check className="w-4 h-4 stroke-2" aria-hidden="true" />
+                    <div className="w-6 h-6 rounded-full bg-emerald-50 border border-emerald-300 text-[#059669] flex items-center justify-center">
+                      <Check className="w-3.5 h-3.5 stroke-[2]" aria-hidden="true" />
                     </div>
                   ) : isCurrent ? (
-                    <div className="w-7 h-7 rounded-full bg-[#244A70] text-white flex items-center justify-center">
-                      <span className="w-2 h-2 bg-white rounded-full"></span>
+                    <div className="w-6 h-6 rounded-full bg-[#EEF1F6] border-2 border-[#21476D] text-[#21476D] flex items-center justify-center">
+                      <span className="w-2 h-2 bg-[#21476D] rounded-full"></span>
                     </div>
                   ) : (
-                    <div className="w-7 h-7 rounded-full bg-white border border-[#CBD5E1] flex items-center justify-center">
-                      <span className="w-2 h-2 rounded-full bg-[#CBD5E1]"></span>
+                    <div className="w-6 h-6 rounded-full bg-white border border-[#E2E8F0] flex items-center justify-center">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#CBD5E1]"></span>
                     </div>
                   )}
                 </div>
@@ -318,7 +344,7 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
       </div>
 
       {/* Footer Stage Summary */}
-      <div className="px-6 py-4 bg-white border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm">
+      <div className="mx-4 sm:mx-6 py-4 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm">
         <div className="space-y-0.5">
           <p className="text-[#0F172A] font-semibold text-sm">
             Current stage: <span className="text-[#244A70] font-bold">{currentStepInfo.label}</span>

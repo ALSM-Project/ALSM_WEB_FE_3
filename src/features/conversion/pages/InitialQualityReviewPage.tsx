@@ -320,16 +320,16 @@ const InitialQualityReviewContent: React.FC = () => {
       )}
 
       {/* Main 2-Column Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Review Form & Metrics (7 cols) */}
-        <div className="lg:col-span-6 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
+        {/* Left Column: Review Form & Metrics (6 cols) */}
+        <div className="lg:col-span-6 space-y-6 min-w-0">
           {/* Conversion Summary Card */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
             <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#0652CC]" />
               Conversion Artifacts Summary
             </h2>
-            <div className="grid grid-cols-3 gap-4 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
               <div className="bg-slate-50 border border-slate-100 rounded-lg p-3 text-center">
                 <p className="text-xs text-slate-500 font-medium">Generated Files</p>
                 <p className="text-lg font-bold text-slate-800 mt-0.5">{fileSummary.fileCount}</p>
@@ -445,7 +445,7 @@ const InitialQualityReviewContent: React.FC = () => {
         </div>
 
         {/* Right Column: Code Preview (6 cols) */}
-        <div className="lg:col-span-6 space-y-3">
+        <div className="lg:col-span-6 space-y-3 min-w-0">
           <div className="flex justify-between items-center text-xs font-semibold text-slate-700">
             <span className="flex items-center space-x-1.5">
               <FileCode className="w-4 h-4 text-[#0652CC]" />

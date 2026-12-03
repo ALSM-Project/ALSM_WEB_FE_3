@@ -170,24 +170,14 @@ export const CreateMeetingRequestPage: React.FC = () => {
   return (
     <div className="w-full space-y-6 min-w-0">
       {/* Page Header */}
-      <div className="bg-white border border-[#D9E2EC] rounded-xl p-6 shadow-2xs space-y-3">
+      <div className="bg-white border border-[#D9E2EC] rounded-xl p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#0652CC] bg-[#E8F1FF] px-2.5 py-0.5 rounded-full">
-                Enterprise Collaboration
-              </span>
-              <span className="text-xs font-semibold text-[#6B778C]">
-                Google Meet API Integrated
-              </span>
-            </div>
-            <h1 className="text-2xl font-black text-[#091E42] tracking-tight">
-              Request Consultation & Architecture Meeting
+          <div>
+            <h1 className="text-xl font-bold text-[#091E42] tracking-tight">
+              Request Meeting
             </h1>
-            <p className="text-xs text-[#42526E] max-w-2xl leading-relaxed">
-              Schedule a dedicated consultation session with your assigned ALSM modernization team.
-              Connect directly with Solutions Architects for AST conversion mappings, Spring Boot
-              microservice architectures, and project milestone handoffs.
+            <p className="text-xs text-[#42526E] mt-0.5">
+              Submit a consultation request. Your ALSM team will confirm the official schedule and meeting link.
             </p>
           </div>
 
@@ -220,16 +210,13 @@ export const CreateMeetingRequestPage: React.FC = () => {
       )}
 
       {/* Form Card */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form noValidate onSubmit={handleSubmit} className="space-y-6">
         {/* SECTION 1: Meeting Information */}
         <div className="bg-white border border-[#D9E2EC] rounded-xl p-6 shadow-2xs space-y-4">
           <div className="border-b border-[#E5EAF0] pb-2">
             <h3 className="font-bold text-sm text-[#091E42] uppercase tracking-wider text-[#0652CC]">
               Section 1 — Meeting Information & Context
             </h3>
-            <p className="text-xs text-[#6B778C] mt-0.5">
-              Specify the objectives, scope, and related modernization project for this session.
-            </p>
           </div>
 
           <div className="space-y-4 text-xs">
@@ -265,11 +252,12 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     ))
                   ) : (
                     <>
-                      <option value="TECHNICAL">Technical Consultation</option>
-                      <option value="ENTERPRISE_ARCHITECTURE">Architecture Review</option>
-                      <option value="LEGACY_MODERNIZATION">Conversion Review</option>
-                      <option value="CUSTOM_REQUIREMENTS">Project Progress Meeting</option>
-                      <option value="SALES_SERVICE">Requirements Clarification</option>
+                      <option value="LEGACY_MODERNIZATION">Project Kickoff</option>
+                      <option value="CUSTOM_REQUIREMENTS">Progress Review</option>
+                      <option value="TECHNICAL">Technical Clarification</option>
+                      <option value="ENTERPRISE_ARCHITECTURE">Deliverable Review</option>
+                      <option value="CONTRACT_PACKAGE">Contract Consultation</option>
+                      <option value="SALES_SERVICE">General Consultation</option>
                     </>
                   )}
                 </select>
@@ -277,7 +265,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-[#091E42] mb-1.5">
-                  Related Modernization Project
+                  Related Project
                 </label>
                 <select
                   value={projectId}
@@ -296,7 +284,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
             <div>
               <label className="block font-bold text-[#091E42] mb-1.5">
-                Description / Agenda
+                Purpose / Agenda
               </label>
               <textarea
                 rows={3}
@@ -315,9 +303,6 @@ export const CreateMeetingRequestPage: React.FC = () => {
             <h3 className="font-bold text-sm text-[#091E42] uppercase tracking-wider text-[#0652CC]">
               Section 2 — Scheduling Preferences
             </h3>
-            <p className="text-xs text-[#6B778C] mt-0.5">
-              Choose your preferred date and time slot. Confirmed Google Meet rooms are provisioned upon ALSM team review.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
@@ -337,7 +322,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
             <div>
               <label className="block font-bold text-[#091E42] mb-1.5">
-                Preferred Start Time <span className="text-rose-500">*</span>
+                Preferred Time <span className="text-rose-500">*</span>
               </label>
               <input
                 type="time"
@@ -380,10 +365,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
             <h3 className="font-bold text-sm text-[#091E42] uppercase tracking-wider text-[#0652CC]">
               Section 3 — Participants
             </h3>
-            <p className="text-xs text-[#6B778C] mt-0.5">
-              Select members belonging strictly to your enterprise organization (
-              <strong>{organization?.name || 'Your Organization'}</strong>) and preview assigned ALSM staff.
-            </p>
+
           </div>
 
           <div className="space-y-4 text-xs">
@@ -461,11 +443,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                   <p className="font-semibold text-[#091E42]">
                     Dedicated Solutions Architect &amp; Engineering Lead
                   </p>
-                  <p className="text-[11px] text-[#6B778C] mt-0.5">
-                    {selectedProjectObj
-                      ? `Your assigned lead for ${selectedProjectObj.name} will host this consultation and prepare the AST transformation scope.`
-                      : 'An ALSM Solutions Architect specialized in your tech stack will be assigned upon request triage.'}
-                  </p>
+              
                 </div>
               </div>
             </div>
@@ -478,9 +456,6 @@ export const CreateMeetingRequestPage: React.FC = () => {
             <h3 className="font-bold text-sm text-[#091E42] uppercase tracking-wider text-[#0652CC]">
               Section 4 — Technical Scope &amp; System Details
             </h3>
-            <p className="text-xs text-[#6B778C] mt-0.5">
-              Provide legacy system context to help the ALSM architecture team prepare tailored benchmarks.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">

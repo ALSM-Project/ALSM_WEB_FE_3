@@ -30,6 +30,7 @@ export interface ExportConfiguration {
   includeUnitTests: boolean;
   includeStorybook: boolean;
   includeDocumentation: boolean;
+  includeMigratedData?: boolean;
   selectedScreenIds: string[];
 }
 

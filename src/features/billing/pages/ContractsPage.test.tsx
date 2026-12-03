@@ -97,9 +97,9 @@ describe('ContractsPage - Enterprise Contract Management System', () => {
     renderComponent();
 
     expect(screen.getByText('Enterprise Contract Management')).toBeInTheDocument();
-    expect(screen.getByText(/Legally Binding Electronic Contracts/i)).toBeInTheDocument();
     expect(screen.getByText('Total Contracts')).toBeInTheDocument();
     expect(screen.getByText('Active & Bound')).toBeInTheDocument();
+    expect(screen.getByText('Awaiting Signature')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Create Contract/i })).toBeInTheDocument();
   });
 
