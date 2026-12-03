@@ -357,7 +357,7 @@ export const contractsApi = {
     transactionRef?: string;
     note?: string;
   }): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/api/enterprise-contracts/${contractId}/payment`, payload);
+    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${encodeURIComponent(contractId)}/submit-payment`, payload);
   },
 
   activateContract: async (contractId: string): Promise<EnterpriseContract> => {

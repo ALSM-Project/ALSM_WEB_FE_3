@@ -90,9 +90,7 @@ export const CreateContractWizardPage: React.FC = () => {
   const [discountPercent, setDiscountPercent] = useState<number>(0);
   const [vatRate, setVatRate] = useState<number>(10);
   const [paymentStructure, setPaymentStructure] = useState<'ONE_TIME' | 'MILESTONE_BASED' | 'MONTHLY_SUBSCRIPTION'>('MILESTONE_BASED');
-  const [bankAccountInfo, setBankAccountInfo] = useState<string>(
-    'Vietcombank — Account: 1029384756 (ALSM Technology Solutions JSC)',
-  );
+  const [bankAccountInfo, setBankAccountInfo] = useState<string>('');
 
   // Computed Commercials
   const discountAmount = Math.round((subtotal * discountPercent) / 100);
