@@ -151,4 +151,48 @@ describe('UploadSourcePage - loaded files adapted to project type', () => {
     expect(screen.queryByText('MODEL01.cbl')).not.toBeInTheDocument();
     expect(await screen.findByText(/Proceed to Screens List/i)).toBeInTheDocument();
   });
+
+  it('allows selecting and uploading a .zip archive in a COBOL project', async () => {
+    mocks.getScreens.mockResolvedValue([]);
+    mocks.getProjectById.mockResolvedValue({ id: 'proj-acme', name: 'Cobol App', conversionType: 'COBOL_TO_JAVA' });
+    mocks.uploadSource.mockResolvedValueOnce({
+      inputReference: 'cobol-ref-3',
+      files: [
+        { name: 'CALC.cbl', sizeBytes: 3000 },
+        { name: 'SHARED.cpy', sizeBytes: 1500 },
+      ],
+      screens: [{ id: 'screen-calc', name: 'CALC.cbl', status: 'Ready' }],
+    });
+
+    renderPage();
+    await screen.findByText(/Proceed to Programs List/i);
+
+    const fileInput = document.getElementById('file-upload') as HTMLInputElement;
+    const zipFile = new File(['PK...cobol'], 'cobol_bundle.zip', { type: 'application/zip' });
+    fireEvent.change(fileInput, { target: { files: [zipFile] } });
+
+    await waitFor(() => {
+      expect(mocks.uploadSource).toHaveBeenCalledWith('proj-acme', [zipFile], expect.any(Function));
+    });
+
+    expect(await screen.findByText('CALC.cbl')).toBeInTheDocument();
+  });
+
+  it('triggers file-upload when the Select Files or ZIP Archive button is clicked in a COBOL project', async () => {
+    mocks.getScreens.mockResolvedValue([]);
+    mocks.getProjectById.mockResolvedValue({ id: 'proj-acme', name: 'Cobol App', conversionType: 'COBOL_TO_JAVA' });
+
+    renderPage();
+    await screen.findByText(/Proceed to Programs List/i);
+
+    const fileInput = document.getElementById('file-upload') as HTMLInputElement;
+    const folderInput = document.getElementById('folder-upload') as HTMLInputElement;
+    const fileClickSpy = vi.spyOn(fileInput, 'click');
+    const folderClickSpy = vi.spyOn(folderInput, 'click');
+
+    fireEvent.click(screen.getByRole('button', { name: /Select Files or ZIP Archive/i }));
+
+    expect(fileClickSpy).toHaveBeenCalled();
+    expect(folderClickSpy).not.toHaveBeenCalled();
+  });
 });

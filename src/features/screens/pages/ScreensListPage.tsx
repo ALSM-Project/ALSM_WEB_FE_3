@@ -420,9 +420,16 @@ export const ScreensListPage: React.FC = () => {
       {/* STAGE 4: Validate & Build Spring Batch */}
       {isProgramProject && cobolStage === 'VALIDATE' && (
         <ValidateBuildView
+          projectId={projectId}
           projectName={project?.name || 'Modernized Spring Batch Project'}
-          onProceedToReview={() =>
-            navigate(ROUTES.PROJECTS.REVIEW(projectId, activeList[0]?.id || programs[0]?.id || '1'))
+          programs={activeFullList}
+          onProceedToReview={(targetScreenId) =>
+            navigate(
+              ROUTES.PROJECTS.REVIEW(
+                projectId,
+                targetScreenId || activeList[0]?.id || programs[0]?.id || '1',
+              ),
+            )
           }
         />
       )}
