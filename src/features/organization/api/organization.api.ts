@@ -921,10 +921,23 @@ export const organizationApi = {
   },
 
   // ─── Security Audit Logs ───────────────────────────────────────────────
-  getAuditLogs: async (params?: { page?: number; limit?: number; action?: string }): Promise<{ items: AuditLogItem[]; total: number; page: number; totalPages: number }> => {
+  getAuditLogs: async (params?: {
+    cursor?: string;
+    limit?: number;
+    action?: string;
+  }): Promise<{
+    items: AuditLogItem[];
+    limit: number;
+    pagination: {
+      nextCursor: string | null;
+      previousCursor: string | null;
+      hasNextPage: boolean;
+      hasPreviousPage: boolean;
+    };
+  }> => {
     try {
       const queryParams = new URLSearchParams();
-      if (params?.page) queryParams.append('page', String(params.page));
+      if (params?.cursor) queryParams.append('cursor', params.cursor);
       if (params?.limit) queryParams.append('limit', String(params.limit));
       if (params?.action && params.action !== 'ALL') queryParams.append('action', params.action);
 
@@ -943,9 +956,13 @@ export const organizationApi = {
             ipAddress: log.ipAddress || '192.168.1.42',
             timestamp: log.createdAt || log.timestamp || new Date().toISOString(),
           })),
-          total: res.total || res.items.length,
-          page: res.page || 1,
-          totalPages: res.totalPages || 1,
+          limit: res.limit || params?.limit || 15,
+          pagination: res.pagination || {
+            nextCursor: null,
+            previousCursor: null,
+            hasNextPage: false,
+            hasPreviousPage: false,
+          },
         };
       }
     } catch {
@@ -1022,9 +1039,13 @@ export const organizationApi = {
 
     return {
       items: filtered,
-      total: filtered.length,
-      page: params?.page || 1,
-      totalPages: 1,
+      limit: params?.limit || 15,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
     };
   },
 };

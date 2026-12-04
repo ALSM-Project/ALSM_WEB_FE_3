@@ -22,10 +22,13 @@ interface BackendErrorLog {
 interface BackendListResponse {
   data?: BackendErrorLog[];
   items?: BackendErrorLog[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
+  limit?: number;
+  pagination?: {
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 function getAiRemediation(programName: string, lineNumber: number, reason: string): { offending: string; patch: string; explanation: string } {
