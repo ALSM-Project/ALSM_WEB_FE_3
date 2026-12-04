@@ -110,9 +110,18 @@ export const conversionRequestsApi = {
   list: async (params?: {
     status?: string;
     search?: string;
-    page?: number;
+    cursor?: string;
     limit?: number;
-  }): Promise<{ items: ConversionRequest[]; total: number; page: number; totalPages: number }> => {
+  }): Promise<{
+    items: ConversionRequest[];
+    limit: number;
+    pagination: {
+      nextCursor: string | null;
+      previousCursor: string | null;
+      hasNextPage: boolean;
+      hasPreviousPage: boolean;
+    };
+  }> => {
     const qs = new URLSearchParams(
       Object.entries(params || {})
         .filter(([_, v]) => v !== undefined && v !== '')

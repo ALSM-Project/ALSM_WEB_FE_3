@@ -2130,19 +2130,36 @@ export const OrganizationAuditLogsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [actionFilter, setActionFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [pagination, setPagination] = useState<{
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  }>({
+    nextCursor: null,
+    previousCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
 
   const fetchLogs = async () => {
     try {
       setLoading(true);
       const res = await organizationApi.getAuditLogs({
-        page,
+        cursor,
         limit: 15,
         action: actionFilter,
       });
       setLogs(res.items);
-      setTotalPages(res.totalPages || 1);
+      setPagination(
+        res.pagination || {
+          nextCursor: null,
+          previousCursor: null,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+      );
     } finally {
       setLoading(false);
     }
@@ -2150,7 +2167,7 @@ export const OrganizationAuditLogsPage: React.FC = () => {
 
   useEffect(() => {
     fetchLogs();
-  }, [page, actionFilter]);
+  }, [cursor, actionFilter]);
 
   const filteredLogs = useMemo(() => {
     return logs.filter((l) => {
@@ -2212,7 +2229,7 @@ export const OrganizationAuditLogsPage: React.FC = () => {
               value={actionFilter}
               onChange={(e) => {
                 setActionFilter(e.target.value);
-                setPage(1);
+                setCursor(undefined);
               }}
               className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
             >
@@ -2285,14 +2302,14 @@ export const OrganizationAuditLogsPage: React.FC = () => {
         {/* Pagination Bar */}
         <div className="flex items-center justify-between p-4 border-t border-[#E5EAF0] text-xs">
           <span className="text-[#6B778C]">
-            Page <strong className="text-[#091E42]">{page}</strong> of <strong className="text-[#091E42]">{totalPages}</strong>
+            Showing <strong className="text-[#091E42]">{filteredLogs.length}</strong> event(s)
           </span>
           <div className="flex space-x-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
+              onClick={() => pagination.previousCursor && setCursor(pagination.previousCursor)}
+              disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
             >
               <ChevronLeft className="w-3.5 h-3.5 mr-1" />
               <span>Previous</span>
@@ -2300,8 +2317,8 @@ export const OrganizationAuditLogsPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
+              onClick={() => pagination.nextCursor && setCursor(pagination.nextCursor)}
+              disabled={!pagination.hasNextPage || !pagination.nextCursor}
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5 ml-1" />

@@ -155,10 +155,13 @@ describe('MeetingsPage', () => {
   it('renders page header, 3 summary metrics, Next Scheduled Meeting, and Meeting History table', async () => {
     vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
       items: mockMeetings,
-      total: 2,
-      page: 1,
       limit: 100,
-      totalPages: 1,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
       statusCounts: { CONFIRMED: 1, COMPLETED: 1 },
     });
 
@@ -179,10 +182,13 @@ describe('MeetingsPage', () => {
   it('opens meeting link when Join Meeting is clicked', async () => {
     vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
       items: mockMeetings,
-      total: 2,
-      page: 1,
       limit: 100,
-      totalPages: 1,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
       statusCounts: { CONFIRMED: 1 },
     });
     const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
@@ -203,10 +209,13 @@ describe('MeetingsPage', () => {
   it('shows empty state when no meetings exist', async () => {
     vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
       items: [],
-      total: 0,
-      page: 1,
       limit: 100,
-      totalPages: 0,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
       statusCounts: {},
     });
 
@@ -227,10 +236,13 @@ describe('MeetingsPage', () => {
   it('navigates to the Request Meeting page when clicking Request Meeting', async () => {
     vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
       items: mockMeetings,
-      total: 2,
-      page: 1,
       limit: 100,
-      totalPages: 1,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
       statusCounts: {},
     });
 

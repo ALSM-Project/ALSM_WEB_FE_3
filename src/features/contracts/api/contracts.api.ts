@@ -254,7 +254,7 @@ export const contractsApi = {
     tab?: string;
     serviceMode?: string;
     search?: string;
-    page?: number;
+    cursor?: string;
     limit?: number;
   }): Promise<{ items: EnterpriseContract[]; pagination: any }> => {
     try {
@@ -262,18 +262,29 @@ export const contractsApi = {
       if (params?.tab) query.set('tab', params.tab);
       if (params?.serviceMode) query.set('serviceMode', params.serviceMode);
       if (params?.search) query.set('search', params.search);
-      if (params?.page) query.set('page', params.page.toString());
+      if (params?.cursor) query.set('cursor', params.cursor);
       if (params?.limit) query.set('limit', params.limit.toString());
       const qs = query.toString();
       const url = `/enterprise-contracts${qs ? `?${qs}` : ''}`;
       const res = await apiClient.get<any>(url);
       if (res && Array.isArray(res.items)) return res;
-      if (Array.isArray(res)) return { items: res, pagination: { total: res.length, page: 1, limit: 15 } };
-      return { items: [], pagination: { total: 0, page: 1, limit: 15 } };
+      if (Array.isArray(res)) {
+        return {
+          items: res,
+          pagination: { limit: 15, nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+        };
+      }
+      return {
+        items: [],
+        pagination: { limit: 15, nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+      };
     } catch {
       // Fallback to legacy customer/contracts
       const legacy = await contractsApi.getContracts();
-      return { items: legacy, pagination: { total: legacy.length, page: 1, limit: 15 } };
+      return {
+        items: legacy,
+        pagination: { limit: 15, nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+      };
     }
   },
 
