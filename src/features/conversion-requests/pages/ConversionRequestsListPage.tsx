@@ -14,7 +14,6 @@ import {
   type ConversionRequest,
   type ConversionRequestStatus,
 } from '../api/conversion-requests.api';
-import { usePersistedPagination } from '@/shared/hooks/usePersistedPagination';
 
 export const ConversionRequestsListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -26,18 +25,18 @@ export const ConversionRequestsListPage: React.FC = () => {
   // Filters
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [totalCount, setTotalCount] = useState<number>(0);
-
-  const {
-    currentPage: page,
-    setCurrentPage: setPage,
-    resetPage,
-  } = usePersistedPagination({
-    storageKey: 'conversion_requests',
-    defaultPageSize: 10,
-    totalItems: totalCount,
-    hasLoaded: !loading,
+  const [appliedSearch, setAppliedSearch] = useState<string>('');
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [pagination, setPagination] = useState<{
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  }>({
+    nextCursor: null,
+    previousCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
   });
 
   const fetchRequests = async () => {
@@ -46,13 +45,19 @@ export const ConversionRequestsListPage: React.FC = () => {
       setErrorMsg(null);
       const res = await conversionRequestsApi.list({
         status: statusFilter === 'ALL' ? undefined : statusFilter,
-        search: searchTerm.trim() || undefined,
-        page,
+        search: appliedSearch.trim() || undefined,
+        cursor,
         limit: 10,
       });
       setRequests(res?.items || []);
-      setTotalPages(res?.totalPages || 1);
-      setTotalCount(res?.total || 0);
+      setPagination(
+        res?.pagination || {
+          nextCursor: null,
+          previousCursor: null,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+      );
     } catch (err: any) {
       console.error('Failed to load conversion requests:', err);
       setErrorMsg(err?.message || 'Failed to fetch conversion requests from server.');
@@ -63,12 +68,12 @@ export const ConversionRequestsListPage: React.FC = () => {
 
   useEffect(() => {
     fetchRequests();
-  }, [statusFilter, page]);
+  }, [statusFilter, appliedSearch, cursor]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    resetPage();
-    fetchRequests();
+    setCursor(undefined);
+    setAppliedSearch(searchTerm);
   };
 
   const getStatusBadge = (status: ConversionRequestStatus) => {
@@ -149,7 +154,7 @@ export const ConversionRequestsListPage: React.FC = () => {
               type="button"
               onClick={() => {
                 setStatusFilter(tab.key);
-                resetPage();
+                setCursor(undefined);
               }}
               className={`px-3 py-1.5 text-xs rounded-lg font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.key
@@ -318,24 +323,24 @@ export const ConversionRequestsListPage: React.FC = () => {
         </div>
 
         {/* ── Pagination Footer ──────────────────────────────────────────────── */}
-        {totalPages > 1 && (
+        {(pagination.hasPreviousPage || pagination.hasNextPage) && (
           <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
             <span>
-              Showing page {page} of {totalPages} ({totalCount} total requests)
+              Showing {requests.length} request(s)
             </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
+                onClick={() => pagination.previousCursor && setCursor(pagination.previousCursor)}
+                disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
                 className="px-3 py-1 bg-white border border-[#CBD5E1] rounded-md disabled:opacity-50 hover:bg-[#F8FAFC] cursor-pointer"
               >
                 Previous
               </button>
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
+                onClick={() => pagination.nextCursor && setCursor(pagination.nextCursor)}
+                disabled={!pagination.hasNextPage || !pagination.nextCursor}
                 className="px-3 py-1 bg-white border border-[#CBD5E1] rounded-md disabled:opacity-50 hover:bg-[#F8FAFC] cursor-pointer"
               >
                 Next

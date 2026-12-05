@@ -41,11 +41,12 @@ describe('cross-portal handoff', () => {
     expect(getTargetHandoffUrl(partner)).not.toBe(callback);
   });
 
-  it('accepts a legacy staff alias and an explicitly configured loopback port', () => {
+  it('rejects retired legacy domains but accepts an explicitly configured loopback port', () => {
     vi.stubEnv('VITE_STAFF_PORTAL_URL', 'http://127.0.0.1:4312');
     expect(approvedCallback('http://127.0.0.1:4312/auth/callback')?.portal).toBe('staff');
     expect(approvedCallback('http://127.0.0.1:4313/auth/callback')).toBeNull();
-    expect(approvedCallback('https://staff.54-253-74-65.sslip.io/auth/callback')?.portal).toBe('staff');
+    expect(approvedCallback('https://staff.54-253-74-65.sslip.io/auth/callback')).toBeNull();
+    expect(approvedCallback('https://user.54-253-74-65.sslip.io/auth/callback')).toBeNull();
   });
 
   it('scrubs query credentials without using them to establish a session', () => {

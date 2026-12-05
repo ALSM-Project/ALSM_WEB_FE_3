@@ -299,8 +299,8 @@ describe('ScreensListPage', () => {
     mocks.getScreens.mockResolvedValue(mockScreens);
     renderPage('proj-cobol');
 
+    expect(await screen.findByText(/Stage 3 of 6/i)).toBeInTheDocument();
     expect(await screen.findByText('CBACT01C.cbl')).toBeInTheDocument();
-    expect(screen.getByText(/Stage 3 of 6/i)).toBeInTheDocument();
 
     window.sessionStorage.clear();
     mocks.getScreens.mockResolvedValue([
@@ -324,8 +324,8 @@ describe('ScreensListPage', () => {
     mocks.getScreens.mockResolvedValue(mockScreens);
     renderPage('proj-cobol', '?stage=validate');
 
+    expect(await screen.findByText(/Stage 3 of 6/i)).toBeInTheDocument();
     expect(await screen.findByText('CBACT01C.cbl')).toBeInTheDocument();
-    expect(screen.getByText(/Stage 3 of 6/i)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Proceed to Validate & Build/i }),
     ).toBeDisabled();

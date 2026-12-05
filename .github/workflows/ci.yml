@@ -57,3 +57,69 @@ jobs:
           name: alsm-web-fe-3-dist
           path: dist/
           retention-days: 14
+
+  publish_release:
+    name: Publish verified Workspace source release
+    needs: validate
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Ensure tested SHA is still develop HEAD
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CI_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          HEAD_SHA="$(gh api "repos/$REPO/branches/develop" --jq '.commit.sha')"
+          if [[ "$HEAD_SHA" == "$CI_SHA" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping superseded commit: $CI_SHA (HEAD=$HEAD_SHA)"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout tested commit
+        if: steps.current.outputs.publish == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Package source and checksum
+        if: steps.current.outputs.publish == 'true'
+        env:
+          CI_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="alsm-workspace-source-${CI_SHA}.tar.gz"
+          git archive --format=tar.gz --output="$ARCHIVE" HEAD
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+
+      - name: Publish immutable GitHub Release
+        if: steps.current.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CI_SHA: ${{ github.sha }}
+          CI_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="alsm-workspace-${CI_SHA}"
+          ARCHIVE="alsm-workspace-source-${CI_SHA}.tar.gz"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists; preserving existing tag: $TAG"
+            exit 0
+          fi
+          gh release create "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" \
+            --repo "$REPO" \
+            --target "$CI_SHA" \
+            --title "ALSM Workspace $CI_SHA" \
+            --notes "Source archive for ALSM Workspace. CI workflow: $CI_URL. No AWS Production deployment." \
+            --latest=false

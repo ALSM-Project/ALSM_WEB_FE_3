@@ -598,11 +598,12 @@ export const ScreensListPage: React.FC = () => {
         <ValidateBuildView
           projectId={projectId}
           projectName={project?.name || 'Modernized Spring Batch Project'}
-          onProceedToReview={() => {
+          programs={activeFullList}
+          onProceedToReview={(targetScreenId) => {
             void navigate(
               ROUTES.PROJECTS.REVIEW(
                 projectId,
-                activeList[0]?.id || programs[0]?.id || '1',
+                targetScreenId || activeList[0]?.id || programs[0]?.id || '1',
               ),
             );
           }}

@@ -1,8 +1,8 @@
 import type { AuthTokens } from '@/services/api/tokenStore';
 
 const origins = {
-  user: ['https://user.alsmplatform.id.vn', 'https://user.54-253-74-65.sslip.io', 'http://localhost:5173'],
-  staff: ['https://staff.alsmplatform.id.vn', 'https://staff.54-253-74-65.sslip.io', 'http://localhost:3002'],
+  user: ['https://user.alsmplatform.id.vn', 'http://localhost:5173'],
+  staff: ['https://staff.alsmplatform.id.vn', 'http://localhost:3002'],
 } as const;
 
 type Portal = keyof typeof origins;
@@ -27,16 +27,16 @@ function configuredOrigin(portal: Portal): string | null {
   const value = portal === 'staff' ? import.meta.env.VITE_STAFF_PORTAL_URL : import.meta.env.VITE_USER_PORTAL_URL;
   const configured = parseUrl(value);
   if (!configured || configured.pathname !== '/' || configured.search || configured.hash) return null;
-  const [official, legacy] = origins[portal];
-  if (configured.origin === official || configured.origin === legacy) return configured.origin;
+  const [official] = origins[portal];
+  if (configured.origin === official) return configured.origin;
   const dev = developmentOrigin(configured);
-  return dev && !portals.some((other) => other !== portal && origins[other][2] === dev) ? dev : null;
+  return dev && !portals.some((other) => other !== portal && origins[other][1] === dev) ? dev : null;
 }
 
 function portalOf(origin: string): Portal | undefined {
   const explicit = portals.find((portal) => {
-    const [official, legacy, local] = origins[portal];
-    return origin === official || origin === legacy || (!import.meta.env.PROD && origin === local);
+    const [official, local] = origins[portal];
+    return origin === official || (!import.meta.env.PROD && origin === local);
   });
   if (explicit) return explicit;
   const configured = portals.filter((portal) => configuredOrigin(portal) === origin);
@@ -47,7 +47,7 @@ export function preferredOrigin(portal: Portal): string {
   const configured = configuredOrigin(portal);
   return configured && portalOf(configured) === portal
     ? configured
-    : origins[portal][import.meta.env.PROD ? 1 : 2];
+    : origins[portal][import.meta.env.PROD ? 0 : 1];
 }
 
 export function approvedCallback(value: string | null | undefined) {

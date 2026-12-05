@@ -82,8 +82,14 @@ describe('ContractsPage - Enterprise Contract Management System', () => {
 
     vi.spyOn(contractsApi, 'listContracts').mockResolvedValue({
       items: mockContracts,
-      pagination: { total: 2, page: 1, limit: 15 },
-    });
+      limit: 15,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    } as any);
   });
 
   const renderComponent = () =>
