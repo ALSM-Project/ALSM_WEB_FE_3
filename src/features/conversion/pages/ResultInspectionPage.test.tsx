@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getConversionJobById: vi.fn(),
   getConversionResult: vi.fn(),
   retryConversion: vi.fn(),
+  saveScreenCode: vi.fn(),
 }));
 
 vi.mock('../services/conversion.service', () => ({
@@ -29,6 +30,7 @@ vi.mock('../services/conversion.service', () => ({
     getConversionJobById: mocks.getConversionJobById,
     getConversionResult: mocks.getConversionResult,
     retryConversion: mocks.retryConversion,
+    saveScreenCode: mocks.saveScreenCode,
   },
 }));
 
@@ -188,5 +190,81 @@ describe('ResultInspectionPage - viewing a specific historical version (UC-19)',
 
     const backBtn = await screen.findByRole('button', { name: /Back to latest/i });
     expect(backBtn).toBeInTheDocument();
+  });
+});
+
+describe('ResultInspectionPage - balanced COBOL comparison & editing workflow', () => {
+  const cobolBundle: ConversionResultBundle = {
+    conversionJobId: 'job-1',
+    toolVersion: 'tool2java',
+    files: [
+      { relativePath: 'conversion_report.md', content: '# COBOL conversion report' },
+      { relativePath: 'jp/co/alsm/CsutldtcJob.java', content: '@Configuration\npublic class CsutldtcJob {}' },
+      { relativePath: 'jp/co/alsm/CsutldtcModel.java', content: 'public class CsutldtcModel {\n  private String flag;\n}' },
+      { relativePath: 'jp/co/alsm/CsutldtcTasklet.java', content: 'public class CsutldtcTasklet {\n  public void execute() {}\n}' },
+    ],
+  };
+
+  const renderInspection = () =>
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/projects/proj-acme/screens/scr-1/result']}>
+          <Routes>
+            <Route path="/projects/:projectId/screens/:screenId/result" element={<ResultInspectionPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+  it('defaults to the primary generated Java file instead of conversion_report.md and supports division navigation', async () => {
+    mocks.getScreenById.mockResolvedValue(screen1);
+    mocks.getLatestConversion.mockResolvedValue(completedJob);
+    mocks.getConversionResult.mockResolvedValue(cobolBundle);
+
+    renderInspection();
+
+    const selector = await screen.findByRole('combobox', { name: /select generated file/i });
+    await waitFor(() => {
+      expect(selector).toHaveAttribute('title', 'jp/co/alsm/CsutldtcTasklet.java');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /WORKING-STORAGE/i }));
+    await waitFor(() => {
+      expect(selector).toHaveAttribute('title', 'jp/co/alsm/CsutldtcModel.java');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /IDENTIFICATION/i }));
+    await waitFor(() => {
+      expect(selector).toHaveAttribute('title', 'jp/co/alsm/CsutldtcJob.java');
+    });
+  });
+
+  it('preserves Edit File, Upload & Replace, and Save & Update workflow', async () => {
+    mocks.getScreenById.mockResolvedValue(screen1);
+    mocks.getLatestConversion.mockResolvedValue(completedJob);
+    mocks.getConversionResult.mockResolvedValue(cobolBundle);
+    mocks.saveScreenCode.mockResolvedValue(undefined);
+
+    renderInspection();
+
+    const selector = await screen.findByRole('combobox', { name: /select generated file/i });
+    await waitFor(() => {
+      expect(selector).toHaveAttribute('title', 'jp/co/alsm/CsutldtcTasklet.java');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit File/i }));
+    const editor = await screen.findByRole('textbox');
+    fireEvent.change(editor, { target: { value: 'public class CsutldtcTasklet { /* edited */ }' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Save & Update/i }));
+
+    await waitFor(() => {
+      expect(mocks.saveScreenCode).toHaveBeenCalledWith(
+        'proj-acme',
+        'scr-1',
+        'public class CsutldtcTasklet { /* edited */ }',
+        'jp/co/alsm/CsutldtcTasklet.java',
+      );
+    });
   });
 });

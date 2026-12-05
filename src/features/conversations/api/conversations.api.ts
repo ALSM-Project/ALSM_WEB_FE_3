@@ -64,10 +64,20 @@ export const conversationsApi = {
     },
   ): WebSocket | null => {
     try {
-      const apiHost = window.location.hostname;
-      const apiPort = '3000'; // Default BE port
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${proto}//${apiHost}:${apiPort}/ws/crm-chat`;
+      const apiBase = (import.meta as any).env?.VITE_API_BASE_URL;
+      let wsUrl: string;
+      if (apiBase && /^https?:\/\//i.test(apiBase)) {
+        const parsed = new URL(apiBase);
+        const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsUrl = `${wsProto}//${parsed.host}/ws/crm-chat`;
+      } else {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const hostname = window.location.hostname || 'localhost';
+        const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+        wsUrl = isLocal
+          ? `${proto}//${hostname}:3000/ws/crm-chat`
+          : `${proto}//${window.location.host}/ws/crm-chat`;
+      }
 
       const ws = new WebSocket(wsUrl);
 

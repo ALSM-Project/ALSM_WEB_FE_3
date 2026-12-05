@@ -52,6 +52,17 @@ describe('validationService', () => {
     );
   });
 
+  it('forwards targetFilePath when validating a specific component in a multi-screen bundle', async () => {
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue(run);
+
+    await validationService.triggerAiValidation('project-1', 'job-1', 'COACTUP.tsx');
+
+    expect(post).toHaveBeenCalledWith(
+      '/projects/project-1/conversions/job-1/validation-runs',
+      { targetFilePath: 'COACTUP.tsx' },
+    );
+  });
+
   it('calls the conversion-scoped run-list route', async () => {
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue([run]);
 

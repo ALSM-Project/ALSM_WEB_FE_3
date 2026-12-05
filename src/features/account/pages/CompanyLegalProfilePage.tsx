@@ -17,6 +17,7 @@ import {
   companyLegalProfileService,
   type TaxLookupResult,
 } from '@/features/account/services/companyLegalProfile.service';
+import { OrganizationAiPrivacyCard } from '../components/OrganizationAiPrivacyCard';
 
 const VIETNAM_TAX_REGEX = /^[0-9]{10}(-[0-9]{3})?$/;
 
@@ -457,6 +458,8 @@ export const CompanyLegalProfilePage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          <OrganizationAiPrivacyCard />
         </div>
       </div>
     </div>

@@ -114,5 +114,54 @@ export const Screen = () => {
       expect(result).toContain('<span style={{ gridRow: 24, gridColumn: "1 / span 80" }}>F3=Exit</span>');
       expect(result).toContain('</div>\n  );\n};');
     });
+
+    it('refuses prose-only remediation text without overwriting line 1 imports', () => {
+      const finding: ValidationFinding = {
+        id: 'f-prose',
+        organizationId: 'org-1',
+        projectId: 'proj-1',
+        conversionJobId: 'job-1',
+        validationRunId: 'run-1',
+        source: ValidationFindingSource.AI,
+        category: ValidationFindingCategory.MISSING_FIELD,
+        severity: ValidationFindingSeverity.CRITICAL,
+        status: ValidationFindingStatus.PENDING,
+        title: '[MISSING_FIELD] COACTUP',
+        explanation: 'Layout missing',
+        suggestion:
+          'Implement the complete React TSX layout with all form fields, labels, and keyboard listeners.',
+        targetLocation: { file: 'Screen.tsx', startLine: 1, endLine: 1 },
+        createdAt: '2026-10-19T00:00:00Z',
+        updatedAt: '2026-10-19T00:00:00Z',
+      };
+
+      const result = applyAiSuggestion(baseCode, finding);
+      expect(result).toBe(baseCode);
+      expect(result).toContain("import React from 'react';");
+    });
+
+    it('never overwrites line 1 import when MISSING_FIELD with valid JSX targets L1', () => {
+      const finding: ValidationFinding = {
+        id: 'f-missing-l1',
+        organizationId: 'org-1',
+        projectId: 'proj-1',
+        conversionJobId: 'job-1',
+        validationRunId: 'run-1',
+        source: ValidationFindingSource.AI,
+        category: ValidationFindingCategory.MISSING_FIELD,
+        severity: ValidationFindingSeverity.HIGH,
+        status: ValidationFindingStatus.PENDING,
+        title: '[MISSING_FIELD] HEADER_TITLE',
+        explanation: 'Missing span',
+        suggestion: '`<span style={{ gridRow: 2, gridColumn: "1 / span 20" }}>Header</span>`',
+        targetLocation: { file: 'Screen.tsx', startLine: 1, endLine: 1 },
+        createdAt: '2026-10-19T00:00:00Z',
+        updatedAt: '2026-10-19T00:00:00Z',
+      };
+
+      const result = applyAiSuggestion(baseCode, finding);
+      expect(result).toContain("import React from 'react';");
+      expect(result).toContain('<span style={{ gridRow: 2, gridColumn: "1 / span 20" }}>Header</span>');
+    });
   });
 });

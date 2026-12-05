@@ -187,7 +187,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   <div>
                     <h3 className="text-xs font-bold text-[#091E42]">COBOL &rarr; Java</h3>
                     <p className="text-xs text-[#42526E] mt-0.5">
-                      COBOL programs to Java 17 + Spring Boot.
+                      COBOL programs to Java + Spring Boot.
                     </p>
                   </div>
                   <input

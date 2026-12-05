@@ -64,8 +64,10 @@ export const DataMigrationPage: React.FC = () => {
 
   const [uploading, setUploading] = useState(false);
   const [savingMap, setSavingMap] = useState(false);
+  const [confirmingAll, setConfirmingAll] = useState(false);
   const [validating, setValidating] = useState(false);
   const [transforming, setTransforming] = useState(false);
+  const [batchPolicy, setBatchPolicy] = useState<DuplicatePolicy>('SKIP_DUPLICATES');
   const [previewRows, setPreviewRows] = useState<MaskedPreviewRow[] | null>(null);
 
   // PostgreSQL direct import / reconcile connection form (never prefilled with passwords)
@@ -217,15 +219,66 @@ export const DataMigrationPage: React.FC = () => {
     }
   };
 
+  const confirmAllSuggestedMappings = async (policy: DuplicatePolicy): Promise<number> => {
+    const all = overview?.datasets ?? [];
+    const unmapped = all.filter((d) => !d.mapping);
+    if (unmapped.length > 0) {
+      throw new Error(
+        `Please select a copybook & target table first for: ${unmapped.map((u) => u.fileName).join(', ')}`,
+      );
+    }
+    const toUpdate = all.filter(
+      (d) =>
+        d.mapping &&
+        (d.status === 'PENDING_MAPPING' ||
+          d.status === 'UPLOADED' ||
+          d.mapping.duplicatePolicy !== policy),
+    );
+    await Promise.all(
+      toUpdate.map((d) =>
+        dataMigrationService.updateMapping(projectId, d.id, {
+          copybookId: d.mapping!.formatMode === 'CSV' ? 'CSV_HEADER' : d.mapping!.copybookId,
+          targetTableName: d.mapping!.targetTableName,
+          formatMode: d.mapping!.formatMode,
+          duplicatePolicy: policy,
+          allowTrimmedTrailingFiller: d.mapping!.allowTrimmedTrailingFiller ?? true,
+        }),
+      ),
+    );
+    return toUpdate.length;
+  };
+
+  const handleConfirmAllMappings = async () => {
+    setConfirmingAll(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const updatedCount = await confirmAllSuggestedMappings(batchPolicy);
+      setSuccessMsg(
+        updatedCount > 0
+          ? `Confirmed mappings for ${updatedCount} dataset(s) using policy "${batchPolicy}".`
+          : 'All datasets already have confirmed mappings.',
+      );
+      await loadAll();
+    } catch (err: unknown) {
+      setErrorMsg(extractErrorMessage(err, 'Could not confirm all mappings'));
+    } finally {
+      setConfirmingAll(false);
+    }
+  };
+
   const handleTransformAll = async () => {
     setTransforming(true);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
+      await confirmAllSuggestedMappings(batchPolicy);
       const job = await dataMigrationService.triggerTransform(projectId, {
-        duplicatePolicy,
+        duplicatePolicy: batchPolicy,
       });
-      setSuccessMsg(`Transformation job ${job.id} queued cleanly.`);
+      setSuccessMsg(
+        `Batch transformation job ${job.id} queued for all ${overview?.datasets.length ?? 0} dataset(s).`,
+      );
       await loadAll();
     } catch (err: unknown) {
       setErrorMsg(extractErrorMessage(err, 'Failed to queue transformation job'));
@@ -340,9 +393,7 @@ export const DataMigrationPage: React.FC = () => {
               </span>
             )}
           </div>
-          <p className="text-xs text-[#42526E]">
-            Runs independently alongside the 6-stage COBOL-to-Java pipeline. Upload, map, validate, and transform legacy datasets without altering your current conversion stage.
-          </p>
+       
         </div>
       </div>
 
@@ -418,6 +469,24 @@ export const DataMigrationPage: React.FC = () => {
                 : 'Never blocks Java compilation or Schema-only exports'}
             </p>
           </button>
+
+          {(overview?.datasets.length ?? 0) > 0 && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[#42526E]">
+                {overview?.datasets.length} dataset(s) uploaded
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={confirmingAll || !overview?.datasets.some((d) => d.mapping)}
+                onClick={() => void handleConfirmAllMappings()}
+                className="h-7 px-2.5 text-[11px] font-bold cursor-pointer"
+              >
+                {confirmingAll ? 'Confirming…' : 'Confirm All Suggested'}
+              </Button>
+            </div>
+          )}
 
           <div className="divide-y divide-[#E5EAF0] border border-[#E5EAF0] rounded-xl overflow-hidden">
             {overview?.datasets.length === 0 && (
@@ -656,19 +725,37 @@ export const DataMigrationPage: React.FC = () => {
       {/* Step 3 & 4: Asynchronous Transformation + Import/Reconciliation */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#091E42]">
-              3. Asynchronous CSV Transformation & Manifest
-            </h2>
-            <Button
-              type="button"
-              disabled={transforming || Boolean(overview?.isTrial) || !overview?.datasets.length}
-              onClick={handleTransformAll}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold space-x-1.5 cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>{transforming ? 'Queueing…' : 'Transform Datasets'}</span>
-            </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-[#091E42]">
+                3. Asynchronous CSV Transformation & Manifest
+              </h2>
+              <p className="text-[11px] text-[#6B778C] mt-0.5">
+                Auto-confirms suggested mappings and converts all datasets in one batch job.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Batch Duplicate Key Policy"
+                value={batchPolicy}
+                onChange={(e) => setBatchPolicy(e.target.value as DuplicatePolicy)}
+                className="h-8 rounded-lg border border-[#D9E2EC] px-2 text-xs bg-white text-[#091E42]"
+              >
+                <option value="SKIP_DUPLICATES">Skip Duplicates (Log Rejected)</option>
+                <option value="UPSERT">Upsert (Last Wins)</option>
+                <option value="REJECT_ON_CONFLICT">Reject on Conflict (Strict)</option>
+              </select>
+              <Button
+                type="button"
+                size="sm"
+                disabled={transforming || Boolean(overview?.isTrial) || !overview?.datasets.length}
+                onClick={handleTransformAll}
+                className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{transforming ? 'Queueing…' : 'Transform Datasets (All)'}</span>
+              </Button>
+            </div>
           </div>
 
           {activeJob && (

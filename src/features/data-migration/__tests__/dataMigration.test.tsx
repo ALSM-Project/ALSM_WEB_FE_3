@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { VsamDataMigrationCard } from '../components/VsamDataMigrationCard';
 import { DataMigrationPage } from '../pages/DataMigrationPage';
+import { dataMigrationService } from '../services/dataMigration.service';
 
 const mocks = vi.hoisted(() => ({
   getOverview: vi.fn(),
@@ -184,6 +185,104 @@ describe('VSAM Data Migration UI Components', () => {
       expect(screen.getByText(/Free \/ Trial Plan Restriction/i)).toBeInTheDocument();
       expect(screen.getAllByText('acctdata.txt').length).toBeGreaterThan(0);
       expect(screen.getByRole('button', { name: /Transform Datasets/i })).toBeDisabled();
+    });
+  });
+
+  it('auto-confirms PENDING_MAPPING datasets and triggers batch transformation on one click', async () => {
+    mocks.getOverview.mockResolvedValue({
+      projectId: 'proj-1',
+      conversionType: 'COBOL_TO_JAVA',
+      skipped: false,
+      isTrial: false,
+      trialRestrictions: {
+        previewOnly: false,
+        maxDatasetBytes: 262144,
+        maxPreviewRows: 50,
+        exportAndImportDisabled: false,
+      },
+      overallState: 'PENDING_MAPPING',
+      copybooks: [
+        {
+          id: 'CVTRA05Y',
+          name: 'CVTRA05Y',
+          sourceFile: 'CVTRA05Y.cpy',
+          recordName: 'TRAN-CAT-BAL',
+          recordLength: 50,
+          minMeaningfulLength: 20,
+          ddHints: ['TCATBALF'],
+          fields: [],
+          unsupportedFeatures: [],
+          fingerprint: 'fp1',
+        },
+      ],
+      targetTables: [
+        {
+          tableName: 'transaction_category_balances',
+          ddNames: ['TCATBALF'],
+          cobolCopybookHint: 'CVTRA05Y',
+          primaryKeyColumns: ['trancat_acct_id'],
+          columns: [],
+          dependencies: [],
+          fingerprint: 'tfp1',
+        },
+      ],
+      datasets: [
+        {
+          id: 'ds-pending',
+          organizationId: 'org-1',
+          projectId: 'proj-1',
+          fileName: 'tcatbal.txt',
+          extension: '.txt',
+          sizeBytes: 3000,
+          sha256: 'sha',
+          status: 'PENDING_MAPPING',
+          detectedFormat: 'FIXED_WIDTH_LINE',
+          estimatedRecordCount: 50,
+          mapping: {
+            copybookId: 'CVTRA05Y',
+            copybookName: 'CVTRA05Y',
+            copybookFingerprint: 'fp1',
+            targetTableName: 'transaction_category_balances',
+            targetSchemaFingerprint: 'tfp1',
+            confidence: 'MEDIUM',
+            stale: false,
+            formatMode: 'FIXED_WIDTH_LINE',
+            allowTrimmedTrailingFiller: true,
+            duplicatePolicy: 'REJECT_ON_CONFLICT',
+            fieldMappings: [],
+          },
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+      jobs: [],
+    });
+    vi.mocked(dataMigrationService.updateMapping).mockResolvedValue({} as any);
+    mocks.triggerTransform.mockResolvedValue({ id: 'job-batch-1' });
+
+    render(
+      <MemoryRouter initialEntries={['/projects/proj-1/data-migration']}>
+        <Routes>
+          <Route path="/projects/:projectId/data-migration" element={<DataMigrationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const transformBtn = await screen.findByRole('button', { name: /Transform Datasets \(All\)/i });
+    fireEvent.click(transformBtn);
+
+    await waitFor(() => {
+      expect(dataMigrationService.updateMapping).toHaveBeenCalledWith(
+        'proj-1',
+        'ds-pending',
+        expect.objectContaining({
+          targetTableName: 'transaction_category_balances',
+          duplicatePolicy: 'SKIP_DUPLICATES',
+        }),
+      );
+      expect(mocks.triggerTransform).toHaveBeenCalledWith('proj-1', {
+        duplicatePolicy: 'SKIP_DUPLICATES',
+      });
     });
   });
 });
