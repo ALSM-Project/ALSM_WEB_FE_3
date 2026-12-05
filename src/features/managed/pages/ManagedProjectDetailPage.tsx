@@ -219,7 +219,7 @@ export const ManagedProjectDetailPage: React.FC = () => {
           <p className="text-xs text-[#64748B] mt-0.5 max-w-2xl">
             {project.description ||
               (isCobolProject
-                ? 'Full-cycle enterprise legacy COBOL to Java 17 + Spring Boot 3 modernization supervised by ALSM engineers.'
+                ? 'Full-cycle enterprise legacy COBOL to Java  + Spring Boot 3 modernization supervised by ALSM engineers.'
                 : 'Turnkey enterprise legacy BMS/DSPF to modern React 19 modernization governed by ALSM deterministic engine.')}
           </p>
         </div>
