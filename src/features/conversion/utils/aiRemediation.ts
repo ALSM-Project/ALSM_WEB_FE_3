@@ -1,4 +1,17 @@
-import type { ValidationFinding } from '../types/validation';
+import { ValidationFindingCategory, type ValidationFinding } from '../types/validation';
+
+/**
+ * Checks whether an extracted suggestion string is genuine JSX/TypeScript code
+ * rather than natural-language remediation prose (e.g. "Implement the complete React TSX layout...").
+ */
+export function isApplicableCodeSnippet(snippet: string): boolean {
+  const trimmed = snippet.trim();
+  if (!trimmed) return false;
+  if (/<[A-Za-z][\w.-]*(?:\s[^>]*)?\/?>/.test(trimmed)) return true;
+  if (/\b[a-zA-Z_$][\w$-]*\s*=\s*(?:\{[^}]+\}|"[^"]*"|'[^']*')/.test(trimmed)) return true;
+  if (/^\s*(?:import|export|const|let|return|useEffect)\b/m.test(trimmed)) return true;
+  return false;
+}
 
 /**
  * Extracts clean JSX or code snippet from an AI validation suggestion string.
@@ -27,18 +40,19 @@ export function extractSuggestionCode(suggestion: string): string {
 
 /**
  * Applies an AI suggestion to the given TSX component code.
- * Intelligently replaces lines at targetLocation, or finds matching field by name,
- * or inserts new elements into the JSX container.
+ * Refuses prose-only text and avoids overwriting existing non-matching lines for MISSING_FIELD findings.
  */
 export function applyAiSuggestion(code: string, finding: ValidationFinding): string {
   if (!code || !finding.suggestion) return code;
 
   const snippet = extractSuggestionCode(finding.suggestion);
-  if (!snippet) return code;
+  if (!snippet || !isApplicableCodeSnippet(snippet)) return code;
 
   const lines = code.split('\n');
+  const isMissingField = finding.category === ValidationFindingCategory.MISSING_FIELD;
+  const snippetLooksJsx = snippet.trim().startsWith('<');
 
-  // Strategy 1: Target Location line numbers if valid
+  // Strategy 1: Target Location line numbers if valid and safe
   if (
     finding.targetLocation?.startLine &&
     finding.targetLocation.startLine > 0 &&
@@ -53,12 +67,39 @@ export function applyAiSuggestion(code: string, finding: ValidationFinding): str
         : start;
 
     const originalLine = lines[start];
-    const indentMatch = originalLine.match(/^(\s*)/);
-    const indent = indentMatch ? indentMatch[1] : '      ';
+    const isHeaderOrImportLine =
+      /^\s*(?:import\b|export\s+(?:default\s+)?(?:function|const|interface|type)\b)/.test(originalLine);
 
-    const snippetLines = snippet.split('\n').map((l, i) => (i === 0 ? indent + l.trim() : indent + l));
-    lines.splice(start, end - start + 1, ...snippetLines);
-    return lines.join('\n');
+    // Never overwrite top-level imports/declarations with a JSX element, and for MISSING_FIELD
+    // never delete an existing JSX/logic line unless it is a placeholder comment.
+    if (isMissingField) {
+      const isPlaceholderComment = /^\s*(?:\/\/|\/\*|\{\/\*)/.test(originalLine);
+      if (isPlaceholderComment) {
+        const indentMatch = originalLine.match(/^(\s*)/);
+        const indent = indentMatch ? indentMatch[1] : '      ';
+        const snippetLines = snippet.split('\n').map((l, i) => (i === 0 ? indent + l.trim() : indent + l));
+        lines.splice(start, end - start + 1, ...snippetLines);
+        return lines.join('\n');
+      }
+      if (!isHeaderOrImportLine && /</.test(originalLine) && !/<\/div>\s*$/.test(originalLine)) {
+        const indentMatch = originalLine.match(/^(\s*)/);
+        const indent = indentMatch ? indentMatch[1] : '      ';
+        const childIndent = /^\s*<(?:div|form|main|section)\b/.test(originalLine) ? `${indent}  ` : indent;
+        const snippetLines = snippet
+          .split('\n')
+          .map((l, i) => (i === 0 ? childIndent + l.trim() : childIndent + l));
+        lines.splice(end + 1, 0, ...snippetLines);
+        return lines.join('\n');
+      }
+      // Fall through to Strategy 2 / Strategy 3 instead of clobbering L1
+    } else if (!(snippetLooksJsx && isHeaderOrImportLine)) {
+      const indentMatch = originalLine.match(/^(\s*)/);
+      const indent = indentMatch ? indentMatch[1] : '      ';
+
+      const snippetLines = snippet.split('\n').map((l, i) => (i === 0 ? indent + l.trim() : indent + l));
+      lines.splice(start, end - start + 1, ...snippetLines);
+      return lines.join('\n');
+    }
   }
 
   // Strategy 2: Match by fieldName if present (e.g. id="acctno" or name="ACCTNO")

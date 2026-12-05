@@ -8,7 +8,6 @@ import {
   XCircle,
   RefreshCw,
   Search,
-  ArrowLeft,
   RotateCcw,
   Code2,
   FileCode,
@@ -164,31 +163,17 @@ const MethodMappingContent: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#0652CC] bg-[#E8F1FF] px-2.5 py-0.5 rounded-full">
-                Backend Modernization Studio
-              </span>
-              <span className="text-xs font-semibold text-[#6B778C]">
-                Java 17 • Spring Boot 3
-              </span>
+           
+              
             </div>
             <h1 className="text-2xl font-extrabold text-[#091E42] tracking-tight">
               Method &amp; Class Mapping Studio
             </h1>
-            <p className="text-xs text-[#42526E] max-w-2xl leading-relaxed">
-              Refine mappings between legacy COBOL PROCEDURE DIVISION paragraphs, record copybooks, and modernized
-              Spring Boot service routines, DTOs, and typed contract methods.
-            </p>
+            
           </div>
 
           <div className="flex items-center space-x-2.5 shrink-0">
-            <Button
-              variant="secondary"
-              onClick={() => navigate(ROUTES.PROJECTS.RESULT(projectId, screenId))}
-              className="text-xs font-semibold space-x-1"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Result</span>
-            </Button>
+          
             <Button
               variant="outline"
               onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}

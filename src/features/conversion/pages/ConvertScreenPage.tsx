@@ -36,10 +36,12 @@ import { Tabs } from '@/shared/ui/Tabs';
 import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { CodeEditor } from '../components/CodeEditor';
+import { GeneratedFileSelector } from '../components/GeneratedFileSelector';
 import { ModernizationWorkflow, type WorkflowStepId } from '@/shared/ui/ModernizationWorkflow';
 import { projectService } from '@/features/projects/services/project.service';
 import { resolveWorkspace } from '@/features/projects/utils/conversionTypeResolver';
 import { isCobolProjectSync } from '@/shared/utils/projectCache';
+import { getSavedCobolStage, saveCobolStage } from '@/features/screens/utils/cobolStage';
 import type { Project } from '@/features/projects/types/project';
 
 import { LiveTsxRenderer } from '../components/LiveTsxRenderer';
@@ -255,6 +257,14 @@ export const ConvertScreenPage: React.FC = () => {
     ? ROUTES.PROJECTS.METHOD_MAPPING(projectId, screenId)
     : ROUTES.PROJECTS.MAPPING(projectId, screenId);
 
+  useEffect(() => {
+    if (!isCobol || !projectId) return;
+    const saved = getSavedCobolStage(projectId);
+    if (!saved || saved === 'ANALYZE') {
+      saveCobolStage(projectId, 'CONVERT');
+    }
+  }, [isCobol, projectId]);
+
   const { data: job } = useConversionJob(projectId, screenId);
   const createJob = useCreateConversionJob(projectId, screenId);
   const isCompleted = job?.status === 'COMPLETED';
@@ -326,6 +336,22 @@ export const ConvertScreenPage: React.FC = () => {
   }, [resultBundle, isCompleted, fallbackBundle]);
   const selectedFile = files[selectedFileIndex] ?? files[0] ?? null;
 
+  const validationTargetFilePath = useMemo(() => {
+    const rel = selectedFile?.relativePath;
+    if (!rel) return undefined;
+    const lower = rel.toLowerCase();
+    if (lower.endsWith('routes.tsx') || lower.endsWith('router.tsx') || lower.endsWith('.json')) {
+      return undefined;
+    }
+    return rel;
+  }, [selectedFile]);
+
+  const runSemanticValidation = () => {
+    triggerValidation.mutate(
+      validationTargetFilePath ? { targetFilePath: validationTargetFilePath } : undefined,
+    );
+  };
+
   const activeCode =
     selectedFile && editedFiles[selectedFile.relativePath] !== undefined
       ? editedFiles[selectedFile.relativePath]
@@ -381,7 +407,7 @@ export const ConvertScreenPage: React.FC = () => {
 
       if (shouldValidate) {
         setActiveTab('findings');
-        triggerValidation.mutate();
+        runSemanticValidation();
       }
     } catch (err: any) {
       console.error('Failed to save screen code', err);
@@ -389,7 +415,7 @@ export const ConvertScreenPage: React.FC = () => {
       setTimeout(() => setSaveSuccessMsg(null), 4000);
       if (shouldValidate) {
         setActiveTab('findings');
-        triggerValidation.mutate();
+        runSemanticValidation();
       }
     } finally {
       setSaveLoading(false);
@@ -438,6 +464,13 @@ export const ConvertScreenPage: React.FC = () => {
     setApplyingFixId(finding.id);
     try {
       const patched = applyAiSuggestion(activeCode, finding);
+      if (patched === activeCode) {
+        setSaveSuccessMsg(
+          'AI suggestion is advisory prose rather than an auto-applicable JSX snippet. Use "Open Review Studio" or edit manually in Code Editor.',
+        );
+        setTimeout(() => setSaveSuccessMsg(null), 5000);
+        return;
+      }
       setEditedFiles((prev) => ({
         ...prev,
         [selectedFile.relativePath]: patched,
@@ -480,8 +513,21 @@ export const ConvertScreenPage: React.FC = () => {
     setApplyingFixId('ALL');
     try {
       let currentCode = activeCode;
+      const appliedFindings: ValidationFinding[] = [];
       for (const finding of pendingWithSuggestions) {
-        currentCode = applyAiSuggestion(currentCode, finding);
+        const nextCode = applyAiSuggestion(currentCode, finding);
+        if (nextCode !== currentCode) {
+          currentCode = nextCode;
+          appliedFindings.push(finding);
+        }
+      }
+
+      if (appliedFindings.length === 0) {
+        setSaveSuccessMsg(
+          'No findings contained auto-applicable JSX code snippets. Use "Open Review Studio" or Code Editor for manual review.',
+        );
+        setTimeout(() => setSaveSuccessMsg(null), 5000);
+        return;
       }
 
       setEditedFiles((prev) => ({
@@ -501,14 +547,16 @@ export const ConvertScreenPage: React.FC = () => {
         console.warn('localStorage cache failed:', storageErr);
       }
 
-      for (const finding of pendingWithSuggestions) {
+      for (const finding of appliedFindings) {
         await resolveFindingStatus(finding, 'Applied AI suggestion automatically in batch');
       }
 
       await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
       await queryClient.invalidateQueries({ queryKey: validationKeys.all });
 
-      setSaveSuccessMsg(`Successfully applied all ${pendingWithSuggestions.length} AI fixes!`);
+      setSaveSuccessMsg(
+        `Applied ${appliedFindings.length} of ${pendingWithSuggestions.length} AI fix(es)!`,
+      );
       setTimeout(() => setSaveSuccessMsg(null), 4000);
     } catch (err: any) {
       console.error('Failed to apply all AI suggestions', err);
@@ -674,7 +722,11 @@ export const ConvertScreenPage: React.FC = () => {
               {isCobol ? 'Target: Java 17 + Spring Boot' : `Target: ${screen?.framework ?? 'React'} TypeScript`}
             </span>
           </div>
-   
+          <p className="text-xs text-slate-500 mt-1">
+            {isCobol
+              ? 'Deterministic Conversion Engine: Compiles COBOL programs into Java classes & methods via tool2java.'
+              : 'Deterministic Conversion Engine: Parses BMS AST and converts into React TypeScript components & DTOs.'}
+          </p>
         </div>
 
         <div className="flex items-center space-x-3">
@@ -732,7 +784,7 @@ export const ConvertScreenPage: React.FC = () => {
               <Button
                 variant="outline"
                 onClick={() => {
-                  triggerValidation.mutate();
+                  runSemanticValidation();
                   setActiveTab('findings');
                 }}
                 isLoading={isValidationActive}
@@ -862,80 +914,99 @@ export const ConvertScreenPage: React.FC = () => {
           <div className="p-4 md:p-6 bg-slate-100 min-h-[400px]">
             {isCompleted ? (
               previewLayout === 'split' ? (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start w-full">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs px-1 flex-wrap gap-1">
-                      <span className="font-semibold text-slate-700">React Component Editor</span>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-slate-500 text-[11px] hidden sm:inline">Changes update screen in real-time</span>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleSaveCode(false)}
-                          isLoading={saveLoading}
-                          disabled={saveLoading}
-                          className="text-[11px] font-semibold px-2 py-1 text-slate-700 hover:bg-slate-50"
-                        >
-                          <Save className="w-3 h-3 mr-1" />
-                          Save Code
-                        </Button>
-                        <Button
-                          size="sm"
-                          onClick={() => handleSaveCode(true)}
-                          isLoading={saveLoading || isValidationActive}
-                          disabled={saveLoading || isValidationActive}
-                          className="text-[11px] font-semibold px-2.5 py-1 bg-[#244A70] hover:bg-[#1B3856] text-white"
-                        >
-                          Save & Run AI Validation &rarr;
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
-                          className="text-[11px] font-semibold px-2.5 py-1 text-slate-700 hover:bg-slate-50"
-                        >
-                          <History className="w-3.5 h-3.5 mr-1" />
-                          Version History
-                        </Button>
+                <div className="space-y-3 w-full min-w-0">
+                  {saveSuccessMsg && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+                      <div className="flex items-center space-x-1.5 min-w-0">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className="truncate">{saveSuccessMsg}</span>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
+                        className="inline-flex items-center gap-1 font-semibold text-emerald-900 hover:underline shrink-0 cursor-pointer"
+                      >
+                        <History className="w-3.5 h-3.5" />
+                        <span>View Versions</span>
+                      </button>
                     </div>
-                    {saveSuccessMsg && (
-                      <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
-                        <div className="flex items-center space-x-1.5">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>{saveSuccessMsg}</span>
+                  )}
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch min-w-0 min-h-0 h-auto xl:h-[620px]">
+                    <div className="flex flex-col min-w-0 min-h-0 h-[560px] xl:h-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                      <div className="h-11 min-h-[44px] shrink-0 px-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 text-xs min-w-0">
+                        <span className="font-bold text-slate-800 truncate">Generated React</span>
+                        <div className="flex items-center space-x-1.5 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleSaveCode(false)}
+                            isLoading={saveLoading}
+                            disabled={saveLoading}
+                            className="text-[11px] font-semibold px-2.5 h-7 text-slate-700 hover:bg-slate-50"
+                          >
+                            <Save className="w-3 h-3 mr-1" />
+                            Save Code
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => handleSaveCode(true)}
+                            isLoading={saveLoading || isValidationActive}
+                            disabled={saveLoading || isValidationActive}
+                            className="text-[11px] font-semibold px-2.5 h-7 bg-[#244A70] hover:bg-[#1B3856] text-white"
+                          >
+                            Save &amp; Validate
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
+                            className="text-[11px] font-semibold px-2 h-7 text-slate-700 hover:bg-slate-50"
+                            title="Version History"
+                          >
+                            <History className="w-3.5 h-3.5" />
+                          </Button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
-                          className="inline-flex items-center gap-1 font-semibold text-emerald-900 hover:underline shrink-0 cursor-pointer"
-                        >
-                          <History className="w-3.5 h-3.5" />
-                          <span>View Versions</span>
-                        </button>
                       </div>
-                    )}
-                    <CodeEditor
-                      code={activeCode}
-                      onChange={handleCodeChange}
-                      onReset={handleResetCode}
-                      onSave={() => handleSaveCode(false)}
-                      isModified={isCodeModified}
-                      filename={selectedFile?.relativePath}
-                      height="540px"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs px-1">
-                      <span className="font-semibold text-slate-700">Live 3270 Terminal Screen</span>
-                      <span className="text-emerald-600 text-[11px] font-medium">Synchronized</span>
+                      <div className="h-11 min-h-[44px] shrink-0 px-3 bg-white border-b border-slate-200 flex items-center min-w-0">
+                        <GeneratedFileSelector
+                          files={files}
+                          selectedIndex={selectedFileIndex}
+                          onSelect={setSelectedFileIndex}
+                        />
+                      </div>
+                      <div className="flex-1 min-h-0 p-2 bg-slate-50/40 flex flex-col">
+                        <CodeEditor
+                          code={activeCode}
+                          onChange={handleCodeChange}
+                          onReset={handleResetCode}
+                          onSave={() => handleSaveCode(false)}
+                          isModified={isCodeModified}
+                          filename={selectedFile?.relativePath}
+                          fillHeight
+                        />
+                      </div>
                     </div>
-                    <LiveTsxRenderer
-                      tsxCode={activeCode}
-                      screenName={screenName}
-                      metadata={metadata}
-                      onEditMapping={() => navigate(mappingRoute)}
-                    />
+
+                    <div className="flex flex-col min-w-0 min-h-0 h-[560px] xl:h-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                      <div className="h-11 min-h-[44px] shrink-0 px-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 text-xs min-w-0">
+                        <span className="font-bold text-slate-800 truncate">Live 3270 Terminal Screen</span>
+                        <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0">
+                          Synchronized
+                        </span>
+                      </div>
+                      <div className="h-11 min-h-[44px] shrink-0 px-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2 text-xs text-slate-600 min-w-0">
+                        <span className="font-mono font-semibold text-slate-800 truncate">{screenName}</span>
+                        <span className="text-[11px] text-slate-500 shrink-0">Updates live on edit</span>
+                      </div>
+                      <div className="flex-1 min-h-0 p-2 bg-slate-50/40 overflow-auto">
+                        <LiveTsxRenderer
+                          tsxCode={activeCode}
+                          screenName={screenName}
+                          metadata={metadata}
+                          onEditMapping={() => navigate(mappingRoute)}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -987,20 +1058,12 @@ export const ConvertScreenPage: React.FC = () => {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {files.length > 1 ? (
-                <div className="flex flex-wrap gap-2">
-                  {files.map((file, index) => (
-                    <button
-                      key={file.relativePath}
-                      onClick={() => setSelectedFileIndex(index)}
-                      className={`text-xs font-mono px-2.5 py-1 rounded-lg border ${
-                        index === selectedFileIndex
-                          ? 'bg-brand-50 border-brand-300 text-brand-700 font-semibold'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {file.relativePath}
-                    </button>
-                  ))}
+                <div className="w-full sm:w-80 min-w-0">
+                  <GeneratedFileSelector
+                    files={files}
+                    selectedIndex={selectedFileIndex}
+                    onSelect={setSelectedFileIndex}
+                  />
                 </div>
               ) : (
                 <div></div>
@@ -1080,27 +1143,37 @@ export const ConvertScreenPage: React.FC = () => {
             )}
 
             {codeLayout === 'split' ? (
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-                <CodeEditor
-                  code={activeCode}
-                  onChange={handleCodeChange}
-                  onReset={handleResetCode}
-                  onSave={() => handleSaveCode(false)}
-                  isModified={isCodeModified}
-                  filename={selectedFile.relativePath}
-                  height="580px"
-                />
-                <div className="space-y-2">
-                  <div className="text-xs font-semibold text-slate-700 flex items-center justify-between px-1">
-                    <span>Live 3270 Screen Preview</span>
-                    <span className="text-[11px] text-emerald-600 font-medium">Updates live on edit</span>
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch min-w-0 min-h-0 h-auto xl:h-[620px]">
+                <div className="flex flex-col min-w-0 min-h-0 h-[560px] xl:h-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                  <div className="h-11 min-h-[44px] shrink-0 px-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 text-xs min-w-0">
+                    <span className="font-bold text-slate-800 truncate">Generated React</span>
+                    <span className="text-[11px] font-mono text-slate-500 truncate">{selectedFile.relativePath.split('/').pop()}</span>
                   </div>
-                  <LiveTsxRenderer
-                    tsxCode={activeCode}
-                    screenName={screenName}
-                    metadata={metadata}
-                    onEditMapping={() => navigate(mappingRoute)}
-                  />
+                  <div className="flex-1 min-h-0 p-2 bg-slate-50/40 flex flex-col">
+                    <CodeEditor
+                      code={activeCode}
+                      onChange={handleCodeChange}
+                      onReset={handleResetCode}
+                      onSave={() => handleSaveCode(false)}
+                      isModified={isCodeModified}
+                      filename={selectedFile.relativePath}
+                      fillHeight
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-col min-w-0 min-h-0 h-[560px] xl:h-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                  <div className="h-11 min-h-[44px] shrink-0 px-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 text-xs min-w-0">
+                    <span className="font-bold text-slate-800 truncate">Live 3270 Screen Preview</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold shrink-0">Updates live on edit</span>
+                  </div>
+                  <div className="flex-1 min-h-0 p-2 bg-slate-50/40 overflow-auto">
+                    <LiveTsxRenderer
+                      tsxCode={activeCode}
+                      screenName={screenName}
+                      metadata={metadata}
+                      onEditMapping={() => navigate(mappingRoute)}
+                    />
+                  </div>
                 </div>
               </div>
             ) : (
@@ -1323,7 +1396,7 @@ export const ConvertScreenPage: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => triggerValidation.mutate()}
+                onClick={() => runSemanticValidation()}
                 isLoading={isValidationActive}
                 disabled={!isCompleted || isValidationActive}
                 className="text-xs font-medium px-3 py-1.5 border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -1357,7 +1430,7 @@ export const ConvertScreenPage: React.FC = () => {
                 </div>
                 <Button
                   size="sm"
-                  onClick={() => triggerValidation.mutate()}
+                  onClick={() => runSemanticValidation()}
                   className="bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold px-3 py-1.5"
                 >
                   Retry AI Validation
@@ -1371,7 +1444,7 @@ export const ConvertScreenPage: React.FC = () => {
                 Execute automated semantic validation to inspect field properties, screen coordinates, and macro translations.
               </p>
               <Button
-                onClick={() => triggerValidation.mutate()}
+                onClick={() => runSemanticValidation()}
                 isLoading={triggerValidation.isPending}
                 disabled={!isCompleted}
                 className="text-xs font-semibold px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white"
@@ -1400,7 +1473,7 @@ export const ConvertScreenPage: React.FC = () => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => triggerValidation.mutate()}
+                    onClick={() => runSemanticValidation()}
                     isLoading={isValidationActive}
                     className="text-xs font-semibold border-emerald-300 text-emerald-800 hover:bg-emerald-100/50"
                   >
@@ -1456,7 +1529,7 @@ export const ConvertScreenPage: React.FC = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => triggerValidation.mutate()}
+                  onClick={() => runSemanticValidation()}
                   className="text-xs font-medium border-emerald-300 text-emerald-800 hover:bg-emerald-100/50"
                 >
                   Re-run

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import type { LegacyScreen } from '../types/screen';
 import { ScreensListPage } from './ScreensListPage';
 
@@ -81,6 +81,7 @@ const mockScreens: LegacyScreen[] = [
 describe('ScreensListPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     mocks.getProjectById.mockImplementation((id: string) => {
       if (id.includes('cobol') || id === 'proj-cobol') {
         return Promise.resolve({ id, conversionType: 'COBOL_TO_JAVA' });
@@ -290,5 +291,117 @@ describe('ScreensListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByText('ACCT01.bms')).toBeInTheDocument();
+  });
+
+  it('restores the saved or inferred COBOL stage instead of resetting to Analyze & Prepare when ?stage= is omitted', async () => {
+    window.sessionStorage.setItem('alsm_cobol_stage_proj-cobol', 'CONVERT');
+    mocks.getProjectById.mockResolvedValue({ id: 'proj-cobol', conversionType: 'COBOL_TO_JAVA' });
+    mocks.getScreens.mockResolvedValue(mockScreens);
+    renderPage('proj-cobol');
+
+    expect(await screen.findByText('CBACT01C.cbl')).toBeInTheDocument();
+    expect(screen.getByText(/Stage 3 of 6/i)).toBeInTheDocument();
+
+    window.sessionStorage.clear();
+    mocks.getScreens.mockResolvedValue([
+      {
+        id: 'prg-done',
+        projectId: 'proj-cobol-2',
+        name: 'CSUTLDTC.cbl',
+        sourceType: 'COBOL',
+        status: 'Completed',
+        framework: 'Java (Spring Boot)',
+        lastUpdated: '2026-08-04 12:00:00',
+      },
+    ]);
+    renderPage('proj-cobol-2');
+
+    expect(await screen.findByText(/Stage 4 of 6/i)).toBeInTheDocument();
+  });
+
+  it('blocks proceeding to Validate & Build until at least one COBOL program is converted', async () => {
+    mocks.getProjectById.mockResolvedValue({ id: 'proj-cobol', conversionType: 'COBOL_TO_JAVA' });
+    mocks.getScreens.mockResolvedValue(mockScreens);
+    renderPage('proj-cobol', '?stage=validate');
+
+    expect(await screen.findByText('CBACT01C.cbl')).toBeInTheDocument();
+    expect(screen.getByText(/Stage 3 of 6/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Proceed to Validate & Build/i }),
+    ).toBeDisabled();
+  });
+
+  it('restores the active pagination page when navigating to details and returning back', async () => {
+    const manyPrograms: LegacyScreen[] = Array.from({ length: 15 }, (_, idx) => ({
+      id: `prg-${idx + 1}`,
+      projectId: 'proj-cobol-pag',
+      name: `PROG${String(idx + 1).padStart(2, '0')}.cbl`,
+      sourceType: 'COBOL',
+      status: 'Ready',
+      framework: 'React',
+      lastUpdated: '2026-08-04 12:00:00',
+      sizeKb: 20,
+    }));
+    mocks.getScreens.mockResolvedValue(manyPrograms);
+
+    const DetailWithBackLinks = () => {
+      const navigate = useNavigate();
+      return (
+        <div>
+          <button type="button" onClick={() => navigate(-1)}>
+            Browser Back
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/projects/proj-cobol-pag/screens?stage=convert')}
+          >
+            Breadcrumb Back
+          </button>
+        </div>
+      );
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/projects/proj-cobol-pag/screens?stage=convert']}>
+        <Routes>
+          <Route path="/projects/:projectId/screens" element={<ScreensListPage />} />
+          <Route
+            path="/projects/:projectId/screens/:screenId/convert"
+            element={<DetailWithBackLinks />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('PROG01.cbl')).toBeInTheDocument();
+
+    // Switch page size to 10 and go to page 2
+    fireEvent.change(screen.getByDisplayValue('20'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(await screen.findByText('PROG11.cbl')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+
+    // Open detail view for an item on page 2
+    fireEvent.click(screen.getByText('PROG11.cbl'));
+    expect(await screen.findByRole('button', { name: 'Browser Back' })).toBeInTheDocument();
+
+    // Browser Back should return to Page 2 of 2
+    fireEvent.click(screen.getByRole('button', { name: 'Browser Back' }));
+    expect(await screen.findByText('PROG11.cbl')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+
+    // Go to detail again, then return via Breadcrumb/workflow route WITHOUT ?page= param
+    fireEvent.click(screen.getByText('PROG11.cbl'));
+    expect(await screen.findByRole('button', { name: 'Breadcrumb Back' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Breadcrumb Back' }));
+    expect(await screen.findByText('PROG11.cbl')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+
+    // Explicit search filter resets back to Page 1
+    fireEvent.change(screen.getByPlaceholderText(/Search COBOL programs by name/i), {
+      target: { value: 'PROG' },
+    });
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
   });
 });

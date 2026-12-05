@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { EnsureQueryClient } from '@/shared/ui/EnsureQueryClient';
 import { useProjectQuery } from '@/features/projects/queries/useProjects';
+import { saveCobolStage } from '@/features/screens/utils/cobolStage';
 
 const PROGRAM_SOURCE_TYPES = new Set(['COBOL', 'RPG']);
 
@@ -64,10 +65,18 @@ const BulkConvertContent: React.FC = () => {
 
   const handleStartConversion = () => {
     bulkConvert.mutate(selectedIds, {
-      onSuccess: () =>
+      onSuccess: () => {
+        if (isCobolProject) {
+          saveCobolStage(projectId, 'CONVERT');
+          navigate(`${ROUTES.PROJECTS.SCREENS(projectId)}?stage=convert`, {
+            state: { startPolling: true, screenIds: selectedIds },
+          });
+          return;
+        }
         navigate(ROUTES.PROJECTS.SCREENS(projectId), {
           state: { startPolling: true, screenIds: selectedIds },
-        }),
+        });
+      },
     });
   };
 

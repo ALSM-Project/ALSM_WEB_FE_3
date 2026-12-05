@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
-import { Bell, Settings, ChevronDown, User, CreditCard, LogOut, BarChart3, FileText, Search, Zap, Building2, Menu } from 'lucide-react';
+import { Settings, ChevronDown, User, CreditCard, LogOut, BarChart3, FileText, Search, Zap, Building2, Menu } from 'lucide-react';
 import { Breadcrumb } from '@/shared/navigation/Breadcrumb';
 import { Sidebar } from '@/components/Sidebar/Sidebar';
+import { NotificationsBell } from '@/features/notifications/components/NotificationsBell';
 import { useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { useAuth } from '@/app/providers';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -54,6 +55,7 @@ export const AppLayoutContent: React.FC = () => {
   const [isEnterpriseSuspended, setIsEnterpriseSuspended] = useState(false);
 
   useEffect(() => {
+    if (!user || user.mustChangePassword) return;
     let cancelled = false;
     (async () => {
       try {
@@ -89,7 +91,7 @@ export const AppLayoutContent: React.FC = () => {
       }
     })();
     return () => { cancelled = true; };
-  }, [location.pathname]);
+  }, [location.pathname, user?.id, user?.mustChangePassword]);
 
   React.useEffect(() => {
     const match = location.pathname.match(/^\/projects\/([^/]+)/);
@@ -188,18 +190,7 @@ export const AppLayoutContent: React.FC = () => {
 
           {/* Right: Notifications, Avatar, Upgrade Button */}
           <div className="flex items-center space-x-3 text-xs text-[#475569] shrink-0">
-            {/* Notifications with badge count */}
-            <button
-              type="button"
-              className="p-2 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg transition-colors relative cursor-pointer"
-              title="Notifications"
-              aria-label="View system notifications"
-            >
-              <Bell className="w-4.5 h-4.5" aria-hidden="true" />
-              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#244A70] text-white text-[9px] font-extrabold flex items-center justify-center">
-                2
-              </span>
-            </button>
+            <NotificationsBell />
 
             {/* Account Settings button */}
             <button

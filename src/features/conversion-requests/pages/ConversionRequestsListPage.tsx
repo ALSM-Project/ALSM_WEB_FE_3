@@ -14,6 +14,7 @@ import {
   type ConversionRequest,
   type ConversionRequestStatus,
 } from '../api/conversion-requests.api';
+import { usePersistedPagination } from '@/shared/hooks/usePersistedPagination';
 
 export const ConversionRequestsListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -25,9 +26,19 @@ export const ConversionRequestsListPage: React.FC = () => {
   // Filters
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalCount, setTotalCount] = useState<number>(0);
+
+  const {
+    currentPage: page,
+    setCurrentPage: setPage,
+    resetPage,
+  } = usePersistedPagination({
+    storageKey: 'conversion_requests',
+    defaultPageSize: 10,
+    totalItems: totalCount,
+    hasLoaded: !loading,
+  });
 
   const fetchRequests = async () => {
     try {
@@ -56,7 +67,7 @@ export const ConversionRequestsListPage: React.FC = () => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
+    resetPage();
     fetchRequests();
   };
 
@@ -138,7 +149,7 @@ export const ConversionRequestsListPage: React.FC = () => {
               type="button"
               onClick={() => {
                 setStatusFilter(tab.key);
-                setPage(1);
+                resetPage();
               }}
               className={`px-3 py-1.5 text-xs rounded-lg font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.key

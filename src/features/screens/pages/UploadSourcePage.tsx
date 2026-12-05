@@ -12,6 +12,8 @@ import { Modal } from '@/shared/ui/Modal';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
 import { getCachedProjectConversionType } from '@/shared/utils/projectCache';
+import { getSavedCobolStage } from '../utils/cobolStage';
+import { usePersistedPagination } from '@/shared/hooks/usePersistedPagination';
 
 /** Source types that are uploaded and listed as programs rather than screens. */
 const PROGRAM_TYPES = new Set(['COBOL', 'RPG']);
@@ -95,8 +97,7 @@ export const UploadSourcePage: React.FC = () => {
   const [project, setProject] = useState<Project | null>(null);
   const [screenFiles, setScreenFiles] = useState<SourceFile[]>([]);
   const [programFiles, setProgramFiles] = useState<SourceFile[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [filesLoaded, setFilesLoaded] = useState(false);
 
   const activeProjectId = routeProjectId || selectedProjectId || 'proj-acme';
 
@@ -141,6 +142,7 @@ export const UploadSourcePage: React.FC = () => {
       })
       ?.catch(() => {});
 
+    setFilesLoaded(false);
     Promise.resolve(conversionService.getScreens(activeProjectId))
       ?.then((screens) => {
         if (cancelled || !Array.isArray(screens)) return;
@@ -155,7 +157,10 @@ export const UploadSourcePage: React.FC = () => {
         });
         setScreenFiles(screens.filter((s) => !PROGRAM_TYPES.has(s.sourceType)).map(toSourceFile));
         setProgramFiles(screens.filter((s) => PROGRAM_TYPES.has(s.sourceType)).map(toSourceFile));
-    });
+      })
+      ?.finally(() => {
+        if (!cancelled) setFilesLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -171,8 +176,22 @@ export const UploadSourcePage: React.FC = () => {
   const readyCount = files.filter((f) => f.status === 'Ready').length;
 
   const totalCount = files.length;
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    changePageSize,
+  } = usePersistedPagination({
+    storageKey: `upload_${activeProjectId}`,
+    defaultPageSize: 20,
+    validPageSizes: [10, 20, 50],
+    totalItems: totalCount,
+    hasLoaded: filesLoaded,
+  });
+
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const startIndex = (currentPage - 1) * pageSize;
+  const effectivePage = filesLoaded ? Math.min(currentPage, totalPages) : currentPage;
+  const startIndex = (effectivePage - 1) * pageSize;
   const paginatedFiles = files.slice(startIndex, startIndex + pageSize);
 
   const [pendingUploadFiles, setPendingUploadFiles] = useState<File[] | null>(null);
@@ -403,13 +422,15 @@ export const UploadSourcePage: React.FC = () => {
           )}
 
           <Button
-            onClick={() =>
-              navigate(
-                isProgramProject
-                  ? `${ROUTES.PROJECTS.SCREENS(activeProjectId)}?tab=programs&stage=analyze`
-                  : ROUTES.PROJECTS.SCREENS(activeProjectId)
-              )
-            }
+            onClick={() => {
+              if (!isProgramProject) {
+                navigate(ROUTES.PROJECTS.SCREENS(activeProjectId));
+                return;
+              }
+              const savedStage = getSavedCobolStage(activeProjectId);
+              const stageQuery = savedStage ? `&stage=${savedStage.toLowerCase()}` : '';
+              navigate(`${ROUTES.PROJECTS.SCREENS(activeProjectId)}?tab=programs${stageQuery}`);
+            }}
             className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-1.5 text-xs font-bold shadow-xs cursor-pointer"
           >
             <span>Proceed to {activeTab === 'screens' ? 'Screens List' : 'Programs List'}</span>
@@ -742,10 +763,7 @@ export const UploadSourcePage: React.FC = () => {
               <span className="text-xs text-slate-600">Per page:</span>
               <select
                 value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
+                onChange={(e) => changePageSize(Number(e.target.value))}
                 className="bg-white border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-lg px-2 py-1 focus:outline-none"
               >
                 <option value={10}>10</option>
@@ -760,7 +778,7 @@ export const UploadSourcePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
+                disabled={effectivePage <= 1}
                 className="px-2.5 py-1 rounded-lg border border-[#D9E2EC] bg-white text-[#42526E] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 font-semibold text-xs transition-colors"
               >
                 Previous
@@ -772,7 +790,7 @@ export const UploadSourcePage: React.FC = () => {
                   type="button"
                   onClick={() => setCurrentPage(pageNum)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-                    currentPage === pageNum
+                    effectivePage === pageNum
                       ? 'bg-[#0652CC] text-white shadow-2xs'
                       : 'bg-white border border-[#D9E2EC] text-[#42526E] hover:bg-slate-50'
                   }`}
@@ -784,7 +802,7 @@ export const UploadSourcePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
+                disabled={effectivePage >= totalPages}
                 className="px-2.5 py-1 rounded-lg border border-[#D9E2EC] bg-white text-[#42526E] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 font-semibold text-xs transition-colors"
               >
                 Next

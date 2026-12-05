@@ -51,6 +51,7 @@ export const ROUTES = {
   MEETINGS_NEW: '/meetings/new',
   MEETING_REQUESTS: '/meeting-requests',
   MEETING_REQUESTS_NEW: '/meeting-requests/new',
+  NOTIFICATIONS: '/notifications',
   CONVERSATIONS: '/conversations',
   COMMUNICATION: {
     CONVERSATIONS: '/conversations',

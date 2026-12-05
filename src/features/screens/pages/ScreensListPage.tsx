@@ -43,6 +43,13 @@ import {
   withQueuedStatus,
   type TrackedConversions,
 } from '../utils/conversionPolling';
+import {
+  getSavedCobolStage,
+  inferCobolStageFromAssets,
+  saveCobolStage,
+  type CobolStage,
+} from '../utils/cobolStage';
+import { usePersistedPagination } from '@/shared/hooks/usePersistedPagination';
 
 const PROGRAM_SOURCE_TYPES = new Set(['COBOL', 'RPG']);
 
@@ -61,6 +68,7 @@ export const ScreensListPage: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [hasLoadedScreens, setHasLoadedScreens] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [isBulkSubmitting, setIsBulkSubmitting] = useState(false);
@@ -68,26 +76,44 @@ export const ScreensListPage: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
 
   // Sub-stage for COBOL workspace: Stage 2 (Analyze & Prepare), Stage 3 (Convert to Java), Stage 4 (Validate & Build)
-  const getStageFromParam = (param: string | null): 'ANALYZE' | 'CONVERT' | 'VALIDATE' => {
+  const parseExplicitStage = (param: string | null): CobolStage | null => {
     const s = param?.toLowerCase();
+    if (s === 'analyze') return 'ANALYZE';
     if (s === 'convert') return 'CONVERT';
     if (s === 'validate') return 'VALIDATE';
-    return 'ANALYZE';
+    return null;
   };
 
-  const initialStage = getStageFromParam(searchParams.get('stage'));
-  const [cobolStage, setCobolStage] = useState<'ANALYZE' | 'CONVERT' | 'VALIDATE'>(initialStage);
+  const explicitStage = parseExplicitStage(searchParams.get('stage'));
+  const [cobolStage, setCobolStage] = useState<CobolStage>(
+    () => explicitStage ?? getSavedCobolStage(projectId) ?? 'ANALYZE',
+  );
 
   useEffect(() => {
-    const stageFromUrl = getStageFromParam(searchParams.get('stage'));
-    setCobolStage(stageFromUrl);
-  }, [searchParams]);
+    if (explicitStage) {
+      setCobolStage(explicitStage);
+      saveCobolStage(projectId, explicitStage);
+      return;
+    }
+    const saved = getSavedCobolStage(projectId);
+    if (saved) {
+      setCobolStage(saved);
+    }
+  }, [explicitStage, projectId]);
 
-  const updateCobolStage = (stage: 'ANALYZE' | 'CONVERT' | 'VALIDATE') => {
+  const updateCobolStage = (stage: CobolStage) => {
+    const stageChanged = stage !== cobolStage;
     setCobolStage(stage);
+    saveCobolStage(projectId, stage);
+    if (stageChanged) {
+      resetPage(true);
+    }
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set('stage', stage.toLowerCase());
+      if (stageChanged) {
+        next.delete('page');
+      }
       return next;
     });
   };
@@ -110,6 +136,7 @@ export const ScreensListPage: React.FC = () => {
       .then((data) => {
         setAllAssets(data);
         setTrackedConversions((prev) => reconcileTracked(prev, data, Date.now()));
+        setHasLoadedScreens(true);
         setLoading(false);
       })
       .catch((err) => {
@@ -177,8 +204,6 @@ export const ScreensListPage: React.FC = () => {
     (allAssets.length > 0 && allAssets.every((a) => PROGRAM_SOURCE_TYPES.has(a.sourceType))) ||
     (programs.length > 0 && screens.length === 0);
 
-  const activeTab = isProgramProject ? 'programs' : 'screens';
-
   useEffect(() => {
     const navState = location.state as { startPolling?: boolean; screenIds?: string[] } | null;
     if (navState?.startPolling && Array.isArray(navState.screenIds) && navState.screenIds.length > 0) {
@@ -219,17 +244,72 @@ export const ScreensListPage: React.FC = () => {
     ? screens
     : allAssets;
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const hasConvertedProgram = activeFullList.some((a) =>
+    ['COMPLETED', 'CONVERTED'].includes((a.status || '').toUpperCase()),
+  );
 
-  // Reset to page 1 on filter or tab change
   useEffect(() => {
-    setCurrentPage(1);
-  }, [search, statusFilter, activeTab, cobolStage]);
+    if (!isProgramProject || explicitStage || getSavedCobolStage(projectId)) return;
+    const inferred = inferCobolStageFromAssets(activeFullList);
+    if (inferred) {
+      setCobolStage(inferred);
+      saveCobolStage(projectId, inferred);
+    }
+  }, [isProgramProject, explicitStage, projectId, activeFullList]);
+
+  useEffect(() => {
+    if (!hasLoadedScreens || loadError || !isProgramProject) return;
+    if (cobolStage === 'VALIDATE' && !hasConvertedProgram) {
+      setCobolStage('CONVERT');
+      saveCobolStage(projectId, 'CONVERT');
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('stage', 'convert');
+          return next;
+        },
+        { replace: true },
+      );
+      setToast('Convert at least one program before proceeding to Validate & Build.');
+    }
+  }, [
+    hasLoadedScreens,
+    loadError,
+    isProgramProject,
+    cobolStage,
+    hasConvertedProgram,
+    projectId,
+    setSearchParams,
+  ]);
 
   const totalCount = activeList.length;
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    changePageSize,
+    resetPage,
+  } = usePersistedPagination({
+    storageKey: `screens_${projectId}`,
+    defaultPageSize: 20,
+    validPageSizes: [10, 20, 50],
+    totalItems: totalCount,
+    hasLoaded: hasLoadedScreens,
+  });
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    resetPage();
+  };
+
+  const handleStatusFilterChange = (nextStatus: string) => {
+    setStatusFilter(nextStatus);
+    resetPage();
+  };
+
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const startIndex = (currentPage - 1) * pageSize;
+  const effectivePage = hasLoadedScreens ? Math.min(currentPage, totalPages) : currentPage;
+  const startIndex = (effectivePage - 1) * pageSize;
   const paginatedList = activeList.slice(startIndex, startIndex + pageSize);
 
   const pendingPrograms = activeFullList.filter(
@@ -299,9 +379,38 @@ export const ScreensListPage: React.FC = () => {
       if (stepId === 'upload') navigateToUpload();
       if (stepId === 'analyze') updateCobolStage('ANALYZE');
       if (stepId === 'convert') updateCobolStage('CONVERT');
-      if (stepId === 'validate') updateCobolStage('VALIDATE');
-      if (stepId === 'review' || stepId === 'result') navigate(ROUTES.PROJECTS.RESULT(projectId, targetId));
-      if (stepId === 'export') navigate(ROUTES.PROJECTS.EXPORT(projectId));
+      if (stepId === 'validate') {
+        if (!hasConvertedProgram) {
+          setToast('Convert at least one program before proceeding to Validate & Build.');
+          updateCobolStage('CONVERT');
+          return;
+        }
+        updateCobolStage('VALIDATE');
+      }
+      if (stepId === 'review') {
+        if (!hasConvertedProgram) {
+          setToast('Convert at least one program before reviewing results.');
+          updateCobolStage('CONVERT');
+          return;
+        }
+        navigate(ROUTES.PROJECTS.REVIEW(projectId, targetId));
+      }
+      if (stepId === 'result') {
+        if (!hasConvertedProgram) {
+          setToast('Convert at least one program before viewing generated code.');
+          updateCobolStage('CONVERT');
+          return;
+        }
+        navigate(ROUTES.PROJECTS.RESULT(projectId, targetId));
+      }
+      if (stepId === 'export') {
+        if (!hasConvertedProgram) {
+          setToast('Convert at least one program before exporting.');
+          updateCobolStage('CONVERT');
+          return;
+        }
+        navigate(ROUTES.PROJECTS.EXPORT(projectId));
+      }
     } else {
       if (stepId === 'upload') navigateToUpload();
       if (stepId === 'mapping') navigate(ROUTES.PROJECTS.MAPPING(projectId, targetId));
@@ -448,9 +557,13 @@ export const ScreensListPage: React.FC = () => {
         completedSteps={
           isProgramProject
             ? cobolStage === 'ANALYZE'
-              ? ['upload']
+              ? hasConvertedProgram
+                ? ['upload', 'analyze', 'convert']
+                : ['upload']
               : cobolStage === 'CONVERT'
-              ? ['upload', 'analyze']
+              ? hasConvertedProgram
+                ? ['upload', 'analyze', 'convert']
+                : ['upload', 'analyze']
               : ['upload', 'analyze', 'convert']
             : ['upload']
         }
@@ -483,10 +596,16 @@ export const ScreensListPage: React.FC = () => {
       {/* STAGE 4: Validate & Build Spring Batch */}
       {isProgramProject && cobolStage === 'VALIDATE' && (
         <ValidateBuildView
+          projectId={projectId}
           projectName={project?.name || 'Modernized Spring Batch Project'}
-          onProceedToReview={() =>
-            navigate(ROUTES.PROJECTS.REVIEW(projectId, activeList[0]?.id || programs[0]?.id || '1'))
-          }
+          onProceedToReview={() => {
+            void navigate(
+              ROUTES.PROJECTS.REVIEW(
+                projectId,
+                activeList[0]?.id || programs[0]?.id || '1',
+              ),
+            );
+          }}
         />
       )}
 
@@ -497,7 +616,7 @@ export const ScreensListPage: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <button
               type="button"
-              onClick={() => setStatusFilter('ALL')}
+              onClick={() => handleStatusFilterChange('ALL')}
               className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 cursor-pointer transition-colors hover:border-[#244A70] ${
                 statusFilter === 'ALL'
                   ? 'border-[#244A70] ring-2 ring-blue-100 bg-blue-50/20'
@@ -520,7 +639,7 @@ export const ScreensListPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setStatusFilter('COMPLETED')}
+              onClick={() => handleStatusFilterChange('COMPLETED')}
               className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 cursor-pointer transition-colors hover:border-emerald-500 ${
                 statusFilter === 'COMPLETED'
                   ? 'border-emerald-500 ring-2 ring-emerald-100 bg-emerald-50/20'
@@ -540,7 +659,7 @@ export const ScreensListPage: React.FC = () => {
             {isProgramProject ? (
               <button
                 type="button"
-                onClick={() => setStatusFilter('PROCESSING')}
+                onClick={() => handleStatusFilterChange('PROCESSING')}
                 className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 cursor-pointer transition-colors hover:border-blue-500 ${
                   statusFilter === 'PROCESSING'
                     ? 'border-blue-500 ring-2 ring-blue-100 bg-blue-50/20'
@@ -559,7 +678,7 @@ export const ScreensListPage: React.FC = () => {
             ) : (
               <button
                 type="button"
-                onClick={() => setStatusFilter('REVIEW REQUIRED')}
+                onClick={() => handleStatusFilterChange('REVIEW REQUIRED')}
                 className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 cursor-pointer transition-colors hover:border-amber-500 ${
                   statusFilter === 'REVIEW REQUIRED'
                     ? 'border-amber-500 ring-2 ring-amber-100 bg-amber-50/20'
@@ -600,7 +719,7 @@ export const ScreensListPage: React.FC = () => {
                 type="text"
                 placeholder={`Search ${isProgramProject ? 'COBOL programs' : 'legacy screens'} by name...`}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="w-full h-8 pl-10 pr-4 py-0 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#244A70] text-[#091E42] placeholder-slate-400"
               />
             </div>
@@ -609,7 +728,7 @@ export const ScreensListPage: React.FC = () => {
               <select
                 aria-label="Filter by status"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => handleStatusFilterChange(e.target.value)}
                 className="h-8 px-3 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-[#244A70]"
               >
                 <option value="ALL">Status: All</option>
@@ -785,10 +904,7 @@ export const ScreensListPage: React.FC = () => {
                 <span className="text-xs text-slate-600 font-medium">Per page:</span>
                 <select
                   value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setCurrentPage(1);
-                  }}
+                  onChange={(e) => changePageSize(Number(e.target.value))}
                   className="bg-white border border-[#D9E2EC] rounded-md px-2 py-1 text-xs font-semibold text-[#091E42]"
                 >
                   <option value={10}>10</option>
@@ -803,19 +919,19 @@ export const ScreensListPage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
+                disabled={effectivePage <= 1}
                 className="text-xs px-2.5 py-1"
               >
                 Previous
               </Button>
               <span className="px-2 text-xs font-bold text-[#091E42]">
-                Page {currentPage} of {totalPages}
+                Page {effectivePage} of {totalPages}
               </span>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages}
+                disabled={effectivePage >= totalPages}
                 className="text-xs px-2.5 py-1"
               >
                 Next
@@ -825,12 +941,21 @@ export const ScreensListPage: React.FC = () => {
 
           {/* Bottom CTA for COBOL stage 3 */}
           {isProgramProject && cobolStage === 'CONVERT' && (
-            <div className="flex justify-end pt-4 border-t border-[#E2E8F0]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+              {!hasConvertedProgram && (
+                <span className="text-xs font-medium text-amber-700">
+                  {metrics.processing > 0
+                    ? 'Conversion in progress — Validate & Build will unlock once a program finishes.'
+                    : 'Convert at least one program before proceeding to Validate & Build.'}
+                </span>
+              )}
               <Button
+                disabled={!hasConvertedProgram}
                 onClick={() => updateCobolStage('VALIDATE')}
-                className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer"
+                title={!hasConvertedProgram ? 'Convert at least one program first' : undefined}
+                className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span>Proceed to Validate & Build</span>
+                <span>Proceed to Validate &amp; Build</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </div>

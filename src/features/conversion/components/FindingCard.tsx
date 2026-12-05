@@ -66,7 +66,7 @@ function formatCodeLocation(location: CodeLocation | undefined): string {
   return `${file} : Ln ${range}`;
 }
 
-import { Sparkles, LoaderCircle } from 'lucide-react';
+import { Sparkles, LoaderCircle, Columns2 } from 'lucide-react';
 
 export interface FindingCardProps {
   finding: ValidationFinding;
@@ -77,6 +77,7 @@ export interface FindingCardProps {
   onReview: (finding: ValidationFinding, status: HumanReviewTargetStatus) => void;
   onMarkNotApplicable: (finding: ValidationFinding) => void;
   onAcceptAiFix?: (finding: ValidationFinding) => void;
+  onInspectCode?: (finding: ValidationFinding) => void;
 }
 
 export const FindingCard: React.FC<FindingCardProps> = ({
@@ -88,6 +89,7 @@ export const FindingCard: React.FC<FindingCardProps> = ({
   onReview,
   onMarkNotApplicable,
   onAcceptAiFix,
+  onInspectCode,
 }) => {
   const allowedTransitions = ALLOWED_TRANSITIONS[finding.status];
 
@@ -185,12 +187,12 @@ export const FindingCard: React.FC<FindingCardProps> = ({
             {isFixing ? (
               <>
                 <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-                <span>Applying AI Fix…</span>
+                <span>Reviewing AI Fix…</span>
               </>
             ) : (
               <>
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>AI Quick-Fix</span>
+                <span>AI Suggested Fix</span>
               </>
             )}
           </button>
@@ -212,6 +214,16 @@ export const FindingCard: React.FC<FindingCardProps> = ({
             {ACTION_LABELS[status]}
           </button>
         ))}
+        {onInspectCode && (
+          <button
+            type="button"
+            onClick={() => onInspectCode(finding)}
+            className="ml-auto inline-flex items-center space-x-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
+          >
+            <Columns2 className="h-3.5 w-3.5" />
+            <span>Inspect Code</span>
+          </button>
+        )}
       </div>
     </article>
   );

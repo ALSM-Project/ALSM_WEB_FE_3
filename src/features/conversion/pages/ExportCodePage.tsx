@@ -19,6 +19,7 @@ import { projectService } from '@/features/projects/services/project.service';
 import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
 import { isCobolProjectSync } from '@/shared/utils/projectCache';
 import { resolveWorkspace } from '@/features/projects/utils/conversionTypeResolver';
+import { getSavedCobolStage, saveCobolStage } from '@/features/screens/utils/cobolStage';
 import type { LegacyScreen } from '@/features/screens/types/screen';
 import type { Project } from '@/features/projects/types/project';
 import type {
@@ -96,6 +97,9 @@ const ExportCodeContent: React.FC = () => {
           );
           if (isCobolDetected) {
             setFrameworkTarget('java-17');
+            if (!getSavedCobolStage(projectId) || getSavedCobolStage(projectId) === 'ANALYZE') {
+              saveCobolStage(projectId, 'VALIDATE');
+            }
           }
           // Default select all completed screens
           const completedIds = screensData
@@ -258,8 +262,16 @@ const ExportCodeContent: React.FC = () => {
   };
 
   const handleCancel = () => {
+    if (isCobol) {
+      const stage = (getSavedCobolStage(projectId) || 'VALIDATE').toLowerCase();
+      navigate(`${ROUTES.PROJECTS.SCREENS(projectId)}?stage=${stage}`);
+      return;
+    }
     navigate(ROUTES.PROJECTS.SCREENS(projectId));
   };
+
+  const firstReviewScreenId =
+    screens.find((s) => s.status === 'Completed')?.id || screens[0]?.id;
 
   if (isLoading) {
     return (
@@ -290,12 +302,31 @@ const ExportCodeContent: React.FC = () => {
             if (stepId === 'analyze') navigate(`${ROUTES.PROJECTS.SCREENS(projectId)}?stage=analyze`);
             if (stepId === 'convert') navigate(`${ROUTES.PROJECTS.SCREENS(projectId)}?stage=convert`);
             if (stepId === 'validate') navigate(`${ROUTES.PROJECTS.SCREENS(projectId)}?stage=validate`);
-            if (stepId === 'review' || stepId === 'result') navigate(ROUTES.PROJECTS.SCREENS(projectId));
+            if (stepId === 'review') {
+              navigate(
+                firstReviewScreenId
+                  ? ROUTES.PROJECTS.REVIEW(projectId, firstReviewScreenId)
+                  : `${ROUTES.PROJECTS.SCREENS(projectId)}?stage=validate`,
+              );
+            }
+            if (stepId === 'result') {
+              navigate(
+                firstReviewScreenId
+                  ? ROUTES.PROJECTS.RESULT(projectId, firstReviewScreenId)
+                  : `${ROUTES.PROJECTS.SCREENS(projectId)}?stage=validate`,
+              );
+            }
             if (stepId === 'export') navigate(ROUTES.PROJECTS.EXPORT(projectId));
           } else {
             if (stepId === 'upload') navigate(ROUTES.PROJECTS.UPLOAD(projectId));
             if (stepId === 'conversion') navigate(ROUTES.PROJECTS.SCREENS(projectId));
-            if (stepId === 'result') navigate(ROUTES.PROJECTS.SCREENS(projectId));
+            if (stepId === 'result') {
+              navigate(
+                firstReviewScreenId
+                  ? ROUTES.PROJECTS.RESULT(projectId, firstReviewScreenId)
+                  : ROUTES.PROJECTS.SCREENS(projectId),
+              );
+            }
             if (stepId === 'export') navigate(ROUTES.PROJECTS.EXPORT(projectId));
           }
         }}
@@ -850,7 +881,13 @@ const ExportCodeContent: React.FC = () => {
         screensCount={metrics.selectedScreensCount}
         onDownloadAgain={handleDownloadAgain}
         onClose={handleCloseModal}
-        onBackToWorkspace={() => navigate(ROUTES.PROJECTS.SCREENS(projectId))}
+        onBackToWorkspace={() =>
+          navigate(
+            isCobol
+              ? `${ROUTES.PROJECTS.SCREENS(projectId)}?stage=${(getSavedCobolStage(projectId) || 'VALIDATE').toLowerCase()}`
+              : ROUTES.PROJECTS.SCREENS(projectId),
+          )
+        }
         onRetry={handleStartExport}
         isCobol={isCobol}
       />

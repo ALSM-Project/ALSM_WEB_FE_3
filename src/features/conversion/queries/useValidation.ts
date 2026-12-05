@@ -55,12 +55,20 @@ export function useValidationFindings(
   });
 }
 
+export interface TriggerAiValidationVariables {
+  targetFilePath?: string;
+}
+
 export function useTriggerAiValidation(projectId: string, conversionJobId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () =>
-      validationService.triggerAiValidation(projectId, conversionJobId as string),
+    mutationFn: (vars?: TriggerAiValidationVariables | void) =>
+      validationService.triggerAiValidation(
+        projectId,
+        conversionJobId as string,
+        vars && typeof vars === 'object' ? vars.targetFilePath : undefined,
+      ),
     retry: false,
     onSuccess: (run) => {
       queryClient.setQueryData(validationKeys.run(projectId, run.id), run);
@@ -100,19 +108,174 @@ export function useReviewValidationFinding(projectId: string, validationRunId: s
   });
 }
 
-export function useApplyAiFix(projectId: string, validationRunId: string | undefined) {
-  const queryClient = useQueryClient();
+export function useAiSuggestions(
+  projectId: string,
+  validationRunId: string | undefined,
+  findingId: string | undefined,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [
+      'validation-ai-suggestions',
+      projectId,
+      validationRunId ?? 'none',
+      findingId ?? 'none',
+    ],
+    queryFn: () =>
+      validationService.listAiSuggestions(
+        projectId,
+        validationRunId as string,
+        findingId as string,
+      ),
+    enabled: Boolean(enabled && projectId && validationRunId && findingId),
+  });
+}
 
+export function useGenerateAiSuggestion(
+  projectId: string,
+  validationRunId: string | undefined,
+) {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (findingId: string) =>
-      validationService.applyAiFix(projectId, validationRunId as string, findingId),
+    mutationFn: ({ findingId, instruction }: { findingId: string; instruction?: string }) =>
+      validationService.generateAiSuggestion(
+        projectId,
+        validationRunId as string,
+        findingId,
+        instruction,
+      ),
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: [
+          'validation-ai-suggestions',
+          projectId,
+          validationRunId ?? 'none',
+          vars.findingId,
+        ],
+      });
+    },
+  });
+}
+
+export function useValidateAiSuggestion(
+  projectId: string,
+  validationRunId: string | undefined,
+  findingId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (suggestionId: string) =>
+      validationService.validateAiSuggestion(
+        projectId,
+        validationRunId as string,
+        suggestionId,
+      ),
     onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [
+          'validation-ai-suggestions',
+          projectId,
+          validationRunId ?? 'none',
+          findingId ?? 'none',
+        ],
+      });
+    },
+  });
+}
+
+export function useApplyAiSuggestion(
+  projectId: string,
+  validationRunId: string | undefined,
+  findingId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      suggestionId,
+      confirmApply,
+      reviewNote,
+    }: {
+      suggestionId: string;
+      confirmApply: boolean;
+      reviewNote?: string;
+    }) =>
+      validationService.applyAiSuggestion(
+        projectId,
+        validationRunId as string,
+        suggestionId,
+        confirmApply,
+        reviewNote,
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [
+          'validation-ai-suggestions',
+          projectId,
+          validationRunId ?? 'none',
+          findingId ?? 'none',
+        ],
+      });
       queryClient.invalidateQueries({
         queryKey: validationKeys.findings(projectId, validationRunId ?? 'none'),
       });
       queryClient.invalidateQueries({ queryKey: ['conversion-result'] });
       queryClient.invalidateQueries({ queryKey: ['conversions'] });
       queryClient.invalidateQueries({ queryKey: ['screens'] });
+    },
+  });
+}
+
+export function useRejectAiSuggestion(
+  projectId: string,
+  validationRunId: string | undefined,
+  findingId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ suggestionId, reviewNote }: { suggestionId: string; reviewNote?: string }) =>
+      validationService.rejectAiSuggestion(
+        projectId,
+        validationRunId as string,
+        suggestionId,
+        reviewNote,
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [
+          'validation-ai-suggestions',
+          projectId,
+          validationRunId ?? 'none',
+          findingId ?? 'none',
+        ],
+      });
+    },
+  });
+}
+
+export function useRollbackAiSuggestion(
+  projectId: string,
+  validationRunId: string | undefined,
+  findingId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (suggestionId: string) =>
+      validationService.rollbackAiSuggestion(
+        projectId,
+        validationRunId as string,
+        suggestionId,
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [
+          'validation-ai-suggestions',
+          projectId,
+          validationRunId ?? 'none',
+          findingId ?? 'none',
+        ],
+      });
+      queryClient.invalidateQueries({ queryKey: ['conversion-result'] });
+      queryClient.invalidateQueries({ queryKey: ['conversions'] });
     },
   });
 }

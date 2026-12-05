@@ -14,6 +14,7 @@ import {
 import { ErrorBoundaryFallback } from '@/shared/ui/error';
 
 // Feature Modules
+import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
 import { LandingPage, RegisterPage, LoginPage, PasswordRecoveryPage, FaqPage, ContactPage, ResetPasswordPage, VerifyEmailPage } from '@/features/auth';
 import { DocsPage, WorkspaceDocsPage } from '@/features/docs';
 
@@ -118,6 +119,7 @@ export const router = createBrowserRouter([
         children: [
           // Adaptive Modernization Workspace Entry Points (Auto-switches based on Contract: Platform-Based vs Managed)
           { path: '/dashboard', element: <AdaptiveDashboardPage /> },
+          { path: '/notifications', element: <NotificationsPage /> },
           { path: '/workspace-preview', element: <Web1WorkspacePreview /> },
           { path: '/workspace/docs', element: <WorkspaceDocsPage /> },
 
