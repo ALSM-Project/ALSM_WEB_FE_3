@@ -1,6 +1,7 @@
 export type ExportOutputOption = 'scaffold' | 'standalone' | 'storybook';
 
 export type FrameworkTarget =
+  | ''
   | 'react-19'
   | 'react-18'
   | 'java-17'

@@ -422,7 +422,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
             </span>
           </div>
           <p className="text-xl font-extrabold text-[#091E42] mt-2">Clean</p>
-          <p className="text-[11px] text-[#079455] font-semibold mt-0.5">0 errors · Java 17 bytecode verified</p>
+          <p className="text-[11px] text-[#079455] font-semibold mt-0.5">0 errors · Java bytecode verified</p>
         </div>
 
         <div className="bg-white border border-[#D9E2EC] p-4 rounded-2xl shadow-2xs">

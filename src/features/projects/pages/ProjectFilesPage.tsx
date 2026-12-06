@@ -1323,7 +1323,7 @@ export const ProjectFilesPage: React.FC = () => {
                   disabled={isSubmittingReview}
                   className={`px-4 py-1.5 text-xs font-bold text-white rounded-lg cursor-pointer transition-colors ${
                     reviewDecision === 'APPROVED'
-                      ? 'bg-emerald-600 hover:bg-emerald-700'
+                      ? 'bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E]'
                       : 'bg-rose-600 hover:bg-rose-700'
                   }`}
                 >

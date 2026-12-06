@@ -306,6 +306,11 @@ describe('ALSM_WEB_FE_3 End-to-End Workflow Integration', () => {
     expect(await screen.findByRole('heading', { name: /Export Code Package/i })).toBeInTheDocument();
     expect(screen.getByText(/Ready to Export/i)).toBeInTheDocument();
 
+    const javaSelect = screen.queryByDisplayValue('-- Select Java Version --');
+    if (javaSelect) {
+      fireEvent.change(javaSelect, { target: { value: 'java-17' } });
+    }
+
     const downloadBtn = screen.getAllByRole('button', { name: /Generate & Download Bundle/i })[0];
     fireEvent.click(downloadBtn);
 

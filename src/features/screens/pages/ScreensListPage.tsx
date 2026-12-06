@@ -498,7 +498,7 @@ export const ScreensListPage: React.FC = () => {
           { label: 'Current Stage', value: currentStageLabel },
           {
             label: 'Target Stack',
-            value: isProgramProject ? 'Java 17 • Spring Boot 3' : 'React 19 • TypeScript',
+            value: isProgramProject ? 'Java • Spring Boot 3' : 'React 19 • TypeScript',
           },
           { label: 'Assets', value: `${metrics.converted}/${metrics.total} Converted` },
         ]}

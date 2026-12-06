@@ -1,4 +1,5 @@
 import { apiClient } from '@/services/api/apiClient';
+import { tokenStore } from '@/services/api/tokenStore';
 import type {
   ConversationItem,
   ConversationMessageItem,
@@ -87,6 +88,7 @@ export const conversationsApi = {
         ws.send(
           JSON.stringify({
             type: 'JOIN',
+            token: tokenStore.getAccessToken(),
             userId: user.id,
             userEmail: user.email,
             userName: user.fullName || user.email?.split('@')[0],

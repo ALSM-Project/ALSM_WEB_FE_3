@@ -182,7 +182,7 @@ export const FindingCard: React.FC<FindingCardProps> = ({
             type="button"
             disabled={isSubmitting || isFixing}
             onClick={() => onAcceptAiFix(finding)}
-            className="inline-flex items-center space-x-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center space-x-1.5 rounded-lg bg-[#244A70] px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1B3856] active:bg-[#13283E] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isFixing ? (
               <>

@@ -380,7 +380,7 @@ export const DeliverablesPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenReview(item, 'APPROVED')}
-                              className="px-2.5 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer shadow-2xs"
+                              className="px-2.5 py-1.5 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] rounded-lg transition-colors cursor-pointer shadow-2xs"
                             >
                               Approve
                             </button>
@@ -507,7 +507,7 @@ export const DeliverablesPage: React.FC = () => {
                   disabled={isSubmittingReview}
                   className={`px-4 py-1.5 text-xs font-bold text-white rounded-lg transition-colors cursor-pointer shadow-2xs ${
                     reviewDecision === 'APPROVED'
-                      ? 'bg-emerald-600 hover:bg-emerald-700'
+                      ? 'bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E]'
                       : 'bg-rose-600 hover:bg-rose-700'
                   }`}
                 >
