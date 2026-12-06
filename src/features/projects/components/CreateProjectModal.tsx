@@ -37,7 +37,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   const isManagedWorkspace =
     defaultServiceType === 'MANAGED' ||
     ws?.activeWorkspace === 'MANAGED' ||
-    ws?.serviceMode === 'WE_CONVERT_FOR_YOU';
+    ws?.serviceMode === 'WE_CONVERT_FOR_YOU' ||
+    (ws?.serviceMode as string) === 'ALSM_MANAGED';
 
   // Lock body scroll and reset form when modal opens
   useEffect(() => {
