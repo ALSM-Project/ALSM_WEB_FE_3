@@ -1384,7 +1384,7 @@ export const ConvertScreenPage: React.FC = () => {
                   onClick={handleAcceptAllAiFixes}
                   isLoading={applyingFixId === 'ALL'}
                   disabled={Boolean(applyingFixId) || reviewFinding.isPending}
-                  className="text-xs font-semibold px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white space-x-1.5"
+                  className="text-xs font-semibold px-3 py-1.5 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white space-x-1.5"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>Accept All AI Fixes ({findings.filter((f) => f.suggestion && f.status !== ValidationFindingStatus.RESOLVED).length})</span>
@@ -1479,7 +1479,7 @@ export const ConvertScreenPage: React.FC = () => {
                   <Button
                     size="sm"
                     onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
-                    className="text-xs font-bold px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm space-x-1.5"
+                    className="text-xs font-bold px-4 py-2 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white shadow-sm space-x-1.5"
                   >
                     <span>Proceed to Export Code &rarr;</span>
                   </Button>
@@ -1534,7 +1534,7 @@ export const ConvertScreenPage: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
-                  className="text-xs font-bold px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="text-xs font-bold px-3 py-1.5 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white"
                 >
                   Proceed to Export &rarr;
                 </Button>
@@ -1640,7 +1640,7 @@ export const ConvertScreenPage: React.FC = () => {
                             type="button"
                             disabled={Boolean(applyingFixId) || reviewFinding.isPending}
                             onClick={() => handleAcceptAiFix(f)}
-                            className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all disabled:opacity-50"
+                            className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white shadow-sm transition-all disabled:opacity-50"
                           >
                             <Sparkles className="w-4 h-4" />
                             <span>{applyingFixId === f.id ? 'Applying Fix...' : 'Accept AI Fix'}</span>

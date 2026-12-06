@@ -541,7 +541,7 @@ export const ManagedProjectDetailPage: React.FC = () => {
                 <div className="flex justify-between py-1.5 border-b border-[#F1F5F9]">
                   <span className="text-[#64748B]">Target Architecture:</span>
                   <strong className="text-[#2563EB]">
-                    {isCobolProject ? 'Spring Boot 3 + Java 17' : 'React 19 + TypeScript & Tailwind'}
+                    {isCobolProject ? 'Spring Boot 3 + Java' : 'React 19 + TypeScript & Tailwind'}
                   </strong>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-[#F1F5F9]">
@@ -675,7 +675,7 @@ export const ManagedProjectDetailPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={submittingAcceptance}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors cursor-pointer shadow-2xs"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] rounded-xl transition-colors cursor-pointer shadow-2xs"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     {submittingAcceptance ? 'Recording Acceptance...' : 'Formally Accept & Approve Deliverables'}

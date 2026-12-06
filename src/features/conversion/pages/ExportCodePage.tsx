@@ -56,7 +56,7 @@ const ExportCodeContent: React.FC = () => {
   // Configuration options
   const [outputOption, setOutputOption] = useState<ExportOutputOption>('scaffold');
   const [frameworkTarget, setFrameworkTarget] = useState<FrameworkTarget>(
-    isCobolInit ? 'java-17' : 'react-19'
+    isCobolInit ? '' : 'react-19'
   );
   const [includeTypeScriptStrict, setIncludeTypeScriptStrict] = useState(true);
   const [includeUnitTests, setIncludeUnitTests] = useState(true);
@@ -96,7 +96,7 @@ const ExportCodeContent: React.FC = () => {
             screensData.some((s) => s.sourceType === 'COBOL' || s.name?.toLowerCase().endsWith('.cbl'))
           );
           if (isCobolDetected) {
-            setFrameworkTarget('java-17');
+            setFrameworkTarget((prev) => (prev.startsWith('java-') ? prev : ''));
             if (!getSavedCobolStage(projectId) || getSavedCobolStage(projectId) === 'ANALYZE') {
               saveCobolStage(projectId, 'VALIDATE');
             }
@@ -361,7 +361,7 @@ const ExportCodeContent: React.FC = () => {
           </Button>
           <Button
             onClick={handleStartExport}
-            disabled={selectedScreenIds.length === 0}
+            disabled={selectedScreenIds.length === 0 || (isCobol && !frameworkTarget)}
             className="space-x-1.5 text-xs font-semibold"
           >
             <Download className="w-4 h-4" />
@@ -540,8 +540,11 @@ const ExportCodeContent: React.FC = () => {
                     onChange={(e) => setFrameworkTarget(e.target.value as FrameworkTarget)}
                     className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   >
-                    <option value="java-17">Java 17 (LTS - Recommended)</option>
-                    <option value="java-21">Java 21 (Modern LTS)</option>
+                    <option value="">-- Select Java Version --</option>
+                    <option value="java-8">Java 8 (LTS)</option>
+                    <option value="java-11">Java 11 (LTS)</option>
+                    <option value="java-17">Java 17 (LTS)</option>
+                    <option value="java-21">Java 21 (LTS)</option>
                   </select>
                 ) : (
                   <select
@@ -859,7 +862,7 @@ const ExportCodeContent: React.FC = () => {
             </Button>
             <Button
               onClick={handleStartExport}
-              disabled={selectedScreenIds.length === 0}
+              disabled={selectedScreenIds.length === 0 || (isCobol && !frameworkTarget)}
               className="space-x-1.5 text-xs font-semibold px-5"
             >
               <Download className="w-4 h-4" />

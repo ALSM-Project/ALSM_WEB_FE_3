@@ -260,25 +260,25 @@ export const UploadSourcePage: React.FC = () => {
     if (!files || files.length === 0) return;
 
     if (isFromFolderOrDrop) {
-      // 1. Lọc các file theo đuôi file được hỗ trợ của dự án
+      // 1. Filter files by supported project extensions
       let candidateFiles = files.filter((file) =>
         acceptedExtensions.some((ext) => file.name.toLowerCase().endsWith(ext)),
       );
 
       if (candidateFiles.length === 0) {
         setUploadError(
-          `Không tìm thấy file nguồn hợp lệ trong ${files.length} file đã chọn. Đuôi file được chấp nhận: ${acceptedExtensions.join(', ')}. Gợi ý: Hãy chọn đúng thư mục chứa mã nguồn (ví dụ: ${isProgramProject ? 'app/cbl, app/cpy' : 'app/bms'}).`,
+          `No valid source files found among ${files.length} selected file(s). Accepted extensions: ${acceptedExtensions.join(', ')}. Tip: Select the directory containing your source code (e.g., ${isProgramProject ? 'app/cbl, app/cpy' : 'app/bms'}).`,
         );
         return;
       }
 
-      // 2. Nếu có file nguồn dạng thường (uncompressed), bỏ qua các file .zip lồng bên trong
+      // 2. If regular (uncompressed) source files are present, skip nested .zip files
       const hasUncompressed = candidateFiles.some((f) => !f.name.toLowerCase().endsWith('.zip'));
       if (hasUncompressed) {
         candidateFiles = candidateFiles.filter((f) => !f.name.toLowerCase().endsWith('.zip'));
       }
 
-      // 3. Khử trùng lặp tên file (giữ file nằm trong thư mục app/ hoặc file có dung lượng lớn hơn)
+      // 3. Deduplicate by file name (prefer files inside app/ or larger files)
       const seenMap = new Map<string, File>();
       for (const f of candidateFiles) {
         const key = f.name.toLowerCase();

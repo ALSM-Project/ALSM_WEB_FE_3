@@ -882,7 +882,7 @@ export const ContractDetailPage: React.FC = () => {
                     <div className="pt-2">
                       <button
                         onClick={() => navigate('/dashboard')}
-                        className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white text-xs font-bold transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         Enter Partner Dashboard

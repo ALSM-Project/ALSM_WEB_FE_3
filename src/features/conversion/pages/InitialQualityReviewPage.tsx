@@ -312,7 +312,7 @@ const InitialQualityReviewContent: React.FC = () => {
           <Button
             size="sm"
             onClick={() => navigate(ROUTES.PROJECTS.REVIEW(projectId, screenId))}
-            className="space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs"
+            className="space-x-1.5 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white font-semibold text-xs"
           >
             <span>Proceed to AI Validation &rarr;</span>
           </Button>
@@ -401,7 +401,7 @@ const InitialQualityReviewContent: React.FC = () => {
                 onClick={() => handleDecision(ConversionQualityReviewStatus.ACCEPTED)}
                 isLoading={submitMutation.isPending && submitMutation.variables?.status === ConversionQualityReviewStatus.ACCEPTED}
                 disabled={submitMutation.isPending}
-                className="flex-1 space-x-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="flex-1 space-x-1.5 text-xs font-bold bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Accept Quality</span>

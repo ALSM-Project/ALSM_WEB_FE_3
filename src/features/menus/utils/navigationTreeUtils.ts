@@ -103,7 +103,7 @@ export const RESOURCE_ITEMS: MenuItem[] = [
 ];
 
 /**
- * Canonical Sidebar Navigation for PLATFORM-BASED MODERNIZATION (Loại 1: Self-Service Developer Workspace)
+ * Canonical Sidebar Navigation for PLATFORM-BASED MODERNIZATION (Type 1: Self-Service Developer Workspace)
  * Perfectly mirrors MenuBuilder (WEB_3) structure.
  */
 export const SELF_SERVICE_SIDEBAR_NAV: MenuItem[] = [
@@ -324,7 +324,7 @@ export const SELF_SERVICE_SIDEBAR_NAV: MenuItem[] = [
 ];
 
 /**
- * Canonical Sidebar Navigation for MANAGED MODERNIZATION SERVICES (Loại 2: Turnkey Governance Portal)
+ * Canonical Sidebar Navigation for MANAGED MODERNIZATION SERVICES (Type 2: Turnkey Governance Portal)
  */
 export const MANAGED_SIDEBAR_NAV: MenuItem[] = [
   // ROOT DASHBOARD

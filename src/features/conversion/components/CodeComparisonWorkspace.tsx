@@ -387,7 +387,7 @@ export const CodeComparisonWorkspace: React.FC<CodeComparisonWorkspaceProps> = (
             size="sm"
             onClick={onSaveEdit}
             disabled={isSavingCode}
-            className="text-xs space-x-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold h-7 px-2.5"
+            className="text-xs space-x-1 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white font-semibold h-7 px-2.5"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{isSavingCode ? 'Saving...' : 'Save & Update'}</span>
