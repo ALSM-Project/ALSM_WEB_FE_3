@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Sparkles,
   Check,
-  ExternalLink,
   Wrench,
   History,
 } from 'lucide-react';
@@ -45,7 +44,7 @@ import { getSavedCobolStage, saveCobolStage } from '@/features/screens/utils/cob
 import type { Project } from '@/features/projects/types/project';
 
 import { LiveTsxRenderer } from '../components/LiveTsxRenderer';
-import { generateScreenBundle, parseConvertedTsx, isDisplayableCodeFile } from '../utils/screenGenerator';
+import { generateScreenBundle, parseConvertedTsx, isDisplayableCodeFile, findMatchingCodeFileIndex, findMatchingMetadataFile } from '../utils/screenGenerator';
 import { applyAiSuggestion } from '../utils/aiRemediation';
 import type { FieldMapping } from '../types/conversion';
 
@@ -173,7 +172,7 @@ export const ConvertScreenPage: React.FC = () => {
   const [, setProjectLoading] = useState(true);
   const [screen, setScreen] = useState<LegacyScreen | null>(null);
   const [activeTab, setActiveTab] = useState(isCobolInit ? 'code' : 'preview');
-  const [selectedFileIndex, setSelectedFileIndex] = useState(0);
+  const [selectedFileIndex, setSelectedFileIndex] = useState<number | null>(null);
   const [savedMappings, setSavedMappings] = useState<FieldMapping[]>([]);
   const [mappingsLoaded, setMappingsLoaded] = useState(false);
   const [editedFiles, setEditedFiles] = useState<Record<string, string>>({});
@@ -334,7 +333,17 @@ export const ConvertScreenPage: React.FC = () => {
     }
     return [];
   }, [resultBundle, isCompleted, fallbackBundle]);
-  const selectedFile = files[selectedFileIndex] ?? files[0] ?? null;
+  useEffect(() => {
+    setSelectedFileIndex(null);
+  }, [screenId]);
+
+  const matchedFileIndex = useMemo(
+    () => findMatchingCodeFileIndex(files, screenName),
+    [files, screenName],
+  );
+  const effectiveFileIndex =
+    selectedFileIndex !== null && files[selectedFileIndex] ? selectedFileIndex : matchedFileIndex;
+  const selectedFile = files[effectiveFileIndex] ?? files[0] ?? null;
 
   const validationTargetFilePath = useMemo(() => {
     const rel = selectedFile?.relativePath;
@@ -576,12 +585,9 @@ export const ConvertScreenPage: React.FC = () => {
   }, [isCompleted, activeCode, screenName]);
 
   const metadata = useMemo(() => {
-    const jsonFile = resultBundle?.files?.find(
-      (f) =>
-        f.relativePath.endsWith('.model.json') ||
-        f.relativePath.endsWith('.metadata.json') ||
-        f.relativePath.endsWith('.json')
-    );
+    const jsonFile = resultBundle?.files
+      ? findMatchingMetadataFile(resultBundle.files, screenName)
+      : undefined;
     if (jsonFile?.content) {
       try {
         const raw = JSON.parse(jsonFile.content);
@@ -967,7 +973,7 @@ export const ConvertScreenPage: React.FC = () => {
                       <div className="h-11 min-h-[44px] shrink-0 px-3 bg-white border-b border-slate-200 flex items-center min-w-0">
                         <GeneratedFileSelector
                           files={files}
-                          selectedIndex={selectedFileIndex}
+                          selectedIndex={effectiveFileIndex}
                           onSelect={setSelectedFileIndex}
                         />
                       </div>
@@ -1058,7 +1064,7 @@ export const ConvertScreenPage: React.FC = () => {
                 <div className="w-full sm:w-80 min-w-0">
                   <GeneratedFileSelector
                     files={files}
-                    selectedIndex={selectedFileIndex}
+                    selectedIndex={effectiveFileIndex}
                     onSelect={setSelectedFileIndex}
                   />
                 </div>
@@ -1186,44 +1192,7 @@ export const ConvertScreenPage: React.FC = () => {
             )}
           </div>
         ) : job?.status === 'FAILED' || job?.status === 'DEAD' ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs shrink-0">
-                  <Wrench className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center space-x-2 flex-wrap gap-1">
-                    <h3 className="text-base font-bold text-slate-900">AI Code Remediation & Diagnostics Studio</h3>
-                    <span className="bg-blue-50 text-blue-700 text-[10px] px-2.5 py-0.5 rounded-full font-semibold border border-blue-200">
-                      {aiInfo.category}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Automated root cause analysis and deterministic code normalization for COBOL-to-Java compilation.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2.5">
-                <Link
-                  to={`${ROUTES.PROJECTS.DIAGNOSTICS(projectId)}?file=${encodeURIComponent(screenName)}`}
-                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-                >
-                  <span>View in Diagnostics</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                </Link>
-                <Button
-                  onClick={handleApplyAiRemediation}
-                  isLoading={isRemediating}
-                  className="space-x-2 text-xs font-bold px-4 py-2 bg-[#244A70] hover:bg-[#1B3856] text-white shadow-xs"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>Apply AI Fix & Convert to Java</span>
-                </Button>
-              </div>
-            </div>
-
+          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5">
             {remediationMsg && (
               <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center space-x-2.5">
                 <Wrench className="w-4 h-4 text-blue-600 shrink-0" />
@@ -1237,6 +1206,9 @@ export const ConvertScreenPage: React.FC = () => {
                 <span className="text-slate-800 flex items-center space-x-2">
                   <span className="w-2 h-2 rounded-full bg-rose-500"></span>
                   <span>Root Cause Analysis: {aiInfo.title}</span>
+                  <span className="bg-blue-50 text-blue-700 text-[10px] px-2.5 py-0.5 rounded-full font-semibold border border-blue-200">
+                    {aiInfo.category}
+                  </span>
                 </span>
                 <span className="text-slate-500 font-mono bg-white px-2 py-0.5 rounded border border-slate-200 text-[11px]">
                   {aiInfo.offendingLocation}

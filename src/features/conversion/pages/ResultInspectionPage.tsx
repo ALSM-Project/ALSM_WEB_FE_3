@@ -41,7 +41,7 @@ import { StatusBadge } from '@/shared/ui/Badge';
 import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
 import { ProgramSwitcher } from '../components/ProgramSwitcher';
 import { VsamDataMigrationCard } from '@/features/data-migration/components/VsamDataMigrationCard';
-import { generateScreenBundle, isDisplayableCodeFile } from '../utils/screenGenerator';
+import { generateScreenBundle, isDisplayableCodeFile, findMatchingCodeFileIndex } from '../utils/screenGenerator';
 import {
   countCodeLines,
   inferCodeLanguage,
@@ -312,14 +312,17 @@ export const ResultInspectionPage: React.FC = () => {
 
   const selectedFile = files[selectedFileIndex] ?? files[0] ?? null;
 
-  // Smart default file selection: prioritize the most relevant Java source file over conversion_report.md
+  // Smart default file selection: prioritize the most relevant Java source file for COBOL,
+  // or the file matching the current screen name for BMS/DSPF.
   useEffect(() => {
-    if (!isCobolProgram || files.length === 0 || manualFileSelectedRef.current) return;
-    const preferredIdx = pickDefaultGeneratedFileIndex(files, activeDivision, methodMappings);
-    if (preferredIdx !== selectedFileIndex) {
+    if (files.length === 0 || manualFileSelectedRef.current) return;
+    const preferredIdx = isCobolProgram
+      ? pickDefaultGeneratedFileIndex(files, activeDivision, methodMappings)
+      : findMatchingCodeFileIndex(files, screenName);
+    if (preferredIdx >= 0 && preferredIdx !== selectedFileIndex) {
       setSelectedFileIndex(preferredIdx);
     }
-  }, [isCobolProgram, files, activeDivision, methodMappings, selectedFileIndex]);
+  }, [isCobolProgram, files, activeDivision, methodMappings, screenName, selectedFileIndex]);
 
   const handleManualSelectFile = (index: number) => {
     manualFileSelectedRef.current = true;

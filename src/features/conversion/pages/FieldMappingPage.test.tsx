@@ -7,6 +7,7 @@ import { FieldMappingPage } from './FieldMappingPage';
 const mocks = vi.hoisted(() => ({
   getFieldMappings: vi.fn(),
   getLatestConversion: vi.fn(),
+  getScreenById: vi.fn(),
   getConversionResult: vi.fn(),
   saveFieldMapping: vi.fn(),
   reconvert: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('../services/conversion.service', () => ({
   conversionService: {
     getFieldMappings: mocks.getFieldMappings,
     getLatestConversion: mocks.getLatestConversion,
+    getScreenById: mocks.getScreenById,
     getConversionResult: mocks.getConversionResult,
     saveFieldMapping: mocks.saveFieldMapping,
     reconvert: mocks.reconvert,
@@ -91,6 +93,7 @@ describe('FieldMappingPage', () => {
     vi.clearAllMocks();
     mocks.getFieldMappings.mockResolvedValue(JSON.parse(JSON.stringify(sampleMappings)));
     mocks.getLatestConversion.mockResolvedValue(null);
+    mocks.getScreenById.mockResolvedValue({ id: 'scr-login', name: 'ScrLogin.bms' });
     mocks.getConversionResult.mockResolvedValue({ files: [] });
     mocks.saveFieldMapping.mockResolvedValue(true);
     mocks.reconvert.mockResolvedValue({ job: { id: 'job-123' }, validation: {} });
