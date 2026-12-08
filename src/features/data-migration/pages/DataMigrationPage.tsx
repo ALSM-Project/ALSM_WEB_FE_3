@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   Eye,
   XCircle,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -481,9 +482,14 @@ export const DataMigrationPage: React.FC = () => {
                 size="sm"
                 disabled={confirmingAll || !overview?.datasets.some((d) => d.mapping)}
                 onClick={() => void handleConfirmAllMappings()}
-                className="h-7 px-2.5 text-[11px] font-bold cursor-pointer"
+                className="h-7 px-2.5 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1.5"
               >
-                {confirmingAll ? 'Confirming…' : 'Confirm All Suggested'}
+                {confirmingAll ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                )}
+                <span>{confirmingAll ? 'Confirming…' : 'Confirm All Suggested'}</span>
               </Button>
             </div>
           )}
@@ -748,32 +754,60 @@ export const DataMigrationPage: React.FC = () => {
               <Button
                 type="button"
                 size="sm"
-                disabled={transforming || Boolean(overview?.isTrial) || !overview?.datasets.length}
+                disabled={transforming || Boolean(activeJob) || Boolean(overview?.isTrial) || !overview?.datasets.length}
                 onClick={handleTransformAll}
-                className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold cursor-pointer"
+                className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
               >
-                <Play className="w-3.5 h-3.5" />
-                <span>{transforming ? 'Queueing…' : 'Transform Datasets (All)'}</span>
+                {transforming || activeJob ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Play className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {transforming
+                    ? 'Queueing…'
+                    : activeJob
+                      ? `Transforming (${activeJob.progressPct}%)…`
+                      : 'Transform Datasets (All)'}
+                </span>
               </Button>
             </div>
           </div>
 
           {activeJob && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between text-xs text-amber-900">
-              <span>
-                Job <code>{activeJob.id}</code> is {activeJob.status} ({activeJob.progressPct}%)
-              </span>
-              <button
-                type="button"
-                onClick={async () => {
-                  await dataMigrationService.cancelJob(projectId, activeJob.id);
-                  await loadAll();
-                }}
-                className="text-rose-700 font-bold flex items-center space-x-1 cursor-pointer"
-              >
-                <XCircle className="w-3.5 h-3.5" />
-                <span>Cancel</span>
-              </button>
+            <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 space-y-2 text-xs text-[#091E42]">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Loader2 className="w-4 h-4 text-[#244A70] animate-spin shrink-0" />
+                  <div className="min-w-0">
+                    <span className="font-semibold">
+                      {activeJob.status === 'QUEUED'
+                        ? 'Queued for CSV transformation…'
+                        : `Transforming datasets to PostgreSQL CSV (${activeJob.progressPct}%)…`}
+                    </span>
+                    <span className="ml-2 text-[11px] text-[#42526E] font-mono">
+                      Job {activeJob.id}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await dataMigrationService.cancelJob(projectId, activeJob.id);
+                    await loadAll();
+                  }}
+                  className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>Cancel Job</span>
+                </button>
+              </div>
+              <div className="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#244A70] transition-all duration-300 rounded-full"
+                  style={{ width: `${Math.max(6, activeJob.progressPct)}%` }}
+                />
+              </div>
             </div>
           )}
 

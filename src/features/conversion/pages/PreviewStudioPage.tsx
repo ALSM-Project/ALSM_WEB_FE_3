@@ -10,7 +10,7 @@ import { Button } from '@/shared/ui/Button';
 import { useConversionJob } from '../queries/useConversionJob';
 import { useConversionResult } from '../queries/useConversionResult';
 import { LiveTsxRenderer } from '../components/LiveTsxRenderer';
-import { isDisplayableCodeFile } from '../utils/screenGenerator';
+import { findMatchingCodeFile, findMatchingMetadataFile } from '../utils/screenGenerator';
 import { projectService } from '@/features/projects/services/project.service';
 import { resolveWorkspace } from '@/features/projects/utils/conversionTypeResolver';
 import { UnsupportedProjectState } from '@/features/projects/components/UnsupportedProjectState';
@@ -74,15 +74,14 @@ export const PreviewStudioPage: React.FC = () => {
   // The result bundle can also contain debug/support artifacts (e.g. a BMS field
   // model JSON, a shared router file) alongside the real screen component - never
   // assume index 0 is the real code, the backend gives no ordering guarantee.
-  const previewFile = resultBundle?.files?.find((f) => isDisplayableCodeFile(f.relativePath));
+  const previewFile = resultBundle?.files
+    ? findMatchingCodeFile(resultBundle.files, screenName)
+    : undefined;
 
   const metadata = useMemo(() => {
-    const jsonFile = resultBundle?.files?.find(
-      (f) =>
-        f.relativePath.endsWith('.model.json') ||
-        f.relativePath.endsWith('.metadata.json') ||
-        f.relativePath.endsWith('.json')
-    );
+    const jsonFile = resultBundle?.files
+      ? findMatchingMetadataFile(resultBundle.files, screenName)
+      : undefined;
     if (jsonFile?.content) {
       try {
         const raw = JSON.parse(jsonFile.content);
