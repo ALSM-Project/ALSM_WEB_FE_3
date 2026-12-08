@@ -1,3 +1,4 @@
+# ALSM CI manual trigger verification
 name: Frontend CI/CD Pipeline
 
 on:
@@ -10,6 +11,7 @@ on:
       - 'fix/**'
       - 'chore/**'
       - 'refactor/**'
+  workflow_dispatch:
   pull_request:
     branches:
       - main
@@ -61,7 +63,7 @@ jobs:
   publish_release:
     name: Publish verified Workspace source release
     needs: validate
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/develop' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
