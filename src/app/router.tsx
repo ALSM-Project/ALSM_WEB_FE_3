@@ -1,3 +1,4 @@
+import React, { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 import AppLayout from '@/shared/layouts/AppLayout';
@@ -13,71 +14,90 @@ import {
 } from '@/shared/pages';
 import { ErrorBoundaryFallback } from '@/shared/ui/error';
 
-// Feature Modules
-import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
-import { LandingPage, RegisterPage, LoginPage, PasswordRecoveryPage, FaqPage, ContactPage, ResetPasswordPage, VerifyEmailPage } from '@/features/auth';
-import { DocsPage, WorkspaceDocsPage } from '@/features/docs';
+function lazyNamed<K extends string, T extends Record<K, React.ComponentType<any>>>(
+  loader: () => Promise<T>,
+  exportName: K,
+) {
+  return lazy(() => loader().then((mod) => ({ default: mod[exportName] })));
+}
 
-import {
-  ProfileInfoPage,
-  PreferencesPage,
-  ChangePasswordPage,
-  TwoFactorAuthenticationPage,
-  ActiveSessionsPage,
-} from '@/features/account';
-import {
-  ModernizationDashboardPage,
-  AdaptiveDashboardPage,
-  ProjectsListPage,
-  ProjectOverviewPage,
-  AdaptiveProjectDetailPage,
-  CreateProjectPage,
-  DeleteProjectPage,
-  ProjectFilesPage,
-} from '@/features/projects';
-import { UploadSourcePage, ScreensListPage } from '@/features/screens';
-import {
-  ConvertScreenPage,
-  BulkConvertPage,
-  ResultInspectionPage,
-  VersionHistoryPage,
-  PreviewStudioPage,
-  FieldMappingPage,
-  MethodMappingPage,
-  ExportCodePage,
-  ReviewFindingsPage,
-  InitialQualityReviewPage,
-} from '@/features/conversion';
-import { WorkspaceContactPage } from '@/features/contact';
-import { DiagnosticsPage } from '@/features/diagnostics';
-import { Web1WorkspacePreview } from '@/features/preview/Web1WorkspacePreview';
-import { InvoicesPage, ContractsPage, RequestEnterprisePage, TrialActivationPage, UsageStatsPage } from '@/features/billing';
-import { CreateContractWizardPage } from '@/features/contracts/pages/CreateContractWizardPage';
-import { ContractDetailPage } from '@/features/contracts/pages/ContractDetailPage';
-import { MeetingsPage, CreateMeetingRequestPage } from '@/features/meetings';
-import { ConversationsPage } from '@/features/conversations';
-import {
-  OrganizationProfilePage,
-  OrganizationMembersPage,
-  OrganizationProjectsPage,
-  OrganizationRolesPage,
-  OrganizationAnalyticsPage,
-  OrganizationAuditLogsPage,
-} from '@/features/organization';
-import {
-  ManagedDashboardPage,
-  ManagedProjectsListPage,
-  ManagedProjectDetailPage,
-} from '@/features/managed';
-import { DeliverablesPage } from '@/features/deliverables/pages/DeliverablesPage';
-import { DataMigrationPage } from '@/features/data-migration/pages/DataMigrationPage';
-import { DownloadsPage } from '@/features/downloads/pages/DownloadsPage';
-import { ServiceCatalogPage } from '@/features/catalog/pages/ServiceCatalogPage';
-import {
-  ConversionRequestsListPage,
-  SubmitConversionRequestPage,
-  ConversionRequestDetailPage,
-} from '@/features/conversion-requests';
+// Feature Modules (lazy-loaded per route)
+const NotificationsPage = lazyNamed(() => import('@/features/notifications/pages/NotificationsPage'), 'NotificationsPage');
+const LandingPage = lazyNamed(() => import('@/features/auth'), 'LandingPage');
+const RegisterPage = lazyNamed(() => import('@/features/auth'), 'RegisterPage');
+const LoginPage = lazyNamed(() => import('@/features/auth'), 'LoginPage');
+const PasswordRecoveryPage = lazyNamed(() => import('@/features/auth'), 'PasswordRecoveryPage');
+const FaqPage = lazyNamed(() => import('@/features/auth'), 'FaqPage');
+const ContactPage = lazyNamed(() => import('@/features/auth'), 'ContactPage');
+const ResetPasswordPage = lazyNamed(() => import('@/features/auth'), 'ResetPasswordPage');
+const VerifyEmailPage = lazyNamed(() => import('@/features/auth'), 'VerifyEmailPage');
+const DocsPage = lazyNamed(() => import('@/features/docs'), 'DocsPage');
+const WorkspaceDocsPage = lazyNamed(() => import('@/features/docs'), 'WorkspaceDocsPage');
+
+const ProfileInfoPage = lazyNamed(() => import('@/features/account'), 'ProfileInfoPage');
+const PreferencesPage = lazyNamed(() => import('@/features/account'), 'PreferencesPage');
+const ChangePasswordPage = lazyNamed(() => import('@/features/account'), 'ChangePasswordPage');
+const TwoFactorAuthenticationPage = lazyNamed(() => import('@/features/account'), 'TwoFactorAuthenticationPage');
+const ActiveSessionsPage = lazyNamed(() => import('@/features/account'), 'ActiveSessionsPage');
+
+const ModernizationDashboardPage = lazyNamed(() => import('@/features/projects'), 'ModernizationDashboardPage');
+const AdaptiveDashboardPage = lazyNamed(() => import('@/features/projects'), 'AdaptiveDashboardPage');
+const ProjectsListPage = lazyNamed(() => import('@/features/projects'), 'ProjectsListPage');
+const ProjectOverviewPage = lazyNamed(() => import('@/features/projects'), 'ProjectOverviewPage');
+const AdaptiveProjectDetailPage = lazyNamed(() => import('@/features/projects'), 'AdaptiveProjectDetailPage');
+const CreateProjectPage = lazyNamed(() => import('@/features/projects'), 'CreateProjectPage');
+const DeleteProjectPage = lazyNamed(() => import('@/features/projects'), 'DeleteProjectPage');
+const ProjectFilesPage = lazyNamed(() => import('@/features/projects'), 'ProjectFilesPage');
+
+const UploadSourcePage = lazyNamed(() => import('@/features/screens'), 'UploadSourcePage');
+const ScreensListPage = lazyNamed(() => import('@/features/screens'), 'ScreensListPage');
+
+const ConvertScreenPage = lazyNamed(() => import('@/features/conversion'), 'ConvertScreenPage');
+const BulkConvertPage = lazyNamed(() => import('@/features/conversion'), 'BulkConvertPage');
+const ResultInspectionPage = lazyNamed(() => import('@/features/conversion'), 'ResultInspectionPage');
+const VersionHistoryPage = lazyNamed(() => import('@/features/conversion'), 'VersionHistoryPage');
+const PreviewStudioPage = lazyNamed(() => import('@/features/conversion'), 'PreviewStudioPage');
+const FieldMappingPage = lazyNamed(() => import('@/features/conversion'), 'FieldMappingPage');
+const MethodMappingPage = lazyNamed(() => import('@/features/conversion'), 'MethodMappingPage');
+const ExportCodePage = lazyNamed(() => import('@/features/conversion'), 'ExportCodePage');
+const ReviewFindingsPage = lazyNamed(() => import('@/features/conversion'), 'ReviewFindingsPage');
+const InitialQualityReviewPage = lazyNamed(() => import('@/features/conversion'), 'InitialQualityReviewPage');
+
+const WorkspaceContactPage = lazyNamed(() => import('@/features/contact'), 'WorkspaceContactPage');
+const DiagnosticsPage = lazyNamed(() => import('@/features/diagnostics'), 'DiagnosticsPage');
+const Web1WorkspacePreview = lazyNamed(() => import('@/features/preview/Web1WorkspacePreview'), 'Web1WorkspacePreview');
+
+const InvoicesPage = lazyNamed(() => import('@/features/billing'), 'InvoicesPage');
+const ContractsPage = lazyNamed(() => import('@/features/billing'), 'ContractsPage');
+const RequestEnterprisePage = lazyNamed(() => import('@/features/billing'), 'RequestEnterprisePage');
+const TrialActivationPage = lazyNamed(() => import('@/features/billing'), 'TrialActivationPage');
+const UsageStatsPage = lazyNamed(() => import('@/features/billing'), 'UsageStatsPage');
+const CreateContractWizardPage = lazyNamed(() => import('@/features/contracts/pages/CreateContractWizardPage'), 'CreateContractWizardPage');
+const ContractDetailPage = lazyNamed(() => import('@/features/contracts/pages/ContractDetailPage'), 'ContractDetailPage');
+
+const MeetingsPage = lazyNamed(() => import('@/features/meetings'), 'MeetingsPage');
+const CreateMeetingRequestPage = lazyNamed(() => import('@/features/meetings'), 'CreateMeetingRequestPage');
+const ConversationsPage = lazyNamed(() => import('@/features/conversations'), 'ConversationsPage');
+
+const OrganizationProfilePage = lazyNamed(() => import('@/features/organization'), 'OrganizationProfilePage');
+const OrganizationMembersPage = lazyNamed(() => import('@/features/organization'), 'OrganizationMembersPage');
+const OrganizationProjectsPage = lazyNamed(() => import('@/features/organization'), 'OrganizationProjectsPage');
+const OrganizationRolesPage = lazyNamed(() => import('@/features/organization'), 'OrganizationRolesPage');
+const OrganizationAnalyticsPage = lazyNamed(() => import('@/features/organization'), 'OrganizationAnalyticsPage');
+const OrganizationAuditLogsPage = lazyNamed(() => import('@/features/organization'), 'OrganizationAuditLogsPage');
+
+const ManagedDashboardPage = lazyNamed(() => import('@/features/managed'), 'ManagedDashboardPage');
+const ManagedProjectsListPage = lazyNamed(() => import('@/features/managed'), 'ManagedProjectsListPage');
+const ManagedProjectDetailPage = lazyNamed(() => import('@/features/managed'), 'ManagedProjectDetailPage');
+
+const DeliverablesPage = lazyNamed(() => import('@/features/deliverables/pages/DeliverablesPage'), 'DeliverablesPage');
+const DataMigrationPage = lazyNamed(() => import('@/features/data-migration/pages/DataMigrationPage'), 'DataMigrationPage');
+const DownloadsPage = lazyNamed(() => import('@/features/downloads/pages/DownloadsPage'), 'DownloadsPage');
+const ServiceCatalogPage = lazyNamed(() => import('@/features/catalog/pages/ServiceCatalogPage'), 'ServiceCatalogPage');
+
+const ConversionRequestsListPage = lazyNamed(() => import('@/features/conversion-requests'), 'ConversionRequestsListPage');
+const SubmitConversionRequestPage = lazyNamed(() => import('@/features/conversion-requests'), 'SubmitConversionRequestPage');
+const ConversionRequestDetailPage = lazyNamed(() => import('@/features/conversion-requests'), 'ConversionRequestDetailPage');
 
 export const router = createBrowserRouter([
   { path: '/auth/callback', element: <AuthCallbackPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
