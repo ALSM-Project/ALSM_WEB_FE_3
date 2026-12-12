@@ -101,8 +101,10 @@ describe('ResultInspectionPage', () => {
 
     renderPage();
 
-    expect((await screen.findAllByText('cobolprogramclasses/Cbact01cTasklet.java')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Cbact01cConfig\.java/).length).toBeGreaterThan(0);
+    const selector = await screen.findByRole('combobox', { name: /select generated file/i });
+    fireEvent.click(selector);
+    expect(screen.getByRole('option', { name: /Cbact01cTasklet\.java/i })).toHaveAttribute('title', resultBundle.files![0].relativePath);
+    expect(screen.getByRole('option', { name: /Cbact01cConfig\.java/i })).toHaveAttribute('title', resultBundle.files![1].relativePath);
     expect(screen.getByText(/Files Generated/i)).toBeInTheDocument();
   });
 

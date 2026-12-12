@@ -75,7 +75,7 @@ export const ScreensListPage: React.FC = () => {
   const [bulkError, setBulkError] = useState<Error | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Sub-stage for COBOL workspace: Stage 2 (Analyze & Prepare), Stage 3 (Convert to Java), Stage 4 (Validate & Build)
+  // Sub-stage for COBOL workspace: Stage 2 (Analyze & Prepare), Stage 3 (Convert to Java), Stage 4 (Validate Conversion)
   const parseExplicitStage = (param: string | null): CobolStage | null => {
     const s = param?.toLowerCase();
     if (s === 'analyze') return 'ANALYZE';
@@ -270,7 +270,7 @@ export const ScreensListPage: React.FC = () => {
         },
         { replace: true },
       );
-      setToast('Convert at least one program before proceeding to Validate & Build.');
+      setToast('Convert at least one program before proceeding to Validate Conversion.');
     }
   }, [
     hasLoadedScreens,
@@ -381,7 +381,7 @@ export const ScreensListPage: React.FC = () => {
       if (stepId === 'convert') updateCobolStage('CONVERT');
       if (stepId === 'validate') {
         if (!hasConvertedProgram) {
-          setToast('Convert at least one program before proceeding to Validate & Build.');
+          setToast('Convert at least one program before proceeding to Validate Conversion.');
           updateCobolStage('CONVERT');
           return;
         }
@@ -445,7 +445,7 @@ export const ScreensListPage: React.FC = () => {
       ? 'Analyze & Prepare'
       : cobolStage === 'CONVERT'
       ? 'Convert to Java'
-      : 'Validate & Build'
+      : 'Validate Conversion'
     : 'Convert';
 
   const workspaceActions: WorkspaceHeaderAction[] = [
@@ -593,7 +593,7 @@ export const ScreensListPage: React.FC = () => {
         </div>
       )}
 
-      {/* STAGE 4: Validate & Build Spring Batch */}
+      {/* STAGE 4: Validate Conversion */}
       {isProgramProject && cobolStage === 'VALIDATE' && (
         <ValidateBuildView
           projectId={projectId}
@@ -946,8 +946,8 @@ export const ScreensListPage: React.FC = () => {
               {!hasConvertedProgram && (
                 <span className="text-xs font-medium text-amber-700">
                   {metrics.processing > 0
-                    ? 'Conversion in progress — Validate & Build will unlock once a program finishes.'
-                    : 'Convert at least one program before proceeding to Validate & Build.'}
+                    ? 'Conversion in progress — Validate Conversion will unlock once a program finishes.'
+                    : 'Convert at least one program before proceeding to Validate Conversion.'}
                 </span>
               )}
               <Button
@@ -956,7 +956,7 @@ export const ScreensListPage: React.FC = () => {
                 title={!hasConvertedProgram ? 'Convert at least one program first' : undefined}
                 className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span>Proceed to Validate &amp; Build</span>
+                <span>Proceed to Validate Conversion</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </div>

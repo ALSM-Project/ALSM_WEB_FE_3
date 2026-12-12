@@ -23,7 +23,11 @@ interface RequestOptions {
   onUploadProgress?: (progressEvent: AxiosProgressEvent) => void;
   /** Set 'blob' when the response body is binary (e.g. a downloaded zip), not JSON. */
   responseType?: 'json' | 'blob';
+  timeout?: number;
+  signal?: AbortSignal;
 }
+
+export const UPLOAD_TIMEOUT_MS = Number(import.meta.env.VITE_UPLOAD_TIMEOUT_MS ?? 120000);
 
 const REFRESH_ENDPOINT = '/auth/refresh';
 
@@ -141,7 +145,12 @@ export class ApiClient {
     form: FormData,
     options: Omit<RequestOptions, 'method' | 'body'> = {},
   ): Promise<T> {
-    return this.request<T>(endpoint, { ...options, method: 'POST', body: form });
+    return this.request<T>(endpoint, {
+      ...options,
+      timeout: options.timeout ?? UPLOAD_TIMEOUT_MS,
+      method: 'POST',
+      body: form,
+    });
   }
 
   async put<T>(endpoint: string, body?: unknown, options: Omit<RequestOptions, 'method' | 'body'> = {}): Promise<T> {
@@ -164,6 +173,8 @@ export class ApiClient {
       headers: options.headers,
       onUploadProgress: options.onUploadProgress,
       responseType: options.responseType,
+      ...(options.timeout !== undefined ? { timeout: options.timeout } : {}),
+      ...(options.signal ? { signal: options.signal } : {}),
       _skipAuth: options.auth === false,
     };
 

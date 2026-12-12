@@ -6,6 +6,11 @@ import {
   Layers,
   BookOpen,
   ShieldCheck,
+  Hammer,
+  CheckCircle2,
+  AlertTriangle,
+  Loader2,
+  XCircle,
 } from 'lucide-react';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/ui/Button';
@@ -28,6 +33,8 @@ import type {
   ExportOutputOption,
   FrameworkTarget,
   BundleMetrics,
+  ExportMode,
+  BuildStatusResponse,
 } from '../types/export';
 import { ExportScreenSelector } from '../components/ExportScreenSelector';
 import { ExportFileTree } from '../components/ExportFileTree';
@@ -159,6 +166,14 @@ const ExportCodeContent: React.FC = () => {
   });
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
 
+  // Ready-to-Run Build & Artifact Reuse state
+  const [exportMode, setExportMode] = useState<ExportMode>('source');
+  const [publicApiBaseUrl, setPublicApiBaseUrl] = useState('');
+  const [buildStatus, setBuildStatus] = useState<BuildStatusResponse | null>(null);
+  const [isBuildActionLoading, setIsBuildActionLoading] = useState(false);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const [showBuildLogs, setShowBuildLogs] = useState(false);
+
   useEffect(() => {
     if (selectedScreenIds.length === 0) {
       setFileTree([]);
@@ -191,12 +206,101 @@ const ExportCodeContent: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exportConfig]);
 
+  useEffect(() => {
+    if (selectedScreenIds.length === 0 || (isCobol && !frameworkTarget)) {
+      setBuildStatus(null);
+      return;
+    }
+    let cancelled = false;
+    const configWithPublic = {
+      ...exportConfig,
+      ...(publicApiBaseUrl.trim() ? { publicApiBaseUrl: publicApiBaseUrl.trim() } : {}),
+    };
+    if (typeof exportService.getBuildStatus === 'function') {
+      exportService
+        .getBuildStatus(configWithPublic)
+        .then((res) => {
+          if (!cancelled) {
+            setBuildStatus(res);
+            if (res.uiStatus !== 'ARTIFACT_READY' && exportMode === 'ready-to-run') {
+              setExportMode('source');
+            }
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setBuildStatus(null);
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exportConfig, publicApiBaseUrl]);
+
+  useEffect(() => {
+    if (buildStatus?.uiStatus !== 'QUEUED' && buildStatus?.uiStatus !== 'BUILDING') {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      const configWithPublic = {
+        ...exportConfig,
+        ...(publicApiBaseUrl.trim() ? { publicApiBaseUrl: publicApiBaseUrl.trim() } : {}),
+      };
+      exportService
+        .getBuildStatus(configWithPublic)
+        .then((res) => {
+          setBuildStatus(res);
+        })
+        .catch(() => undefined);
+    }, 2000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildStatus?.uiStatus, exportConfig, publicApiBaseUrl]);
+
+  const handleTriggerBuild = async () => {
+    if (selectedScreenIds.length === 0 || isBuildActionLoading) return;
+    setIsBuildActionLoading(true);
+    setBuildError(null);
+    try {
+      const res = await exportService.triggerBuild({
+        ...exportConfig,
+        ...(publicApiBaseUrl.trim() ? { publicApiBaseUrl: publicApiBaseUrl.trim() } : {}),
+      });
+      setBuildStatus(res);
+      if (res.uiStatus === 'ARTIFACT_READY') {
+        setExportMode('ready-to-run');
+      }
+    } catch (err) {
+      setBuildError(err instanceof Error ? err.message : 'Failed to start Ready-to-Run build.');
+    } finally {
+      setIsBuildActionLoading(false);
+    }
+  };
+
+  const handleCancelBuild = async () => {
+    const artifactId = buildStatus?.artifact?.artifactId;
+    if (!artifactId) return;
+    setIsBuildActionLoading(true);
+    try {
+      await exportService.cancelBuild(projectId, artifactId);
+      const res = await exportService.getBuildStatus(exportConfig);
+      setBuildStatus(res);
+    } catch (err) {
+      setBuildError(err instanceof Error ? err.message : 'Failed to cancel build.');
+    } finally {
+      setIsBuildActionLoading(false);
+    }
+  };
+
   const bundleFilename = useMemo(() => {
     const slug = (project?.name || 'alsm')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-');
+    if (exportMode === 'ready-to-run') {
+      return `${slug}-ready-to-run.zip`;
+    }
     return `${slug}-${outputOption}-bundle.zip`;
-  }, [project?.name, outputOption]);
+  }, [project?.name, outputOption, exportMode]);
 
   // Screen selection toggles
   const handleToggleScreen = (screenId: string) => {
@@ -233,7 +337,15 @@ const ExportCodeContent: React.FC = () => {
     setExportError(null);
 
     try {
-      const blob = await exportService.downloadZipBundleFromApi(exportConfig, (percent, label) => {
+      const finalConfig: ExportConfiguration =
+        exportMode === 'ready-to-run'
+          ? {
+              ...exportConfig,
+              exportMode: 'ready-to-run',
+              ...(publicApiBaseUrl.trim() ? { publicApiBaseUrl: publicApiBaseUrl.trim() } : {}),
+            }
+          : exportConfig;
+      const blob = await exportService.downloadZipBundleFromApi(finalConfig, (percent, label) => {
         setExportProgress(percent);
         setStepLabel(label);
       });
@@ -820,6 +932,181 @@ const ExportCodeContent: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Ready-to-Run Build & Export Mode */}
+          {buildStatus?.readyToRunEnabled !== false && (
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Hammer className="w-4 h-4 text-[#244A70]" />
+                    <h3 className="text-sm font-bold text-slate-900">Ready-to-Run Build & Artifact Reuse</h3>
+                    {buildStatus?.uiStatus === 'ARTIFACT_READY' && (
+                      <Badge variant="success">Artifact Ready</Badge>
+                    )}
+                    {buildStatus?.uiStatus === 'ARTIFACT_OUTDATED' && (
+                      <Badge variant="warning">Artifact Outdated</Badge>
+                    )}
+                    {(buildStatus?.uiStatus === 'QUEUED' || buildStatus?.uiStatus === 'BUILDING') && (
+                      <Badge variant="info">{buildStatus.uiStatus === 'QUEUED' ? 'Queued' : 'Building...'}</Badge>
+                    )}
+                    {buildStatus?.uiStatus === 'BUILD_FAILED' && (
+                      <Badge variant="danger">Build Failed</Badge>
+                    )}
+                    {(!buildStatus || buildStatus.uiStatus === 'BUILD_NOT_EXECUTED') && (
+                      <Badge variant="neutral">Build Not Executed</Badge>
+                    )}
+                    {buildStatus?.uiStatus === 'CANCELLED' && (
+                      <Badge variant="neutral">Cancelled</Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {buildStatus?.uiStatus === 'ARTIFACT_READY'
+                      ? `Pre-built artifact verified (${buildStatus.artifact?.sizeBytes ? `${(buildStatus.artifact.sizeBytes / (1024 * 1024)).toFixed(2)} MB` : 'ready'}). Ready-to-Run ZIP skips recompilation.`
+                      : buildStatus?.uiStatus === 'ARTIFACT_OUTDATED'
+                        ? 'Source or configuration changed since the last build. Rebuild to refresh the Ready-to-Run artifact.'
+                        : 'Optional: compile the runnable JAR or React dist bundle on ALSM before exporting.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {(buildStatus?.uiStatus === 'QUEUED' || buildStatus?.uiStatus === 'BUILDING') ? (
+                    <Button
+                      variant="outline"
+                      onClick={handleCancelBuild}
+                      disabled={isBuildActionLoading}
+                      className="text-xs font-semibold text-rose-600 border-rose-200 hover:bg-rose-50 space-x-1.5"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>Cancel Build</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      onClick={handleTriggerBuild}
+                      disabled={
+                        isBuildActionLoading ||
+                        selectedScreenIds.length === 0 ||
+                        (isCobol && !frameworkTarget) ||
+                        buildStatus?.supported === false
+                      }
+                      className="text-xs font-semibold space-x-1.5"
+                    >
+                      {isBuildActionLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : buildStatus?.uiStatus === 'ARTIFACT_READY' ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : (
+                        <Hammer className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {buildStatus?.uiStatus === 'ARTIFACT_OUTDATED' || buildStatus?.uiStatus === 'BUILD_FAILED'
+                          ? 'Rebuild Application'
+                          : buildStatus?.uiStatus === 'ARTIFACT_READY'
+                            ? 'Verify / Reuse Artifact'
+                            : 'Build Application'}
+                      </span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {!isCobol && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Public API Base URL (VITE_API_BASE_URL, optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={publicApiBaseUrl}
+                    onChange={(e) => setPublicApiBaseUrl(e.target.value)}
+                    placeholder="http://localhost:3000/api/v1"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#244A70]/30"
+                  />
+                </div>
+              )}
+
+              {(buildError || buildStatus?.artifact?.failureReason) && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{buildError || buildStatus?.artifact?.failureReason}</p>
+                    <p className="text-[11px] text-rose-600 mt-0.5">
+                      You can still export Source Code below while resolving build issues.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {buildStatus?.artifact?.buildLogs && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowBuildLogs((v) => !v)}
+                    className="text-[11px] font-semibold text-[#244A70] hover:underline"
+                  >
+                    {showBuildLogs ? 'Hide Build Logs' : 'View Build Logs'}
+                  </button>
+                  {showBuildLogs && (
+                    <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] font-mono text-slate-100 whitespace-pre-wrap">
+                      {buildStatus.artifact.buildLogs}
+                    </pre>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <label
+                  className={`flex items-start gap-2.5 rounded-lg border p-3 cursor-pointer transition-colors ${
+                    exportMode === 'source'
+                      ? 'border-[#244A70] bg-slate-50'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="exportMode"
+                    value="source"
+                    checked={exportMode === 'source'}
+                    onChange={() => setExportMode('source')}
+                    className="mt-0.5"
+                  />
+                  <div className="text-xs">
+                    <p className="font-bold text-slate-900">Source Code Export</p>
+                    <p className="text-slate-500 mt-0.5">
+                      Source code for continued development. Customer runs Maven or npm build locally.
+                    </p>
+                  </div>
+                </label>
+
+                <label
+                  className={`flex items-start gap-2.5 rounded-lg border p-3 transition-colors ${
+                    buildStatus?.uiStatus !== 'ARTIFACT_READY'
+                      ? 'border-slate-200 bg-slate-50/50 opacity-60 cursor-not-allowed'
+                      : exportMode === 'ready-to-run'
+                        ? 'border-[#244A70] bg-slate-50 cursor-pointer'
+                        : 'border-slate-200 hover:border-slate-300 cursor-pointer'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="exportMode"
+                    value="ready-to-run"
+                    disabled={buildStatus?.uiStatus !== 'ARTIFACT_READY'}
+                    checked={exportMode === 'ready-to-run'}
+                    onChange={() => setExportMode('ready-to-run')}
+                    className="mt-0.5"
+                  />
+                  <div className="text-xs">
+                    <p className="font-bold text-slate-900">Ready-to-Run Export</p>
+                    <p className="text-slate-500 mt-0.5">
+                      Includes source + pre-built artifact. Run directly via runtime Dockerfile & Compose without rebuilding.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </div>
+          )}
 
           {/* Interactive File Tree */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">

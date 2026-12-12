@@ -126,6 +126,7 @@ export interface ContractAmendmentItem {
 }
 
 export interface EnterpriseContract {
+  billingTerms?: Record<string, unknown>;
   id: string;
   contractNumber: string;
   title: string;

@@ -319,7 +319,7 @@ describe('ScreensListPage', () => {
     expect(await screen.findByText(/Stage 4 of 6/i)).toBeInTheDocument();
   });
 
-  it('blocks proceeding to Validate & Build until at least one COBOL program is converted', async () => {
+  it('blocks proceeding to Validate Conversion until at least one COBOL program is converted', async () => {
     mocks.getProjectById.mockResolvedValue({ id: 'proj-cobol', conversionType: 'COBOL_TO_JAVA' });
     mocks.getScreens.mockResolvedValue(mockScreens);
     renderPage('proj-cobol', '?stage=validate');
@@ -327,7 +327,7 @@ describe('ScreensListPage', () => {
     expect(await screen.findByText(/Stage 3 of 6/i)).toBeInTheDocument();
     expect(await screen.findByText('CBACT01C.cbl')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Proceed to Validate & Build/i }),
+      screen.getByRole('button', { name: /Proceed to Validate Conversion/i }),
     ).toBeDisabled();
   });
 

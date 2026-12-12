@@ -1,3 +1,4 @@
+import { ContractBillingPanel } from '../components/ContractBillingPanel';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { notify } from '@/shared/ui/Toast';
 import { normalizeApiError } from '@/shared/utils/normalizeApiError';
@@ -121,10 +122,10 @@ export const ContractDetailPage: React.FC = () => {
 
   // Automatic redirect countdown upon payment verification
   useEffect(() => {
-    if (isPaymentVerified && redirectCountdown === null) {
+    if (!contract?.billingTerms && isPaymentVerified && redirectCountdown === null) {
       setRedirectCountdown(4);
     }
-  }, [isPaymentVerified, redirectCountdown]);
+  }, [isPaymentVerified, redirectCountdown, contract?.billingTerms]);
 
   useEffect(() => {
     if (redirectCountdown === null) return;
@@ -792,6 +793,7 @@ export const ContractDetailPage: React.FC = () => {
             {/* Right Column (5 Cols): Invoice Details & QR Code (Unlocked only when signed) */}
             <div className="lg:col-span-5 space-y-6">
               {/* Card 1: Invoice Details */}
+              {contract.billingTerms ? <ContractBillingPanel contractId={contract.id} /> : (<>
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
@@ -988,6 +990,8 @@ export const ContractDetailPage: React.FC = () => {
                   </div>
                 )}
               </div>
+              </>
+              )}
             </div>
           </div>
         </div>

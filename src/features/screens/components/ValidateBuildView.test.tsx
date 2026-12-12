@@ -110,10 +110,12 @@ describe('ValidateBuildView Stage 4 AI Code Validator', () => {
     await waitFor(() => {
       expect(validationService.triggerAiValidation).toHaveBeenCalledWith('proj-1', 'job-1');
       expect(validationService.triggerAiValidation).toHaveBeenCalledWith('proj-1', 'job-2');
-      expect(screen.getByText(/Completed · 2 finding\(s\)/i)).toBeInTheDocument();
+      expect(screen.getByText('Validation Issues Found · 2')).toBeInTheDocument();
     });
 
     // Crucial: staying on Stage 4 without auto-navigating to Review Results
+    expect(screen.getByText('Build Not Executed')).toBeInTheDocument();
+    expect(screen.queryByText(/BUILD SUCCESS|EXIT CODE 0/i)).not.toBeInTheDocument();
     expect(onProceedToReview).not.toHaveBeenCalled();
 
     // User can still proceed to Review Results explicitly
