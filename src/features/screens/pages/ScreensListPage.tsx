@@ -332,6 +332,9 @@ export const ScreensListPage: React.FC = () => {
       await conversionService.bulkConvertScreens(projectId, selectedIds);
       setTrackedConversions((prev) => trackConversions(prev, selectedIds, allAssets, Date.now()));
       setBulkModalOpen(false);
+      if (isProgramProject && cobolStage !== 'CONVERT') {
+        updateCobolStage('CONVERT');
+      }
       setToast(`Bulk conversion started for ${selectedIds.length} ${isProgramProject ? 'program(s)' : 'screen(s)'}.`);
       refreshScreens();
     } catch (err) {
@@ -574,11 +577,10 @@ export const ScreensListPage: React.FC = () => {
       {isProgramProject && cobolStage === 'ANALYZE' && (
         <div className="space-y-6">
           <CobolTranspilerPipeline
-            totalFiles={programs.length > 0 ? programs.length + 2 : 9}
-            programsCount={programs.length > 0 ? programs.length : 7}
-            copybooksCount={2}
-            mainProgramsCount={programs.length > 0 ? Math.ceil(programs.length * 0.7) : 5}
-            subprogramsCount={programs.length > 0 ? Math.floor(programs.length * 0.3) : 2}
+            programsCount={programs.length}
+            convertedCount={metrics.converted}
+            failedCount={metrics.failed}
+            processingCount={metrics.processing}
           />
 
           <div className="flex justify-end pt-2">

@@ -38,9 +38,17 @@ import type {
 } from '../types/export';
 import { ExportScreenSelector } from '../components/ExportScreenSelector';
 import { ExportFileTree } from '../components/ExportFileTree';
+
 import { ExportProgressModal } from '../components/ExportProgressModal';
 
 import { EnsureQueryClient } from '@/shared/ui/EnsureQueryClient';
+
+function formatElapsed(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
 
 const ExportCodeContent: React.FC = () => {
   const { projectId = 'proj-acme' } = useParams();
@@ -63,10 +71,11 @@ const ExportCodeContent: React.FC = () => {
   // Configuration options
   const [outputOption, setOutputOption] = useState<ExportOutputOption>('scaffold');
   const [frameworkTarget, setFrameworkTarget] = useState<FrameworkTarget>(
-    isCobolInit ? '' : 'react-19'
+    // Java 17 matches the Ready-to-Run prebuild the backend starts after conversion.
+    isCobolInit ? 'java-17' : 'react-19'
   );
   const [includeTypeScriptStrict, setIncludeTypeScriptStrict] = useState(true);
-  const [includeUnitTests, setIncludeUnitTests] = useState(true);
+  const [includeUnitTests, setIncludeUnitTests] = useState(false);
   const [includeDocumentation, setIncludeDocumentation] = useState(true);
   const [includeMigratedData, setIncludeMigratedData] = useState(false);
   const [migrationOverview, setMigrationOverview] = useState<ProjectDataMigrationOverview | null>(null);
@@ -103,7 +112,7 @@ const ExportCodeContent: React.FC = () => {
             screensData.some((s) => s.sourceType === 'COBOL' || s.name?.toLowerCase().endsWith('.cbl'))
           );
           if (isCobolDetected) {
-            setFrameworkTarget((prev) => (prev.startsWith('java-') ? prev : ''));
+            setFrameworkTarget((prev) => (prev.startsWith('java-') ? prev : 'java-17'));
             if (!getSavedCobolStage(projectId) || getSavedCobolStage(projectId) === 'ANALYZE') {
               saveCobolStage(projectId, 'VALIDATE');
             }
@@ -173,6 +182,18 @@ const ExportCodeContent: React.FC = () => {
   const [isBuildActionLoading, setIsBuildActionLoading] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [showBuildLogs, setShowBuildLogs] = useState(false);
+  const [buildClock, setBuildClock] = useState(() => Date.now());
+  const isBuildInProgress = buildStatus?.uiStatus === 'QUEUED' || buildStatus?.uiStatus === 'BUILDING';
+
+  useEffect(() => {
+    if (!isBuildInProgress) return;
+    setBuildClock(Date.now());
+    const timer = window.setInterval(() => setBuildClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [isBuildInProgress]);
+
+  const buildStartedAtMs = buildStatus?.artifact?.createdAt ? Date.parse(buildStatus.artifact.createdAt) : NaN;
+  const buildElapsedMs = Number.isFinite(buildStartedAtMs) ? Math.max(0, buildClock - buildStartedAtMs) : null;
 
   useEffect(() => {
     if (selectedScreenIds.length === 0) {
@@ -653,8 +674,6 @@ const ExportCodeContent: React.FC = () => {
                     className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   >
                     <option value="">-- Select Java Version --</option>
-                    <option value="java-8">Java 8 (LTS)</option>
-                    <option value="java-11">Java 11 (LTS)</option>
                     <option value="java-17">Java 17 (LTS)</option>
                     <option value="java-21">Java 21 (LTS)</option>
                   </select>
@@ -679,9 +698,7 @@ const ExportCodeContent: React.FC = () => {
                   disabled
                   value={
                     isCobol
-                      ? frameworkTarget === 'java-8' || frameworkTarget === 'java-11'
-                        ? 'Spring Boot 2.7.18 + Maven pom.xml (LTS)'
-                        : 'Spring Boot 3.3.5 + Maven pom.xml (Spring Batch 5)'
+                      ? 'Spring Boot 3.3.5 + Maven pom.xml (Spring Batch 5)'
                       : 'Tailwind CSS 3.4 (Pre-configured)'
                   }
                   className="w-full bg-slate-100 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-600 font-medium cursor-not-allowed"
@@ -939,7 +956,15 @@ const ExportCodeContent: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Hammer className="w-4 h-4 text-[#244A70]" />
+                    {isBuildInProgress ? (
+                      <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
+                    ) : buildStatus?.uiStatus === 'ARTIFACT_READY' ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    ) : buildStatus?.uiStatus === 'BUILD_FAILED' ? (
+                      <AlertTriangle className="w-4 h-4 text-rose-600" />
+                    ) : (
+                      <Hammer className="w-4 h-4 text-[#244A70]" />
+                    )}
                     <h3 className="text-sm font-bold text-slate-900">Ready-to-Run Build & Artifact Reuse</h3>
                     {buildStatus?.uiStatus === 'ARTIFACT_READY' && (
                       <Badge variant="success">Artifact Ready</Badge>
@@ -948,7 +973,13 @@ const ExportCodeContent: React.FC = () => {
                       <Badge variant="warning">Artifact Outdated</Badge>
                     )}
                     {(buildStatus?.uiStatus === 'QUEUED' || buildStatus?.uiStatus === 'BUILDING') && (
-                      <Badge variant="info">{buildStatus.uiStatus === 'QUEUED' ? 'Queued' : 'Building...'}</Badge>
+                      <Badge variant="info">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        {buildStatus.uiStatus === 'QUEUED' ? 'Queued' : 'Building...'}
+                        {buildElapsedMs !== null && (
+                          <span className="font-mono tabular-nums">{formatElapsed(buildElapsedMs)}</span>
+                        )}
+                      </Badge>
                     )}
                     {buildStatus?.uiStatus === 'BUILD_FAILED' && (
                       <Badge variant="danger">Build Failed</Badge>
@@ -965,7 +996,13 @@ const ExportCodeContent: React.FC = () => {
                       ? `Pre-built artifact verified (${buildStatus.artifact?.sizeBytes ? `${(buildStatus.artifact.sizeBytes / (1024 * 1024)).toFixed(2)} MB` : 'ready'}). Ready-to-Run ZIP skips recompilation.`
                       : buildStatus?.uiStatus === 'ARTIFACT_OUTDATED'
                         ? 'Source or configuration changed since the last build. Rebuild to refresh the Ready-to-Run artifact.'
-                        : 'Optional: compile the runnable JAR or React dist bundle on ALSM before exporting.'}
+                        : buildStatus?.uiStatus === 'QUEUED'
+                          ? 'Waiting for a build worker on ALSM. Compilation starts automatically.'
+                          : buildStatus?.uiStatus === 'BUILDING'
+                            ? 'ALSM is compiling and packaging the application on the server.'
+                            : buildStatus?.uiStatus === 'BUILD_FAILED'
+                              ? 'The last build failed. Check the error and logs below, then rebuild.'
+                              : 'Optional: compile the runnable JAR or React dist bundle on ALSM before exporting.'}
                   </p>
                 </div>
 
@@ -1010,6 +1047,95 @@ const ExportCodeContent: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {isBuildInProgress && (
+                <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3.5 space-y-3" role="status" aria-live="polite">
+                  <ol className="flex items-center gap-2 text-[11px] font-semibold">
+                    {[
+                      { key: 'QUEUED', label: 'Queued' },
+                      { key: 'BUILDING', label: isCobol ? 'Compiling (Maven)' : 'Building (npm)' },
+                      { key: 'READY', label: 'Artifact ready' },
+                    ].map((step, idx, all) => {
+                      const currentIdx = buildStatus?.uiStatus === 'QUEUED' ? 0 : 1;
+                      const state = idx < currentIdx ? 'done' : idx === currentIdx ? 'active' : 'todo';
+                      return (
+                        <li key={step.key} className="flex items-center gap-2">
+                          <span
+                            className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 border ${
+                              state === 'active'
+                                ? 'bg-blue-600 text-white border-blue-600'
+                                : state === 'done'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-white text-slate-400 border-slate-200'
+                            }`}
+                          >
+                            {state === 'active' ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : state === 'done' ? (
+                              <CheckCircle2 className="w-3 h-3" />
+                            ) : (
+                              <span className="w-3 text-center">{idx + 1}</span>
+                            )}
+                            {step.label}
+                          </span>
+                          {idx < all.length - 1 && <span className="w-4 h-px bg-slate-300" />}
+                        </li>
+                      );
+                    })}
+                  </ol>
+
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
+                    <div className="h-full w-1/3 rounded-full bg-blue-600 animate-[alsm-build-progress_1.4s_ease-in-out_infinite]" />
+                  </div>
+                  <style>{`@keyframes alsm-build-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }`}</style>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                    <span>
+                      Elapsed:{' '}
+                      <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                        {buildElapsedMs !== null ? formatElapsed(buildElapsedMs) : '--:--'}
+                      </span>
+                      {isCobol && <span className="text-slate-500"> · usually 1–5 minutes for large projects</span>}
+                    </span>
+                    <span className="text-slate-500">Status refreshes every 2 seconds</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Keep the options above unchanged while building: any change makes this artifact outdated.
+                    {includeUnitTests && ' Unit tests are enabled, which makes the build noticeably slower.'}
+                  </p>
+                </div>
+              )}
+
+              {buildStatus?.uiStatus === 'ARTIFACT_READY' && buildStatus.artifact && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-[11px] text-emerald-900 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <span className="block text-emerald-700">Artifact</span>
+                    <span className="font-semibold">
+                      {buildStatus.artifact.artifactType === 'JAVA_JAR' ? 'application.jar' : 'dist bundle'}
+                      {buildStatus.artifact.sizeBytes
+                        ? ` · ${(buildStatus.artifact.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
+                        : ''}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-emerald-700">Build time</span>
+                    <span className="font-semibold font-mono tabular-nums">
+                      {buildStatus.artifact.durationMs ? formatElapsed(buildStatus.artifact.durationMs) : '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-emerald-700">Completed</span>
+                    <span className="font-semibold">
+                      {buildStatus.artifact.completedAt
+                        ? new Date(buildStatus.artifact.completedAt).toLocaleString()
+                        : '—'}
+                    </span>
+                  </div>
+                  <p className="sm:col-span-3 text-emerald-800">
+                    Select <strong>Ready-to-Run Export</strong> below, then Generate &amp; Download Bundle.
+                  </p>
+                </div>
+              )}
 
               {!isCobol && (
                 <div>
