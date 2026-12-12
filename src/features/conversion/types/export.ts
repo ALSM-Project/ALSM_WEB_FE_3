@@ -21,6 +21,46 @@ export interface ExportFileItem {
   children?: ExportFileItem[];
 }
 
+export type ExportMode = 'source' | 'ready-to-run';
+
+export type UiBuildStatus =
+  | 'BUILD_NOT_EXECUTED'
+  | 'QUEUED'
+  | 'BUILDING'
+  | 'ARTIFACT_READY'
+  | 'ARTIFACT_OUTDATED'
+  | 'BUILD_FAILED'
+  | 'CANCELLED';
+
+export interface BuildArtifactSummary {
+  artifactId: string;
+  artifactType: string;
+  status: string;
+  fingerprint: string;
+  checksumSha256?: string;
+  sizeBytes?: number;
+  durationMs?: number;
+  exitCode?: number;
+  failureReason?: string;
+  buildLogs?: string;
+  frameworkTarget: string;
+  toolchainVersion: string;
+  createdAt: string;
+  completedAt?: string;
+}
+
+export interface BuildStatusResponse {
+  readyToRunEnabled: boolean;
+  supported: boolean;
+  unsupportedReason?: string;
+  uiStatus: UiBuildStatus;
+  currentFingerprint: string;
+  sourceSnapshotHash: string;
+  artifact?: BuildArtifactSummary;
+  cacheHit?: boolean;
+  deduplicated?: boolean;
+}
+
 export interface ExportConfiguration {
   projectId: string;
   projectName: string;
@@ -33,6 +73,8 @@ export interface ExportConfiguration {
   includeDocumentation: boolean;
   includeMigratedData?: boolean;
   selectedScreenIds: string[];
+  exportMode?: ExportMode;
+  publicApiBaseUrl?: string;
 }
 
 export interface ExportProgressStep {

@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Hammer,
   CheckCircle2,
-  FileCode,
-  Terminal,
-  RefreshCw,
-  ChevronDown,
-  ChevronRight,
-  Layers,
+  ShieldCheck,
   ArrowRight,
   Bot,
   LoaderCircle,
@@ -32,9 +26,7 @@ export interface ValidateBuildViewProps {
   projectName?: string;
   programs?: LegacyScreen[];
   onProceedToReview: (screenId?: string) => void;
-  onRebuild?: () => void;
   onRunAiValidation?: () => void | Promise<void>;
-  isBuilding?: boolean;
 }
 
 interface ProgramValidationEntry {
@@ -70,15 +62,10 @@ function formatTriggerError(err: unknown): string {
 
 export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
   projectId,
-  projectName = 'Modernized Spring Batch Project',
   programs = [],
   onProceedToReview,
-  onRebuild,
   onRunAiValidation,
-  isBuilding = false,
 }) => {
-  const [showLogs, setShowLogs] = useState(false);
-  const [activeLogTab, setActiveLogTab] = useState<'build' | 'compiler'>('build');
   const [isTriggeringAi, setIsTriggeringAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [selectedScope, setSelectedScope] = useState<string>('ALL');
@@ -300,43 +287,6 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
     ? 'Re-run AI Code Validator'
     : 'Run AI Code Validator';
 
-  // Grounded in ProjectScaffold and Maven verifyBuild output
-  const scaffoldComponents = [
-    { name: 'pom.xml', type: 'Maven Build Descriptor', status: 'Generated', desc: 'Spring Boot 3.2.x, Spring Batch 5.x, PostgreSQL/DB2 JDBC' },
-    { name: 'Application.java', type: 'Spring Boot Entry Point', status: 'Generated', desc: 'Main class with @SpringBootApplication and batch configuration' },
-    { name: 'BatchConfig.java', type: 'Spring Batch Configuration', status: 'Generated', desc: 'JobRepository, PlatformTransactionManager, and Step builders' },
-    { name: 'JobTasklets', type: 'Transpiled Program Tasklets', status: 'Generated', desc: 'RepeatStatus tasklets wrapping transpiled COBOL program state machines' },
-  ];
-
-  const buildLogLines = [
-    '[INFO] Scanning for projects...',
-    '[INFO] -------------------< com.alsm.modernized:cobol-project >--------------------',
-    '[INFO] Building ' + projectName + ' 1.0.0-SNAPSHOT',
-    '[INFO] --------------------------------[ jar ]---------------------------------',
-    '[INFO] --- maven-resources-plugin:3.3.1:resources (default-resources) @ cobol-project ---',
-    '[INFO] Copying 3 resources from src/main/resources to target/classes',
-    '[INFO] --- maven-compiler-plugin:3.11.0:compile (default-compile) @ cobol-project ---',
-    '[INFO] Changes detected - recompiling the module!',
-    '[INFO] Compiling 18 source files with javac [debug target 21] to target/classes',
-    '[INFO] Note: Processing generated state-machine dispatchers and BigDecimal precision bindings.',
-    '[INFO] ------------------------------------------------------------------------',
-    '[INFO] BUILD SUCCESS',
-    '[INFO] ------------------------------------------------------------------------',
-    '[INFO] Total time:  3.420 s',
-    '[INFO] Finished at: ' + new Date().toISOString(),
-    '[INFO] ------------------------------------------------------------------------',
-  ];
-
-  const compilerLogLines = [
-    'javac -version: javac 21.0.2',
-    'Target bytecode compliance level: 21 (LTS)',
-    'Checked: 18 / 18 Java source files clean.',
-    '0 compilation errors.',
-    '0 fatal syntax diagnostics.',
-    'State machine transition tables validated.',
-    'All program CallTarget interfaces resolved.',
-  ];
-
   return (
     <div className="space-y-6">
       {/* Header Card */}
@@ -345,14 +295,14 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
           <div>
             <div className="flex items-center space-x-2.5">
               <span className="p-2 bg-[#F0F4F8] text-[#244A70] rounded-xl border border-[#DCE3EC]">
-                <Hammer className="w-5 h-5" />
+                <ShieldCheck className="w-5 h-5" />
               </span>
               <h2 className="text-xl font-bold text-[#091E42] tracking-tight">
-                Stage 4 — Validate &amp; Build
+                Stage 4 — Validate Conversion
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-[#42526E] mt-1.5 max-w-2xl">
-              Spring Batch project scaffold assembly and Maven compiler verification (<code>ProjectScaffold</code> &amp; <code>verifyBuild</code>).
+              Run AI validation on completed conversions and review the findings before export.
             </p>
           </div>
 
@@ -366,18 +316,6 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
               {isAiRunning && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />}
               <span>{aiButtonLabel}</span>
             </Button>
-            {onRebuild && (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={onRebuild}
-                disabled={isBuilding}
-                className="space-x-1.5 text-xs font-semibold"
-              >
-                <RefreshCw className={`w-4 h-4 ${isBuilding ? 'animate-spin' : ''}`} />
-                <span>Re-run Build Verification</span>
-              </Button>
-            )}
             <Button
               type="button"
               onClick={() => onProceedToReview(preferredReviewScreenId)}
@@ -390,52 +328,12 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
         </div>
       </div>
 
-      {/* Build Status Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#D9E2EC] p-4 rounded-2xl shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#42526E]">Project Scaffold</span>
-            <span className="p-1.5 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">
-              <CheckCircle2 className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-xl font-extrabold text-[#091E42] mt-2">Passed</p>
-          <p className="text-[11px] text-[#079455] font-semibold mt-0.5">Spring Batch 5 / Maven structure written</p>
-        </div>
-
-        <div className="bg-white border border-[#D9E2EC] p-4 rounded-2xl shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#42526E]">Maven Build</span>
-            <span className="p-1.5 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">
-              <CheckCircle2 className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-xl font-extrabold text-[#091E42] mt-2">Passed</p>
-          <p className="text-[11px] text-[#079455] font-semibold mt-0.5">mvn compile exited with code 0</p>
-        </div>
-
-        <div className="bg-white border border-[#D9E2EC] p-4 rounded-2xl shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#42526E]">Java Compilation</span>
-            <span className="p-1.5 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">
-              <CheckCircle2 className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-xl font-extrabold text-[#091E42] mt-2">Clean</p>
-          <p className="text-[11px] text-[#079455] font-semibold mt-0.5">0 errors · Java bytecode verified</p>
-        </div>
-
-        <div className="bg-white border border-[#D9E2EC] p-4 rounded-2xl shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#42526E]">Artifacts</span>
-            <span className="p-1.5 bg-[#F0F4F8] text-[#244A70] rounded-lg border border-[#DCE3EC]">
-              <FileCode className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-xl font-extrabold text-[#244A70] mt-2">18 Files</p>
-          <p className="text-[11px] text-[#42526E] font-semibold mt-0.5">Java classes, configs &amp; POM</p>
-        </div>
-      </div>
+      <section aria-label="Build status" className="bg-white border border-[#D9E2EC] rounded-2xl p-4 shadow-2xs">
+        <h3 className="text-sm font-bold text-[#17263A]">Build Not Executed</h3>
+        <p className="mt-1 text-xs text-[#42526E]">
+          This stage runs AI validation. Build the exported project to verify compilation and packaging.
+        </p>
+      </section>
 
       {/* AI Code Validation Engine Card (Executes directly inside Stage 4) */}
       <div className="bg-white border border-[#DCE3EC] rounded-2xl p-5 shadow-2xs space-y-4">
@@ -467,8 +365,8 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                   >
                     <CheckCircle2 className="w-3 h-3" />
                     {summaryStats.totalFindings > 0
-                      ? `Completed · ${summaryStats.totalFindings} finding(s)`
-                      : 'Completed · All Clean'}
+                      ? `Validation Issues Found · ${summaryStats.totalFindings}`
+                      : 'Validation Completed · No findings'}
                   </span>
                 ) : summaryStats.failedCount > 0 ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
@@ -569,7 +467,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                           {entry.conversionJob ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <CheckCircle2 className="w-3 h-3" />
-                              Converted
+                              Conversion Completed
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
@@ -592,7 +490,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                           ) : run.status === ValidationRunStatus.COMPLETED ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <CheckCircle2 className="w-3 h-3" />
-                              Completed
+                              {(run.findingCount ?? 0) > 0 ? 'Validation Issues Found' : 'Validation Completed'}
                             </span>
                           ) : (
                             <span
@@ -641,108 +539,6 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
         )}
       </div>
 
-      {/* Project Scaffold Breakdown */}
-      <div className="bg-white border border-[#D9E2EC] rounded-2xl overflow-hidden shadow-2xs">
-        <div className="p-4 border-b border-[#D9E2EC] bg-[#F7F9FC] flex justify-between items-center">
-          <div className="flex items-center space-x-2">
-            <Layers className="w-4 h-4 text-[#244A70]" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#091E42]">
-              Scaffold Structure &amp; Deployment Components
-            </h3>
-          </div>
-          <span className="text-[11px] text-[#6B778C] font-mono">com.res.cobol.ProjectScaffold</span>
-        </div>
-
-        <div className="divide-y divide-[#E5EAF0]">
-          {scaffoldComponents.map((item) => (
-            <div key={item.name} className="p-4 flex items-center justify-between hover:bg-slate-50/50">
-              <div className="flex items-start space-x-3">
-                <FileCode className="w-4 h-4 text-[#244A70] mt-0.5" />
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="font-mono text-xs font-bold text-[#091E42]">{item.name}</span>
-                    <span className="text-[10px] text-[#6B778C] bg-slate-100 px-2 py-0.2 rounded font-medium">
-                      {item.type}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#42526E] mt-0.5">{item.desc}</p>
-                </div>
-              </div>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                {item.status}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Expandable Build & Compiler Logs */}
-      <div className="bg-[#0B132B] text-slate-200 rounded-2xl overflow-hidden shadow-lg border border-slate-800">
-        <div
-          onClick={() => setShowLogs(!showLogs)}
-          className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-800/50 transition-colors"
-        >
-          <div className="flex items-center space-x-2.5">
-            <Terminal className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-bold font-mono text-white">Maven Compiler &amp; Scaffold Execution Log</span>
-            <span className="text-[11px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded font-mono">
-              EXIT CODE 0
-            </span>
-          </div>
-          <div className="flex items-center space-x-2 text-xs text-slate-400">
-            <span>{showLogs ? 'Hide Output' : 'View Build Output'}</span>
-            {showLogs ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </div>
-        </div>
-
-        {showLogs && (
-          <div className="border-t border-slate-800">
-            <div className="flex border-b border-slate-800 px-4 bg-slate-900/60">
-              <button
-                type="button"
-                onClick={() => setActiveLogTab('build')}
-                className={`py-2 px-3 text-xs font-mono font-semibold border-b-2 transition-colors ${
-                  activeLogTab === 'build'
-                    ? 'border-emerald-400 text-emerald-400'
-                    : 'border-transparent text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                mvn compile
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveLogTab('compiler')}
-                className={`py-2 px-3 text-xs font-mono font-semibold border-b-2 transition-colors ${
-                  activeLogTab === 'compiler'
-                    ? 'border-emerald-400 text-emerald-400'
-                    : 'border-transparent text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                javac diagnostics
-              </button>
-            </div>
-
-            <div className="p-4 font-mono text-[11px] leading-relaxed max-h-80 overflow-y-auto space-y-1">
-              {(activeLogTab === 'build' ? buildLogLines : compilerLogLines).map((line, idx) => (
-                <div
-                  key={idx}
-                  className={
-                    line.includes('BUILD SUCCESS') || line.includes('clean')
-                      ? 'text-emerald-400 font-bold'
-                      : line.includes('[ERROR]')
-                      ? 'text-rose-400'
-                      : line.includes('[WARNING]')
-                      ? 'text-amber-300'
-                      : 'text-slate-300'
-                  }
-                >
-                  {line}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 };

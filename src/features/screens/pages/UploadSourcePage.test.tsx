@@ -172,7 +172,12 @@ describe('UploadSourcePage - loaded files adapted to project type', () => {
     fireEvent.change(fileInput, { target: { files: [zipFile] } });
 
     await waitFor(() => {
-      expect(mocks.uploadSource).toHaveBeenCalledWith('proj-acme', [zipFile], expect.any(Function));
+      expect(mocks.uploadSource).toHaveBeenCalledWith(
+        'proj-acme',
+        [zipFile],
+        expect.any(Function),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
+      );
     });
 
     expect(await screen.findByText('CALC.cbl')).toBeInTheDocument();

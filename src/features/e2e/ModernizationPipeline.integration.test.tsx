@@ -195,6 +195,13 @@ describe('ALSM_WEB_FE_3 End-to-End Workflow Integration', () => {
       },
     });
 
+    vi.mocked(exportService.getBuildStatus).mockResolvedValue({
+      readyToRunEnabled: false,
+      supported: true,
+      uiStatus: 'BUILD_NOT_EXECUTED',
+      currentFingerprint: 'test-build',
+      sourceSnapshotHash: 'test-source',
+    });
     vi.mocked(exportService.downloadZipBundleFromApi).mockResolvedValue(
       new Blob(['zip-binary-data'], { type: 'application/zip' })
     );

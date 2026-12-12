@@ -14,6 +14,11 @@ import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
 import { getCachedProjectConversionType } from '@/shared/utils/projectCache';
 import { getSavedCobolStage } from '../utils/cobolStage';
 import { usePersistedPagination } from '@/shared/hooks/usePersistedPagination';
+import {
+  newClientId,
+  runResilientBatchUpload,
+  type ResilientFileStatus,
+} from '@/features/conversion/utils/resilientUpload';
 
 /** Source types that are uploaded and listed as programs rather than screens. */
 const PROGRAM_TYPES = new Set(['COBOL', 'RPG']);
@@ -200,6 +205,16 @@ export const UploadSourcePage: React.FC = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadLabel, setUploadLabel] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [resilientItems, setResilientItems] = useState<
+    Array<{
+      clientFileId: string;
+      file: File;
+      status: ResilientFileStatus;
+      progress: number;
+      error?: string;
+    }>
+  >([]);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -247,14 +262,6 @@ export const UploadSourcePage: React.FC = () => {
       handleFiles(Array.from(e.dataTransfer.files), true);
     }
   };
-
-  const failedRow = (file: File): SourceFile => ({
-    id: `file-${Date.now()}-${Math.random()}`,
-    fileName: file.name,
-    sizeKb: Math.round(file.size / 1024),
-    uploadedAt: 'Just now',
-    status: 'Failed to parse',
-  });
 
   const handleFiles = (files: File[], isFromFolderOrDrop = false) => {
     if (!files || files.length === 0) return;
@@ -331,9 +338,31 @@ export const UploadSourcePage: React.FC = () => {
     return handleUploadBundle(filesToUpload);
   };
 
-  /** Real upload: the file(s) are stored by the backend and the returned inputReference is
-   * what conversion jobs use — works for both single files, folders, and ZIP archives. */
-  const handleUploadBundle = async (files: File[]) => {
+  const handleCancelRemainingUploads = () => {
+    uploadAbortRef.current?.abort();
+  };
+
+  const handleRetryFailedUploads = () => {
+    const retryFiles = resilientItems
+      .filter((item) => item.status === 'UPLOAD_FAILED' || item.status === 'CANCELLED')
+      .map((item) => item.file);
+    if (retryFiles.length > 0) {
+      void handleUploadBundle(retryFiles, true);
+    }
+  };
+
+  /** Real upload: bounded batching + idempotent retry + session reconciliation. */
+  const handleUploadBundle = async (files: File[], isRetryFailed = false) => {
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+
+    const batchItems = files.map((file) => ({
+      clientFileId: newClientId(),
+      file,
+      status: 'QUEUED' as ResilientFileStatus,
+      progress: 0,
+    }));
+
     setIsUploading(true);
     setUploadError(null);
     setUploadProgress(0);
@@ -342,32 +371,113 @@ export const UploadSourcePage: React.FC = () => {
         ? `Uploading ${files.length} files…`
         : `Uploading ${files[0].name}…`,
     );
+    setResilientItems((prev) =>
+      isRetryFailed
+        ? [
+            ...prev.filter((p) => p.status !== 'UPLOAD_FAILED' && p.status !== 'CANCELLED'),
+            ...batchItems,
+          ]
+        : batchItems,
+    );
+
     try {
-      const result = await conversionService.uploadSource(activeProjectId, files, setUploadProgress);
-      const screenByName = new Map(result.screens.map((s) => [s.name, s]));
-      const newRows: SourceFile[] = (result.files.length > 0
-        ? result.files.map((f) => ({
-            id: `file-${Date.now()}-${Math.random()}`,
-            fileName: f.name,
-            sizeKb: Math.round(f.sizeBytes / 1024),
-            uploadedAt: 'Just now',
-            status: (screenByName.get(f.name)?.status as any) || 'Ready',
-            inputReference: result.inputReference,
-            screenId: screenByName.get(f.name)?.id,
-          }))
-        : result.screens.map((s) => ({
-            id: s.id,
-            fileName: s.name,
-            sizeKb: (s as any).sizeKb ?? 10,
-            uploadedAt: 'Just now',
-            status: (s.status as any) || 'Ready',
-            inputReference: result.inputReference,
-            screenId: s.id,
-          })));
-      if (isProgramProject) {
-        setProgramFiles((prev) => [...newRows, ...prev]);
-      } else {
-        setScreenFiles((prev) => [...newRows, ...prev]);
+      const outcome = await runResilientBatchUpload({
+        items: batchItems,
+        signal: controller.signal,
+        createSession:
+          typeof conversionService.createUploadSession === 'function'
+            ? (items) =>
+                conversionService.createUploadSession(
+                  activeProjectId,
+                  items.map((i) => ({
+                    clientFileId: i.clientFileId,
+                    fileName: i.file.name,
+                    relativePath: (i.file as any).webkitRelativePath || i.file.name,
+                    sizeBytes: i.file.size,
+                  })),
+                )
+            : undefined,
+        getSession:
+          typeof conversionService.getUploadSession === 'function'
+            ? (sid) => conversionService.getUploadSession(activeProjectId, sid)
+            : undefined,
+        finalizeSession:
+          typeof conversionService.finalizeUploadSession === 'function'
+            ? (sid) => conversionService.finalizeUploadSession(activeProjectId, sid)
+            : undefined,
+        cancelSession:
+          typeof conversionService.cancelUploadSession === 'function'
+            ? (sid) => conversionService.cancelUploadSession(activeProjectId, sid)
+            : undefined,
+        uploadBatch: ({ batch, sessionId, deferDependencyAnalysis, signal, onBatchProgress }) =>
+          conversionService.uploadSource(
+            activeProjectId,
+            batch.items.map((i) => i.file),
+            onBatchProgress,
+            {
+              sessionId,
+              batchId: batch.batchId,
+              idempotencyKey: batch.idempotencyKey,
+              deferDependencyAnalysis,
+              signal,
+            },
+          ),
+        onFileStateChange: (ids, status, progress, errorMessage) => {
+          const idSet = new Set(ids);
+          setResilientItems((prev) =>
+            prev.map((item) =>
+              idSet.has(item.clientFileId)
+                ? {
+                    ...item,
+                    status,
+                    progress: progress ?? item.progress,
+                    error: errorMessage,
+                  }
+                : item,
+            ),
+          );
+        },
+        onOverallProgress: setUploadProgress,
+        onBatchSucceeded: (result) => {
+          const screenByName = new Map(result.screens.map((s) => [s.name, s]));
+          const newRows: SourceFile[] =
+            result.files.length > 0
+              ? result.files.map((f) => ({
+                  id: `file-${Date.now()}-${Math.random()}`,
+                  fileName: f.name,
+                  sizeKb: Math.round(f.sizeBytes / 1024),
+                  uploadedAt: 'Just now',
+                  status: (screenByName.get(f.name)?.status as any) || 'Ready',
+                  inputReference: result.inputReference,
+                  screenId: screenByName.get(f.name)?.id,
+                }))
+              : result.screens.map((s) => ({
+                  id: s.id,
+                  fileName: s.name,
+                  sizeKb: (s as any).sizeKb ?? 10,
+                  uploadedAt: 'Just now',
+                  status: (s.status as any) || 'Ready',
+                  inputReference: result.inputReference,
+                  screenId: s.id,
+                }));
+          if (isProgramProject) {
+            setProgramFiles((prev) => [...newRows, ...prev]);
+          } else {
+            setScreenFiles((prev) => [...newRows, ...prev]);
+          }
+        },
+      });
+
+      if (outcome.failedIds.length > 0 && outcome.firstError) {
+        const err = outcome.firstError as any;
+        const message =
+          err?.response?.data?.message ||
+          (err instanceof Error ? err.message : 'Some files failed to upload.');
+        setUploadError(message);
+      } else if (outcome.cancelledIds.length > 0) {
+        setUploadError(
+          `Upload cancelled (${outcome.succeededIds.length} uploaded, ${outcome.cancelledIds.length} cancelled).`,
+        );
       }
     } catch (err: unknown) {
       console.error('Failed to upload source files', err);
@@ -375,13 +485,8 @@ export const UploadSourcePage: React.FC = () => {
         (err as any)?.response?.data?.message ||
         (err instanceof Error ? err.message : 'Failed to upload these files.');
       setUploadError(message);
-      const failedRows = files.map(failedRow);
-      if (isProgramProject) {
-        setProgramFiles((prev) => [...failedRows, ...prev]);
-      } else {
-        setScreenFiles((prev) => [...failedRows, ...prev]);
-      }
     } finally {
+      uploadAbortRef.current = null;
       setIsUploading(false);
       setUploadProgress(0);
       setUploadLabel('');
@@ -644,19 +749,70 @@ export const UploadSourcePage: React.FC = () => {
       </Modal>
 
       {uploadError && (
-        <div className="bg-rose-50 border border-rose-200 p-4 rounded-xl text-rose-700 text-xs font-medium flex items-start space-x-3">
-          <AlertCircle className="w-5 h-5 flex-shrink-0" />
-          <span>{uploadError}</span>
+        <div className="bg-rose-50 border border-rose-200 p-4 rounded-xl text-rose-700 text-xs font-medium flex items-center justify-between gap-3">
+          <div className="flex items-start space-x-3">
+            <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            <span>{uploadError}</span>
+          </div>
+          {!isUploading &&
+            resilientItems.some(
+              (item) => item.status === 'UPLOAD_FAILED' || item.status === 'CANCELLED',
+            ) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRetryFailedUploads}
+                className="shrink-0 border-rose-300 text-rose-700 hover:bg-rose-100 text-xs font-semibold"
+              >
+                Retry Failed Files
+              </Button>
+            )}
         </div>
       )}
 
       {isUploading && (
         <div className="bg-white border border-slate-200 p-4 rounded-xl space-y-2 shadow-sm">
-          <div className="flex justify-between text-xs font-semibold">
+          <div className="flex justify-between items-center text-xs font-semibold">
             <span className="text-brand-600">{uploadLabel || 'Uploading…'}</span>
-            <span className="text-slate-700">{uploadProgress}%</span>
+            <div className="flex items-center space-x-3">
+              <span className="text-slate-700">{uploadProgress}%</span>
+              <button
+                type="button"
+                onClick={handleCancelRemainingUploads}
+                className="text-rose-600 hover:text-rose-700 font-semibold underline cursor-pointer"
+              >
+                Cancel Remaining Uploads
+              </button>
+            </div>
           </div>
           <ProgressBar progress={uploadProgress} color="indigo" />
+        </div>
+      )}
+
+      {resilientItems.some(
+        (item) =>
+          item.status === 'QUEUED' ||
+          item.status === 'UPLOADING' ||
+          item.status === 'RETRYING' ||
+          item.status === 'PROCESSING' ||
+          item.status === 'UPLOAD_FAILED' ||
+          item.status === 'PARSE_FAILED' ||
+          item.status === 'CANCELLED',
+      ) && (
+        <div className="bg-white border border-[#D9E2EC] rounded-xl p-4 space-y-2">
+          <div className="text-xs font-bold text-[#091E42]">
+            Upload Transfer & Processing Status ({resilientItems.filter((i) => i.status === 'COMPLETED' || i.status === 'UPLOADED').length}/{resilientItems.length} succeeded)
+          </div>
+          <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 text-xs">
+            {resilientItems.map((item) => (
+              <div key={item.clientFileId} className="py-1.5 flex items-center justify-between gap-3">
+                <span className="truncate font-medium text-slate-700">{item.file.name}</span>
+                <span className="shrink-0 font-mono text-[11px] text-slate-600">
+                  {item.status.replace('_', ' ')}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

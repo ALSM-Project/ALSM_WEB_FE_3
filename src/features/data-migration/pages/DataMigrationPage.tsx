@@ -41,7 +41,7 @@ export const DataMigrationPage: React.FC = () => {
       : fromStage === 'convert'
       ? 'Stage 3 of 6 • Convert to Java'
       : fromStage === 'validate'
-      ? 'Stage 4 of 6 • Validate & Build'
+      ? 'Stage 4 of 6 • Validate Conversion'
       : fromStage === 'review'
       ? 'Stage 5 of 6 • Review Results'
       : null;

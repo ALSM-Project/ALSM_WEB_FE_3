@@ -105,6 +105,31 @@ export class ConversionService {
     }
   }
 
+  async createUploadSession(
+    projectId: string,
+    files: { clientFileId: string; fileName: string; relativePath?: string; sizeBytes: number }[],
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.post(`/projects/${projectId}/conversion-sources/sessions`, { files });
+  }
+
+  async getUploadSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.get(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}`);
+  }
+
+  async finalizeUploadSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.post(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}/finalize`);
+  }
+
+  async cancelUploadSession(projectId: string, sessionId: string): Promise<void> {
+    await apiClient.post(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}/cancel`);
+  }
+
   /** Uploads real legacy source files (BMS/DSPF or COBOL + copybooks) to the backend. The
    * backend persists both the file bytes and a real Screen record per uploaded program/screen —
    * nothing is simulated and nothing needs to be re-registered client-side afterward. */
@@ -112,13 +137,29 @@ export class ConversionService {
     projectId: string,
     files: File[],
     onUploadProgress?: (percent: number) => void,
-    options?: { classifyDataFiles?: boolean },
+    options?: {
+      classifyDataFiles?: boolean;
+      sessionId?: string;
+      batchId?: string;
+      idempotencyKey?: string;
+      deferDependencyAnalysis?: boolean;
+      signal?: AbortSignal;
+      timeout?: number;
+    },
   ): Promise<UploadConversionSourceResult> {
     const form = new FormData();
     files.forEach((file) => form.append('files', file));
-    const url = options?.classifyDataFiles
-      ? `/projects/${projectId}/conversion-sources?classifyDataFiles=true`
+    const params = new URLSearchParams();
+    if (options?.classifyDataFiles) params.set('classifyDataFiles', 'true');
+    if (options?.deferDependencyAnalysis) params.set('deferDependencyAnalysis', 'true');
+    const qs = params.toString();
+    const url = qs
+      ? `/projects/${projectId}/conversion-sources?${qs}`
       : `/projects/${projectId}/conversion-sources`;
+    const headers: Record<string, string> = {};
+    if (options?.sessionId) headers['x-upload-session-id'] = options.sessionId;
+    if (options?.batchId) headers['x-upload-batch-id'] = options.batchId;
+    if (options?.idempotencyKey) headers['x-idempotency-key'] = options.idempotencyKey;
     const response = await apiClient.postForm<{
       inputReference: string;
       files: { name: string; sizeBytes: number }[];
@@ -126,6 +167,9 @@ export class ConversionService {
       detectedDataEntries?: string[];
       dataDatasets?: { id: string; fileName: string; status: string }[];
     }>(url, form, {
+      ...(Object.keys(headers).length > 0 ? { headers } : {}),
+      ...(options?.signal ? { signal: options.signal } : {}),
+      ...(options?.timeout !== undefined ? { timeout: options.timeout } : {}),
       onUploadProgress: (event: AxiosProgressEvent) => {
         if (!onUploadProgress || !event.total) return;
         onUploadProgress(Math.round((event.loaded / event.total) * 100));
