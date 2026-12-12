@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, AlertTriangle, Clock, Check } from 'lucide-react';
+import { Layers, AlertTriangle, Clock, Check, XCircle, Loader2 } from 'lucide-react';
 
 export interface TranspilerPassMetric {
   name: string;
@@ -13,87 +13,124 @@ export interface TranspilerPassMetric {
 }
 
 interface CobolTranspilerPipelineProps {
-  totalFiles: number;
   programsCount: number;
-  copybooksCount: number;
-  mainProgramsCount: number;
-  subprogramsCount: number;
+  convertedCount: number;
+  failedCount: number;
+  processingCount: number;
   missingCopybooks?: string[];
   diagnosticsWarnings?: string[];
-  isConverting?: boolean;
 }
 
 export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = ({
-  totalFiles,
   programsCount,
-  copybooksCount,
-  mainProgramsCount,
-  subprogramsCount,
+  convertedCount,
+  failedCount,
+  processingCount,
   missingCopybooks = [],
   diagnosticsWarnings = [],
 }) => {
+  const hasPrograms = programsCount > 0;
+  const allConverted = hasPrograms && convertedCount === programsCount && failedCount === 0 && processingCount === 0;
+
+  const executionStatus: TranspilerPassMetric['status'] = !hasPrograms
+    ? 'PENDING'
+    : processingCount > 0
+    ? 'RUNNING'
+    : failedCount > 0
+    ? 'FAILED'
+    : allConverted
+    ? 'COMPLETED'
+    : 'PENDING';
+
+  const headerBadge = !hasPrograms
+    ? { dot: 'bg-slate-400', text: 'No programs uploaded' }
+    : processingCount > 0
+    ? { dot: 'bg-blue-500 animate-pulse', text: `Converting (${processingCount} in progress)` }
+    : failedCount > 0
+    ? { dot: 'bg-rose-500', text: `${failedCount} program(s) failed` }
+    : allConverted
+    ? { dot: 'bg-emerald-500', text: `All ${programsCount} programs ready` }
+    : { dot: 'bg-amber-500', text: `${programsCount - convertedCount} pending conversion` };
+
   const passes: TranspilerPassMetric[] = [
     {
       passNumber: 'Pass 1',
       name: 'Project Index & Normalization',
       description: 'Scans source directory, detects MS932/UTF-8 encodings, identifies CICS commands, and indexes program-to-copybook dependencies.',
-      status: totalFiles > 0 ? 'COMPLETED' : 'PENDING',
-      summary: totalFiles > 0
-        ? `Indexed ${totalFiles} total source files (${programsCount} programs, ${copybooksCount} copybooks). UTF-8 normalized.`
+      status: hasPrograms ? 'COMPLETED' : 'PENDING',
+      summary: hasPrograms
+        ? `${programsCount} COBOL program(s) registered in workspace.`
         : 'Awaiting source file ingestion.',
       errors: 0,
       warnings: 0,
-      durationMs: totalFiles > 0 ? 120 : undefined,
     },
     {
       passNumber: 'Pass 2.1',
       name: 'Preprocessing',
       description: 'Resolves COPY statements, COPY REPLACING tokens, REPLACE directives, and EXEC SQL INCLUDE definitions.',
-      status: missingCopybooks.length > 0 ? 'WARNING' : totalFiles > 0 ? 'COMPLETED' : 'PENDING',
+      status: missingCopybooks.length > 0 ? 'WARNING' : executionStatus,
       summary: missingCopybooks.length > 0
-        ? `Resolved copybook inclusions. ${missingCopybooks.length} unresolved external copybooks detected.`
-        : totalFiles > 0
-        ? `Successfully expanded copybooks and replaced text tokens across all ${programsCount} programs.`
+        ? `${missingCopybooks.length} unresolved external copybook(s) detected.`
+        : processingCount > 0
+        ? `Expanding copybooks across ${processingCount} active program(s)...`
+        : allConverted
+        ? `Copybook preprocessing completed for all ${programsCount} program(s).`
+        : hasPrograms
+        ? 'Executes during Convert to Java.'
         : 'Pending project indexing.',
-      errors: 0,
+      errors: failedCount,
       warnings: missingCopybooks.length,
-      durationMs: totalFiles > 0 ? 340 : undefined,
     },
     {
       passNumber: 'Pass 2.2',
       name: 'AST Parsing (JavaCC)',
       description: 'Generates JavaCC CompilationUnit Abstract Syntax Trees for IDENTIFICATION, ENVIRONMENT, DATA, and PROCEDURE divisions.',
-      status: totalFiles > 0 ? 'COMPLETED' : 'PENDING',
-      summary: totalFiles > 0
-        ? `Constructed deterministic ASTs for ${programsCount} programs (${mainProgramsCount} mains, ${subprogramsCount} subprograms).`
+      status: executionStatus,
+      summary: failedCount > 0
+        ? `${failedCount} program(s) failed parsing/conversion; ${convertedCount} succeeded.`
+        : processingCount > 0
+        ? `Parsing ${processingCount} program(s) (${convertedCount}/${programsCount} completed)...`
+        : allConverted
+        ? `Parsed ASTs for all ${programsCount} program(s) with 0 errors.`
+        : hasPrograms
+        ? 'Executes during Convert to Java.'
         : 'Pending preprocessing pass.',
-      errors: 0,
+      errors: failedCount,
       warnings: diagnosticsWarnings.length,
-      durationMs: totalFiles > 0 ? 580 : undefined,
     },
     {
       passNumber: 'Pass 2.3',
       name: 'Symbol Resolution',
       description: 'Populates SymbolTable (CobolFillTable), processes PIC / OCCURS / REDEFINES clauses, and calculates byte offset alignments.',
-      status: totalFiles > 0 ? 'COMPLETED' : 'PENDING',
-      summary: totalFiles > 0
-        ? 'Calculated byte lengths, binary offsets, and REDEFINES group hierarchies for all working-storage records.'
+      status: executionStatus,
+      summary: allConverted
+        ? `Symbol resolution completed for ${convertedCount} program(s).`
+        : processingCount > 0
+        ? 'Resolving working-storage symbols for active conversions...'
+        : failedCount > 0
+        ? `${convertedCount} resolved, ${failedCount} failed.`
+        : hasPrograms
+        ? 'Executes during Convert to Java.'
         : 'Pending syntax parsing.',
-      errors: 0,
+      errors: failedCount,
       warnings: 0,
-      durationMs: totalFiles > 0 ? 210 : undefined,
     },
     {
       passNumber: 'Pass 2.4',
       name: 'Control Flow Analysis',
       description: 'Analyzes paragraph graphs (CobolRecode), performs dead-code elimination, and traces PERFORM / GO TO execution paths.',
-      status: totalFiles > 0 ? 'COMPLETED' : 'PENDING',
-      summary: totalFiles > 0
-        ? 'Constructed paragraph execution trees and state machine dispatch pathways for Java transpilation.'
+      status: executionStatus,
+      summary: allConverted
+        ? `Control flow analysis completed for ${convertedCount} program(s).`
+        : processingCount > 0
+        ? 'Analyzing paragraph control flow for active conversions...'
+        : failedCount > 0
+        ? `${convertedCount} analyzed, ${failedCount} failed.`
+        : hasPrograms
+        ? 'Executes during Convert to Java.'
         : 'Pending symbol resolution.',
-      errors: 0,
+      errors: failedCount,
       warnings: 0,
-      durationMs: totalFiles > 0 ? 190 : undefined,
     },
   ];
 
@@ -112,8 +149,8 @@ export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = (
           </p>
         </div>
         <div className="inline-flex items-center space-x-2 px-3 py-1 bg-white border border-[#D9E2EC] rounded-full text-xs font-semibold text-[#091E42]">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Project Ready for Transpilation</span>
+          <span className={`w-2 h-2 rounded-full ${headerBadge.dot}`} />
+          <span>{headerBadge.text}</span>
         </div>
       </div>
 
@@ -121,6 +158,8 @@ export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = (
         {passes.map((pass) => {
           const isWarning = pass.status === 'WARNING';
           const isCompleted = pass.status === 'COMPLETED';
+          const isFailed = pass.status === 'FAILED';
+          const isRunning = pass.status === 'RUNNING';
 
           return (
             <div key={pass.passNumber} className="p-4 sm:p-5 hover:bg-slate-50/60 transition-colors">
@@ -130,6 +169,14 @@ export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = (
                     {isCompleted ? (
                       <div className="w-6 h-6 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 flex items-center justify-center">
                         <Check className="w-3.5 h-3.5 stroke-2" />
+                      </div>
+                    ) : isFailed ? (
+                      <div className="w-6 h-6 rounded-full bg-rose-50 border border-rose-300 text-rose-700 flex items-center justify-center">
+                        <XCircle className="w-3.5 h-3.5 stroke-2" />
+                      </div>
+                    ) : isRunning ? (
+                      <div className="w-6 h-6 rounded-full bg-blue-50 border border-blue-300 text-blue-700 flex items-center justify-center">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       </div>
                     ) : isWarning ? (
                       <div className="w-6 h-6 rounded-full bg-amber-50 border border-amber-300 text-amber-700 flex items-center justify-center">
@@ -161,6 +208,10 @@ export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = (
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
                       isCompleted
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : isFailed
+                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                        : isRunning
+                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
                         : isWarning
                         ? 'bg-amber-50 text-amber-700 border border-amber-200'
                         : 'bg-slate-100 text-slate-600'

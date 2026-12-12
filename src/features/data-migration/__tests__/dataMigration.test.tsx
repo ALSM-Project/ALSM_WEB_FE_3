@@ -20,6 +20,7 @@ vi.mock('../services/dataMigration.service', () => ({
     triggerTransform: mocks.triggerTransform,
     uploadDatasets: vi.fn(),
     updateMapping: vi.fn(),
+    confirmAllMappings: vi.fn(),
     previewDataset: vi.fn(),
     getJob: vi.fn(),
     cancelJob: vi.fn(),
@@ -257,7 +258,10 @@ describe('VSAM Data Migration UI Components', () => {
       ],
       jobs: [],
     });
-    vi.mocked(dataMigrationService.updateMapping).mockResolvedValue({} as any);
+    vi.mocked(dataMigrationService.confirmAllMappings).mockImplementation(async () => ({
+      updatedCount: 1,
+      overview: await mocks.getOverview(),
+    }));
     mocks.triggerTransform.mockResolvedValue({ id: 'job-batch-1' });
 
     render(
@@ -272,14 +276,9 @@ describe('VSAM Data Migration UI Components', () => {
     fireEvent.click(transformBtn);
 
     await waitFor(() => {
-      expect(dataMigrationService.updateMapping).toHaveBeenCalledWith(
-        'proj-1',
-        'ds-pending',
-        expect.objectContaining({
-          targetTableName: 'transaction_category_balances',
-          duplicatePolicy: 'SKIP_DUPLICATES',
-        }),
-      );
+      // A single batch request replaces one PATCH per dataset.
+      expect(dataMigrationService.confirmAllMappings).toHaveBeenCalledWith('proj-1', 'SKIP_DUPLICATES');
+      expect(dataMigrationService.updateMapping).not.toHaveBeenCalled();
       expect(mocks.triggerTransform).toHaveBeenCalledWith('proj-1', {
         duplicatePolicy: 'SKIP_DUPLICATES',
       });

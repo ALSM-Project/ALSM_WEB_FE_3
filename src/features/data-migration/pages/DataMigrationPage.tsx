@@ -91,22 +91,26 @@ export const DataMigrationPage: React.FC = () => {
         dataMigrationService.getOverview(projectId),
       ]);
       setProject(proj);
-      setOverview(data);
-      const currentDs =
-        data.datasets.find((d) => d.id === selectedDatasetId) ?? data.datasets[0] ?? null;
-      if (currentDs) {
-        setSelectedDatasetId(currentDs.id);
-        setCopybookId(currentDs.mapping?.copybookId || data.copybooks[0]?.id || '');
-        setTargetTableName(currentDs.mapping?.targetTableName || data.targetTables[0]?.tableName || '');
-        setFormatMode(currentDs.mapping?.formatMode || currentDs.detectedFormat || 'FIXED_WIDTH_LINE');
-        setDuplicatePolicy(currentDs.mapping?.duplicatePolicy || 'REJECT_ON_CONFLICT');
-        setAllowTrimmedFiller(currentDs.mapping?.allowTrimmedTrailingFiller ?? true);
-      }
+      applyOverview(data);
     } catch (err: unknown) {
       const msg = (err as any)?.response?.data?.message || (err instanceof Error ? err.message : 'Failed to load data migration workspace');
       setErrorMsg(msg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const applyOverview = (data: ProjectDataMigrationOverview) => {
+    setOverview(data);
+    const currentDs =
+      data.datasets.find((d) => d.id === selectedDatasetId) ?? data.datasets[0] ?? null;
+    if (currentDs) {
+      setSelectedDatasetId(currentDs.id);
+      setCopybookId(currentDs.mapping?.copybookId || data.copybooks[0]?.id || '');
+      setTargetTableName(currentDs.mapping?.targetTableName || data.targetTables[0]?.tableName || '');
+      setFormatMode(currentDs.mapping?.formatMode || currentDs.detectedFormat || 'FIXED_WIDTH_LINE');
+      setDuplicatePolicy(currentDs.mapping?.duplicatePolicy || 'REJECT_ON_CONFLICT');
+      setAllowTrimmedFiller(currentDs.mapping?.allowTrimmedTrailingFiller ?? true);
     }
   };
 
@@ -220,33 +224,17 @@ export const DataMigrationPage: React.FC = () => {
     }
   };
 
+  /** One request: the backend confirms every suggested mapping and returns the refreshed overview. */
   const confirmAllSuggestedMappings = async (policy: DuplicatePolicy): Promise<number> => {
-    const all = overview?.datasets ?? [];
-    const unmapped = all.filter((d) => !d.mapping);
+    const unmapped = (overview?.datasets ?? []).filter((d) => !d.mapping);
     if (unmapped.length > 0) {
       throw new Error(
         `Please select a copybook & target table first for: ${unmapped.map((u) => u.fileName).join(', ')}`,
       );
     }
-    const toUpdate = all.filter(
-      (d) =>
-        d.mapping &&
-        (d.status === 'PENDING_MAPPING' ||
-          d.status === 'UPLOADED' ||
-          d.mapping.duplicatePolicy !== policy),
-    );
-    await Promise.all(
-      toUpdate.map((d) =>
-        dataMigrationService.updateMapping(projectId, d.id, {
-          copybookId: d.mapping!.formatMode === 'CSV' ? 'CSV_HEADER' : d.mapping!.copybookId,
-          targetTableName: d.mapping!.targetTableName,
-          formatMode: d.mapping!.formatMode,
-          duplicatePolicy: policy,
-          allowTrimmedTrailingFiller: d.mapping!.allowTrimmedTrailingFiller ?? true,
-        }),
-      ),
-    );
-    return toUpdate.length;
+    const { updatedCount, overview: refreshed } = await dataMigrationService.confirmAllMappings(projectId, policy);
+    applyOverview(refreshed);
+    return updatedCount;
   };
 
   const handleConfirmAllMappings = async () => {
@@ -260,7 +248,6 @@ export const DataMigrationPage: React.FC = () => {
           ? `Confirmed mappings for ${updatedCount} dataset(s) using policy "${batchPolicy}".`
           : 'All datasets already have confirmed mappings.',
       );
-      await loadAll();
     } catch (err: unknown) {
       setErrorMsg(extractErrorMessage(err, 'Could not confirm all mappings'));
     } finally {

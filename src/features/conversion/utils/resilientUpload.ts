@@ -45,9 +45,9 @@ export interface ResilientBatch<T extends UploadBatchItem> {
   totalBytes: number;
 }
 
-export const MAX_FILES_PER_BATCH = 10;
+export const MAX_FILES_PER_BATCH = 50;
 export const MAX_BATCH_BYTES = 5 * 1024 * 1024;
-export const MAX_CONCURRENT_BATCHES = 2;
+export const MAX_CONCURRENT_BATCHES = 3;
 export const MAX_TRANSIENT_RETRIES = 3;
 const BASE_BACKOFF_MS = [1000, 2000, 4000];
 

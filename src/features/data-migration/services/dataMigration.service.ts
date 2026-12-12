@@ -62,6 +62,17 @@ export const dataMigrationService = {
     return apiClient.post(`/projects/${projectId}/data-migration/datasets/${datasetId}/validate`, {});
   },
 
+  /** Confirms every dataset's suggested mapping in one request and returns the refreshed overview. */
+  confirmAllMappings(
+    projectId: string,
+    duplicatePolicy: DuplicatePolicy,
+  ): Promise<{ updatedCount: number; overview: ProjectDataMigrationOverview }> {
+    return apiClient.post<{ updatedCount: number; overview: ProjectDataMigrationOverview }>(
+      `/projects/${projectId}/data-migration/mappings/confirm-all`,
+      { duplicatePolicy },
+    );
+  },
+
   triggerTransform(
     projectId: string,
     body: { datasetIds?: string[]; duplicatePolicy?: DuplicatePolicy } = {},
