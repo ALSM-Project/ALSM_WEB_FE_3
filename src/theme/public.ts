@@ -6,45 +6,42 @@ export const web1PublicTheme = {
   name: 'ALSM Web1 Public Theme (Pure White)',
   colors: {
     primary: {
-      default: '#0652CC',
-      hover: '#0655FF',
-      light: '#E8F1FF',
-      dark: '#043CA1',
-      ring: 'rgba(6, 82, 204, 0.25)',
+      default: 'var(--color-primary)',
+      hover: 'var(--color-primary-hover)',
+      light: 'var(--color-selected)',
+      dark: 'var(--color-primary-active)',
+      ring: 'var(--color-focus)',
     },
     secondary: {
-      default: '#091E42',
-      hover: '#020817',
+      default: 'var(--brand-primary)',
+      hover: 'var(--brand-deep)',
       light: '#F4F5F7',
     },
-    accent: {
-      cyan: '#22D3EE',
-      violet: '#8B5CF6',
-    },
+    accent: { brand: 'var(--brand-accent)' },
     background: {
       main: '#FFFFFF', // Pure White matching main landing page background
       subtle: '#FFFFFF',
-      dark: '#020817',
+      dark: 'var(--brand-deep)',
       sidebar: '#FFFFFF', // Light Clean Sidebar matching main page topbar
     },
     surface: {
       card: '#FFFFFF',
       cardHover: '#FAFCFF',
-      darkCard: '#091E42',
+      darkCard: 'var(--color-primary)',
       modal: '#FFFFFF',
     },
     text: {
-      primary: '#091E42',
-      secondary: '#42526E',
-      muted: '#6B778C',
+      primary: 'var(--color-primary)',
+      secondary: 'var(--color-text-secondary)',
+      muted: 'var(--brand-accent)',
       inverse: '#FFFFFF',
-      brand: '#0652CC',
+      brand: 'var(--color-primary)',
     },
     border: {
-      default: '#E5EAF0',
-      light: '#F0F4F8',
-      strong: '#D9E2EC',
-      brand: '#0652CC',
+      default: 'var(--brand-border)',
+      light: 'var(--brand-surface)',
+      strong: 'var(--brand-border)',
+      brand: 'var(--color-primary)',
     },
     status: {
       success: {
@@ -66,17 +63,17 @@ export const web1PublicTheme = {
         dot: '#EF4444',
       },
       info: {
-        bg: '#E8F1FF',
-        text: '#0652CC',
-        border: '#B2CCFF',
-        dot: '#0652CC',
+        bg: 'var(--color-info-subtle)',
+        text: 'var(--color-info)',
+        border: 'var(--color-info-border)',
+        dot: 'var(--color-info)',
       },
     },
   },
   shadows: {
-    card: '0 4px 20px rgba(9, 30, 66, 0.04)',
-    cardHover: '0 10px 30px rgba(6, 82, 204, 0.08)',
-    modal: '0 20px 60px rgba(9, 30, 66, 0.12)',
+    card: '0 4px 20px rgb(var(--color-primary-rgb)/0.04)',
+    cardHover: '0 10px 30px rgb(var(--color-primary-rgb)/0.08)',
+    modal: '0 20px 60px rgb(var(--color-primary-rgb)/0.12)',
   },
 };
 

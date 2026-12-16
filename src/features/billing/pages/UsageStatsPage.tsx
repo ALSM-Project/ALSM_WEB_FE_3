@@ -142,6 +142,18 @@ const MonthlyChart: React.FC<MonthlyChartProps> = ({ data }) => {
   );
 };
 
+const ENDED = 'bg-rose-50 text-rose-700 border-rose-200';
+const WAITING = 'bg-amber-50 text-amber-700 border-amber-200';
+const CONTRACT_STATUS: Record<string, { label: string; tone: string }> = {
+  EFFECTIVE: { label: 'CONTRACT ACTIVE', tone: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  PENDING_ACTIVATION: { label: 'ACTIVATION PENDING', tone: WAITING },
+  WORKSPACE_NOT_ACTIVATED: { label: 'WORKSPACE NOT ACTIVATED', tone: WAITING },
+  WORKSPACE_SUSPENDED: { label: 'WORKSPACE SUSPENDED', tone: ENDED },
+  SUSPENDED: { label: 'CONTRACT SUSPENDED', tone: ENDED },
+  EXPIRED: { label: 'CONTRACT EXPIRED', tone: ENDED },
+  TERMINATED: { label: 'CONTRACT TERMINATED', tone: ENDED },
+};
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export const UsageStatsPage: React.FC = () => {
@@ -201,9 +213,8 @@ export const UsageStatsPage: React.FC = () => {
     activeContract
   );
 
-  const contractNumber =
-    activeContract?.contractNumber ||
-    data.plan?.contractNumber;
+  const contractNumber = data.plan?.contractNumber || activeContract?.contractNumber;
+  const contractStatus = CONTRACT_STATUS[data.plan?.contractStatus ?? ''];
 
   const planName =
     (isContractPlan
@@ -213,25 +224,26 @@ export const UsageStatsPage: React.FC = () => {
   const planTier = (isContractPlan && !data.plan?.tier) ? 'ENTERPRISE' : (data.plan?.tier || 'TRIAL');
   const isEnterprise = planTier?.toUpperCase() === 'ENTERPRISE';
 
-  // Resolved Quotas from contract or data:
+  // The usage API resolves the contract on the server; the page only shows its answer.
   const screensQuota = {
-    used: activeContract?.serviceUsage?.usedScreens ?? data.screens.used,
-    max: activeContract?.scope?.screensQuota || activeContract?.serviceUsage?.screensQuota || data.screens.max,
+    used: data.screens.used,
+    max: data.screens.max,
   };
+  const periodLabel = data.period?.basis === 'CONTRACT' ? 'Screens (this contract)' : 'Screens / Month';
 
   const programsQuota = {
-    used: activeContract?.serviceUsage?.usedPrograms ?? data.programs?.used ?? 0,
-    max: activeContract?.scope?.programsQuota || activeContract?.serviceUsage?.programsQuota || data.programs?.max || 5,
+    used: data.programs?.used ?? 0,
+    max: data.programs?.max ?? 5,
   };
 
   const projectsQuota = {
     used: data.projects.used,
-    max: isContractPlan && data.projects.max <= 1 ? 20 : data.projects.max,
+    max: data.projects.max,
   };
 
   const storageQuota = {
-    usedGb: activeContract?.serviceUsage?.usedStorageGb ?? data.storage.usedGb,
-    maxGb: activeContract?.scope?.storageGb || data.storage.maxGb,
+    usedGb: data.storage.usedGb,
+    maxGb: data.storage.maxGb,
   };
 
   const monthlyConversions = data.monthlyConversions || [];
@@ -279,9 +291,11 @@ export const UsageStatsPage: React.FC = () => {
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#244A70] border border-blue-200 font-mono">
                     {contractNumber}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    CONTRACT ACTIVE
-                  </span>
+                  {contractStatus && (
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${contractStatus.tone}`}>
+                      {contractStatus.label}
+                    </span>
+                  )}
                 </>
               ) : (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
@@ -313,7 +327,7 @@ export const UsageStatsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.BILLING.UPGRADE_ENTERPRISE)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#244A70] text-white text-xs font-bold hover:bg-[#1B3856] transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors shadow-sm"
               >
                 <Zap className="w-4 h-4" />
                 Amend Quota
@@ -324,7 +338,7 @@ export const UsageStatsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.BILLING.UPGRADE_ENTERPRISE)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#244A70] text-white text-xs font-bold hover:bg-[#1B3856] transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors shadow-sm"
               >
                 <Zap className="w-4 h-4" />
                 Upgrade Plan
@@ -359,7 +373,7 @@ export const UsageStatsPage: React.FC = () => {
       {/* ── Quota Cards ─────────────────────────────────────────────────────── */}
       <div className={`grid grid-cols-1 sm:grid-cols-2 ${isContractPlan || data.programs ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
         <QuotaCard
-          label="Screens / Month"
+          label={periodLabel}
           icon={<Monitor className="w-4 h-4" />}
           used={screensQuota.used}
           max={screensQuota.max}

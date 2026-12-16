@@ -78,7 +78,7 @@ export const ManagedProjectsListPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] rounded-lg transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors cursor-pointer shadow-2xs"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Project
@@ -103,7 +103,7 @@ export const ManagedProjectsListPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search managed projects or contracts..."
-            className="w-full h-8 pl-8 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#2563EB] focus:bg-white"
+            className="w-full h-8 pl-8 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
           />
         </div>
 
@@ -111,7 +111,7 @@ export const ManagedProjectsListPage: React.FC = () => {
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+            className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-focus"
           >
             <option value="ALL">All Conversion Engines</option>
             <option value="BMS_DSPF_TO_FRONTEND">IBM 3270 BMS & DSPF</option>
@@ -136,7 +136,7 @@ export const ManagedProjectsListPage: React.FC = () => {
           </p>
           <button
             onClick={() => navigate('/conversion-requests/new')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#244A70] hover:bg-[#1B3856] text-white rounded-lg text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-xs font-bold"
           >
             <Send className="w-3.5 h-3.5" />
             Submit Modernization Request

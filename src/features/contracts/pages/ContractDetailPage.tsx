@@ -19,7 +19,6 @@ import {
   Lock,
   Eraser,
   PenTool,
-  Sparkles,
   ArrowRight,
   Printer,
 } from 'lucide-react';
@@ -103,11 +102,14 @@ export const ContractDetailPage: React.FC = () => {
     (contract?.signingStatus?.alsm || contract?.signingProcess?.providerSigningStatus === 'SIGNED') &&
     isCustomerSigned
   );
+  const isServiceActive = Boolean(
+    rawContractStatus === 'ACTIVE' ||
+    rawContractStatus === 'COMPLETED'
+  );
   const isPaymentVerified = Boolean(
     rawPaymentStatus === 'PAYMENT VERIFIED' ||
     rawPaymentStatus === 'PAID' ||
-    rawContractStatus === 'ACTIVE' ||
-    rawContractStatus === 'COMPLETED' ||
+    isServiceActive ||
     contract?.invoice?.status === 'PAID'
   );
 
@@ -120,9 +122,18 @@ export const ContractDetailPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [contract, isPaymentVerified, fetchContract]);
 
-  // Automatic redirect countdown upon payment verification
+  // Redirect only when this page saw the contract unpaid first, so reopening an already-paid
+  // contract to review it never kicks the user out to /dashboard.
+  const sawUnpaidRef = useRef(false);
   useEffect(() => {
-    if (!contract?.billingTerms && isPaymentVerified && redirectCountdown === null) {
+    if (contract && !isPaymentVerified) {
+      sawUnpaidRef.current = true;
+    }
+  }, [contract, isPaymentVerified]);
+
+  // Automatic redirect countdown upon real-time payment verification
+  useEffect(() => {
+    if (sawUnpaidRef.current && !contract?.billingTerms && isPaymentVerified && redirectCountdown === null) {
       setRedirectCountdown(4);
     }
   }, [isPaymentVerified, redirectCountdown, contract?.billingTerms]);
@@ -268,7 +279,7 @@ export const ContractDetailPage: React.FC = () => {
         </div>
         <h2 className="text-xl font-bold text-slate-900 mb-2">Contract Not Found</h2>
         <p className="text-sm text-slate-600 mb-6">{error || 'This contract does not exist or you do not have permission to view it.'}</p>
-        <Button onClick={() => navigate('/billing/contracts')} className="bg-[#244A70] hover:bg-[#1B3856] text-white">
+        <Button onClick={() => navigate('/billing/contracts')} className="bg-primary hover:bg-primary-hover text-white">
           Return to Contracts
         </Button>
       </div>
@@ -301,32 +312,22 @@ export const ContractDetailPage: React.FC = () => {
               </button>
             </h1>
 
-            {/* Status Badges */}
-            {isBothSigned ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Bilaterally Executed
-              </span>
-            ) : isCustomerSigned ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Customer Signed
-              </span>
-            ) : (
+            {/* Action-required Status Badges only (execution & payment details live in their dedicated panels) */}
+            {!isCustomerSigned && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
                 <Clock className="w-3.5 h-3.5" /> Awaiting Signature
               </span>
             )}
 
-            {isPaymentVerified ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Paid & Active
-              </span>
-            ) : isCustomerSigned ? (
+            {isCustomerSigned && !isPaymentVerified && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
                 <CreditCard className="w-3.5 h-3.5" /> Pending Payment
               </span>
-            ) : null}
+            )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1 font-medium">{contract.title}</p>
+          {contract.title && !/^Enterprise Modernization Agreement\s*-\s*Client Workspace$/i.test(contract.title.trim()) && (
+            <p className="text-xs sm:text-sm text-slate-600 mt-1 font-medium">{contract.title}</p>
+          )}
         </div>
 
         {/* View Switcher & Action Buttons */}
@@ -394,7 +395,7 @@ export const ContractDetailPage: React.FC = () => {
               <Button
                 size="sm"
                 onClick={() => setActiveTab('overview')}
-                className="text-xs bg-[#244A70] hover:bg-[#1B3856] text-white font-bold"
+                className="text-xs bg-primary hover:bg-primary-hover text-white font-bold"
               >
                 <PenTool className="w-3.5 h-3.5 shrink-0" />
                 <span>{isCustomerSigned ? 'View Signature & Billing' : 'Proceed to Mouse E-Signing'}</span>
@@ -410,44 +411,35 @@ export const ContractDetailPage: React.FC = () => {
       ) : (
         /* Interactive Execution & E-Signature Dashboard */
         <div className="w-full space-y-6">
-          {/* Top Banner: Real-time Auto-Reconciliation Notification */}
+          {/* Top Banner: Compact Payment Status Panel */}
           {isPaymentVerified ? (
-            <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl p-6 text-white shadow-lg space-y-3">
-              <div className="flex items-center justify-between flex-wrap gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-full bg-white text-emerald-600 flex items-center justify-center shrink-0 font-bold text-2xl shadow-inner">
-                    ✓
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-black text-white flex items-center gap-2">
-                      <span>Payment Verified & Service Activated!</span>
-                      <span className="px-2.5 py-0.5 rounded text-xs font-extrabold uppercase bg-emerald-200 text-emerald-950">
-                        ACTIVE
-                      </span>
-                    </h3>
-                    <p className="text-xs sm:text-sm text-emerald-100 mt-1 max-w-2xl">
-                      Automated bank transfer reconciliation succeeded. Quotas for contract <strong className="font-mono text-white">{contract.contractNumber}</strong> have been allocated.
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-base font-bold text-[#13263F]">
+                    Payment verified
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                    {isServiceActive
+                      ? 'Your service is active.'
+                      : 'Payment confirmed. Service activation is in progress.'}
+                  </p>
+                  {redirectCountdown !== null && (
+                    <p className="text-xs text-slate-500 mt-1">
+                      Redirecting to Dashboard in {redirectCountdown}s...
                     </p>
-                  </div>
+                  )}
                 </div>
-                <button
-                  onClick={() => navigate('/dashboard')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-emerald-800 font-extrabold text-xs hover:bg-emerald-50 transition shadow-md cursor-pointer whitespace-nowrap"
-                >
-                  <Sparkles className="w-4 h-4 text-emerald-600" />
-                  Access Web 3 Workspace
-                  <ArrowRight className="w-4 h-4" />
-                </button>
               </div>
-
-              {/* Countdown banner */}
-              <div className="bg-emerald-950/40 border border-emerald-400/40 rounded-xl p-2.5 flex items-center justify-between gap-3 text-xs">
-                <span>
-                  Automated redirect to <strong>Partner Dashboard</strong> in{' '}
-                  <strong className="text-white text-sm font-mono underline">{redirectCountdown ?? 4}s</strong>...
-                </span>
-                <span className="text-[11px] text-emerald-200">Zero manual confirmation required.</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#13263F] hover:bg-[#1C3552] active:bg-[#254563] text-white font-semibold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>Go to Dashboard</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           ) : isCustomerSigned ? (
             <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
@@ -489,7 +481,7 @@ export const ContractDetailPage: React.FC = () => {
               </div>
               <div className="border-r border-slate-100 pr-3">
                 <span className="text-slate-500 font-medium block">SLA Commitment:</span>
-                <span className="font-semibold text-emerald-700 mt-0.5 block truncate">
+                <span className="font-semibold text-slate-900 mt-0.5 block truncate">
                   {contract.scope?.slaCommitment || '99.9% Uptime with Deterministic AST Validation'}
                 </span>
               </div>
@@ -510,17 +502,17 @@ export const ContractDetailPage: React.FC = () => {
               {/* Card 1: Contracting Parties */}
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
+                  <h2 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
                     <Building className="w-4 h-4 text-slate-600" />
                     Contracting Parties
-                  </h3>
-                  <span className="text-[11px] font-semibold text-slate-500">Governing MSA</span>
+                  </h2>
+                  <span className="text-[11px] font-semibold text-slate-600">Governing MSA</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Party A */}
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5 text-xs">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 block">
+                  <div className="p-4 bg-slate-50/80 rounded-lg space-y-1.5 text-xs">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 block">
                       Service Provider (Party A)
                     </span>
                     <p className="font-bold text-slate-900 text-sm">
@@ -533,12 +525,12 @@ export const ContractDetailPage: React.FC = () => {
                     <p className="text-slate-600">
                       Legal Representative: {contract.parties?.provider?.signatoryName || 'Nguyen Gia Khanh (General Director)'}
                     </p>
-                    <p className="text-slate-500 text-[11px]">Official Notice Email: contracts@alsm.io</p>
+                    <p className="text-slate-600 text-xs">Official Notice Email: contracts@alsm.io</p>
                   </div>
 
                   {/* Party B */}
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5 text-xs">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-800 block">
+                  <div className="p-4 bg-slate-50/80 rounded-lg space-y-1.5 text-xs">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-800 block">
                       Customer (Party B)
                     </span>
                     <p className="font-bold text-slate-900 text-sm">
@@ -551,7 +543,7 @@ export const ContractDetailPage: React.FC = () => {
                     <p className="text-slate-600">
                       Representative: {contract.customer?.representativeName || signerName || 'Truong Minh Khoi'}
                     </p>
-                    <p className="text-slate-500 text-[11px]">
+                    <p className="text-slate-600 text-xs">
                       Position: {contract.customer?.representativeTitle || signerTitle || 'Director'}
                     </p>
                   </div>
@@ -560,10 +552,10 @@ export const ContractDetailPage: React.FC = () => {
 
               {/* Card 2: Contract Financial Value */}
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
-                <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide border-b border-slate-100 pb-3">
+                <h2 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide border-b border-slate-100 pb-3">
                   <CreditCard className="w-4 h-4 text-emerald-600" />
                   Contract Financial Value
-                </h3>
+                </h2>
 
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between py-1 text-slate-600">
@@ -580,7 +572,7 @@ export const ContractDetailPage: React.FC = () => {
                   </div>
                   <div className="flex justify-between py-2 border-t border-slate-200 text-sm font-bold text-slate-900">
                     <span>Total Contract Value:</span>
-                    <span className="font-mono text-emerald-700 text-base">
+                    <span className="font-mono text-[#13263F] text-base">
                       {new Intl.NumberFormat('en-US').format(totalValue)} VND
                     </span>
                   </div>
@@ -590,14 +582,14 @@ export const ContractDetailPage: React.FC = () => {
               {/* Card 3: Interactive Drawing Signature Pad & Certificate */}
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
+                  <h2 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
                     <ShieldCheck className="w-4 h-4 text-blue-600" />
                     Digital Signature Status & Verification
-                  </h3>
+                  </h2>
                   <button
                     type="button"
                     onClick={() => setActiveTab('preview')}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-link hover:text-link-hover flex items-center gap-1 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     View Full Agreement
@@ -606,13 +598,13 @@ export const ContractDetailPage: React.FC = () => {
 
                 {isCustomerSigned ? (
                   /* Verified Certificate with drawn signature */
-                  <div className="p-5 bg-slate-50 border border-emerald-200 rounded-xl space-y-3">
+                  <div className="p-5 bg-slate-50/80 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                         {isBothSigned ? 'Fully Countersigned & Legally Executed' : 'Customer E-Signature Certified'}
                       </span>
-                      <span className="text-[11px] text-slate-500 font-mono">
+                      <span className="text-xs text-slate-600 font-mono">
                         VNPT-CA SHA-256 Assurance
                       </span>
                     </div>
@@ -620,7 +612,7 @@ export const ContractDetailPage: React.FC = () => {
                     {/* Render the saved drawn signature image */}
                     {partyBSignatureImg && (
                       <div className="p-3 bg-white border border-slate-200 rounded-lg flex flex-col items-center">
-                        <span className="text-[10px] text-slate-400 uppercase font-semibold mb-1 block">
+                        <span className="text-[11px] text-slate-600 uppercase font-semibold mb-1 block">
                           Recorded Electronic Signature
                         </span>
                         <img
@@ -633,16 +625,16 @@ export const ContractDetailPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                       <div>
-                        <span className="text-slate-400 block text-[11px]">Authorized Signer:</span>
+                        <span className="text-slate-600 block text-xs">Authorized Signer:</span>
                         <span className="font-semibold text-slate-900">{customerSignerData?.name || signerName || 'Truong Minh Khoi'}</span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[11px]">Title / Role:</span>
+                        <span className="text-slate-600 block text-xs">Title / Role:</span>
                         <span className="font-semibold text-slate-900">{customerSignerData?.title || signerTitle || 'Director'}</span>
                       </div>
                       <div className="sm:col-span-2">
-                        <span className="text-slate-400 block text-[11px]">Cryptographic Signature Hash:</span>
-                        <span className="font-mono text-[11px] text-slate-600 break-all">
+                        <span className="text-slate-600 block text-xs">Cryptographic Signature Hash:</span>
+                        <span className="font-mono text-xs text-slate-700 break-all">
                           {customerSignerData?.signatureHash || 'SHA256:d8a9f4c3b2e1a009ef81452bc99f4c2'}
                         </span>
                       </div>
@@ -663,7 +655,7 @@ export const ContractDetailPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setActiveTab('preview')}
-                            className="font-bold underline text-blue-800 hover:text-blue-950 cursor-pointer"
+                            className="font-bold underline text-link hover:text-link-hover cursor-pointer"
                           >
                             click here to preview the full legal contract agreement (A4)
                           </button>
@@ -724,7 +716,7 @@ export const ContractDetailPage: React.FC = () => {
                           onChange={(e) => setSignerName(e.target.value)}
                           required
                           placeholder="e.g. Truong Minh Khoi"
-                          className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-focus"
                         />
                       </div>
                       <div>
@@ -737,7 +729,7 @@ export const ContractDetailPage: React.FC = () => {
                           onChange={(e) => setSignerTitle(e.target.value)}
                           required
                           placeholder="e.g. Director"
-                          className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-focus"
                         />
                       </div>
                     </div>
@@ -752,7 +744,7 @@ export const ContractDetailPage: React.FC = () => {
                         onChange={(e) => setSignerEmail(e.target.value)}
                         required
                         placeholder="e.g. partner@enterprise.io"
-                        className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-focus"
                       />
                     </div>
 
@@ -764,7 +756,7 @@ export const ContractDetailPage: React.FC = () => {
                         checked={termsAgreed}
                         onChange={(e) => setTermsAgreed(e.target.checked)}
                         required
-                        className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-focus cursor-pointer"
                       />
                       <label htmlFor="terms-check" className="text-xs text-slate-600 cursor-pointer leading-relaxed">
                         I confirm that I am the authorized legal representative of the client enterprise, have reviewed the contract preview, and agree to execute this agreement with legally binding cryptographic assurance.
@@ -774,7 +766,7 @@ export const ContractDetailPage: React.FC = () => {
                     <Button
                       type="submit"
                       disabled={signingLoading || !termsAgreed || !hasDrawn}
-                      className="w-full bg-[#244A70] hover:bg-[#1B3856] text-white font-bold py-2.5 rounded-xl shadow-xs transition disabled:opacity-50 cursor-pointer"
+                      className="w-full bg-primary hover:bg-primary-hover text-white font-bold py-2.5 rounded-xl shadow-xs transition disabled:opacity-50 cursor-pointer"
                     >
                       {signingLoading ? (
                         <span className="flex items-center justify-center gap-2">
@@ -796,20 +788,20 @@ export const ContractDetailPage: React.FC = () => {
               {contract.billingTerms ? <ContractBillingPanel contractId={contract.id} /> : (<>
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
+                  <h2 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
                     <FileText className="w-4 h-4 text-blue-600" />
                     Invoice Details
-                  </h3>
+                  </h2>
                   {isPaymentVerified ? (
-                    <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> PAID
                     </span>
                   ) : isCustomerSigned ? (
-                    <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                    <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200">
                       PENDING PAYMENT
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1">
                       <Lock className="w-3 h-3" /> AWAITING SIGNATURE
                     </span>
                   )}
@@ -828,7 +820,7 @@ export const ContractDetailPage: React.FC = () => {
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-100">
                     <span className="text-slate-500">Payable Amount:</span>
-                    <span className="font-mono font-bold text-emerald-700 text-sm">
+                    <span className="font-mono font-bold text-[#13263F] text-sm">
                       {new Intl.NumberFormat('en-US').format(totalValue)} VND
                     </span>
                   </div>
@@ -848,14 +840,10 @@ export const ContractDetailPage: React.FC = () => {
               {/* Card 2: Bank Transfer QR Code (Locked prior to signing, Automated thereafter) */}
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
-                    <QrCode className="w-4 h-4 text-blue-600" />
+                  <h2 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
+                    <QrCode className="w-4 h-4 text-[#13263F]" />
                     Direct Bank Transfer (QR Code)
-                  </h3>
-                  <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" />
-                    Auto-Reconciled 24/7
-                  </span>
+                  </h2>
                 </div>
 
                 {!isCustomerSigned ? (
@@ -870,27 +858,20 @@ export const ContractDetailPage: React.FC = () => {
                     </p>
                   </div>
                 ) : isPaymentVerified ? (
-                  /* PAID STATE: Payment complete */
-                  <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-2xl text-center space-y-3">
-                    <div className="w-12 h-12 bg-emerald-600 text-white rounded-2xl flex items-center justify-center mx-auto shadow-xs">
-                      <CheckCircle2 className="w-7 h-7" />
+                  /* PAID STATE: Compact confirmation row (no duplicate banner or CTA) */
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">Payment status: Paid</p>
+                        <p className="text-[11px] text-slate-500 font-mono">Ref: {refCode}</p>
+                      </div>
                     </div>
-                    <h4 className="text-base font-bold text-emerald-950">
-                      Payment Confirmed & Verified
-                    </h4>
-                    <p className="text-xs text-emerald-800 leading-relaxed max-w-sm mx-auto">
-                      Bank transfer transaction has been verified automatically. The payment QR code has been safely closed and your service quota is activated.
-                    </p>
-                    <div className="pt-2">
-                      <button
-                        onClick={() => navigate('/dashboard')}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white text-xs font-bold transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Enter Partner Dashboard
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {invoice?.paidAt && (
+                      <span className="text-[11px] text-slate-500">
+                        {new Date(invoice.paidAt).toLocaleDateString('en-US')}
+                      </span>
+                    )}
                   </div>
                 ) : (
                   /* ACTIVE PAYMENT STATE: Show clean QR code & bank details (Zero manual form buttons) */
@@ -978,13 +959,10 @@ export const ContractDetailPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Zero manual inputs notice */}
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center space-y-1">
-                      <span className="text-[11px] font-bold text-slate-700 block">
-                        Fully Automated 24/7 Reconciliation
-                      </span>
+                    {/* Automatic reconciliation note */}
+                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center">
                       <p className="text-[11px] text-slate-500 leading-relaxed">
-                        No manual payment proof submission required. Once your transfer completes, the system automatically detects the transaction and redirects you to the Web 3 Partner Portal.
+                        Transfer status is verified automatically. No manual confirmation is required.
                       </p>
                     </div>
                   </div>

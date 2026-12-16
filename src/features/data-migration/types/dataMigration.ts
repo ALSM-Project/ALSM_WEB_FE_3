@@ -108,6 +108,7 @@ export interface ValidationIssue {
   code: string;
   message: string;
   maskedValue?: string;
+  constraint?: string;
 }
 
 export interface ValidationSummary {
@@ -142,6 +143,7 @@ export interface DatasetTransformArtifactSummary {
   skippedDuplicateRecords: number;
   conflictMode: DuplicatePolicy;
   transformedAt: string;
+  rejectionSamples?: Array<ValidationIssue & { suggestedResolution: string }>;
 }
 
 export interface DataMigrationDataset {

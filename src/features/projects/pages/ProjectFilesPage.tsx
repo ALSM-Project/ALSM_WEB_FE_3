@@ -526,7 +526,7 @@ export const ProjectFilesPage: React.FC = () => {
           }}
           className={`flex-1 flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeSection === 'CUSTOMER_INPUT'
-              ? 'bg-white text-[#0652CC] shadow-xs border border-blue-100'
+              ? 'bg-white text-link shadow-xs border border-blue-100'
               : 'text-[#64748B] hover:text-[#0F172A]'
           }`}
         >
@@ -700,7 +700,7 @@ export const ProjectFilesPage: React.FC = () => {
                   onClick={() => setFilterCategory('ALL')}
                   className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                     filterCategory === 'ALL'
-                      ? 'bg-[#244A70] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'text-[#64748B] hover:bg-[#F1F5F9]'
                   }`}
                 >
@@ -711,7 +711,7 @@ export const ProjectFilesPage: React.FC = () => {
                   onClick={() => setFilterCategory('SCREENS')}
                   className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                     filterCategory === 'SCREENS'
-                      ? 'bg-[#244A70] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'text-[#64748B] hover:bg-[#F1F5F9]'
                   }`}
                 >
@@ -722,7 +722,7 @@ export const ProjectFilesPage: React.FC = () => {
                   onClick={() => setFilterCategory('PROGRAMS')}
                   className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                     filterCategory === 'PROGRAMS'
-                      ? 'bg-[#244A70] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'text-[#64748B] hover:bg-[#F1F5F9]'
                   }`}
                 >
@@ -733,7 +733,7 @@ export const ProjectFilesPage: React.FC = () => {
                   onClick={() => setFilterCategory('COPYBOOKS')}
                   className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                     filterCategory === 'COPYBOOKS'
-                      ? 'bg-[#244A70] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'text-[#64748B] hover:bg-[#F1F5F9]'
                   }`}
                 >
@@ -744,7 +744,7 @@ export const ProjectFilesPage: React.FC = () => {
                   onClick={() => setFilterCategory('DOCS')}
                   className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                     filterCategory === 'DOCS'
-                      ? 'bg-[#244A70] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'text-[#64748B] hover:bg-[#F1F5F9]'
                   }`}
                 >
@@ -759,7 +759,7 @@ export const ProjectFilesPage: React.FC = () => {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search intake files..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#2563EB] focus:bg-white"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
                 />
               </div>
             </div>
@@ -774,7 +774,7 @@ export const ProjectFilesPage: React.FC = () => {
                     <th className="py-3 px-4 text-right whitespace-nowrap">Size</th>
                     <th className="py-3 px-4 text-left whitespace-nowrap">Date Provided</th>
                     <th className="py-3 px-4 text-center whitespace-nowrap">Intake Status</th>
-                    <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
@@ -812,12 +812,12 @@ export const ProjectFilesPage: React.FC = () => {
                             </span>
                           </td>
 
-                          <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-1">
+                          <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => handleDownloadFile(file)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-link-hover hover:bg-blue-50 transition-colors cursor-pointer"
                                 title="Download intake file copy"
                               >
                                 <Download className="w-3.5 h-3.5" />
@@ -838,7 +838,7 @@ export const ProjectFilesPage: React.FC = () => {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-xs text-[#64748B]">
+                      <td colSpan={6} className="align-middle py-12 text-center text-xs text-[#64748B]">
                         <FileArchive className="w-9 h-9 mx-auto text-[#CBD5E1] mb-2" />
                         <p className="font-bold text-[#0F172A] text-sm">
                           {files.length === 0 ? 'No source files yet' : 'No matching files'}
@@ -911,7 +911,7 @@ export const ProjectFilesPage: React.FC = () => {
                           onClick={() => setCurrentPage(pageNum)}
                           className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             safeFilePage === pageNum
-                              ? 'bg-[#244A70] text-white shadow-2xs'
+                              ? 'bg-primary text-white shadow-2xs'
                               : 'bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-slate-50'
                           }`}
                         >
@@ -976,7 +976,7 @@ export const ProjectFilesPage: React.FC = () => {
                 value={deliverableSearchTerm}
                 onChange={(e) => setDeliverableSearchTerm(e.target.value)}
                 placeholder="Search deliverable packages, versions..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#2563EB] focus:bg-white"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
               />
             </div>
 
@@ -1034,7 +1034,7 @@ export const ProjectFilesPage: React.FC = () => {
                       <th className="py-3 px-4 text-center whitespace-nowrap">Artifact Type</th>
                       <th className="py-3 px-4 text-right whitespace-nowrap">Files & Size</th>
                       <th className="py-3 px-4 text-center whitespace-nowrap">Delivery Status</th>
-                      <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                      <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0] text-xs">
@@ -1081,8 +1081,8 @@ export const ProjectFilesPage: React.FC = () => {
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-2">
                             <button
                               type="button"
                               onClick={async () => {
@@ -1092,7 +1092,7 @@ export const ProjectFilesPage: React.FC = () => {
                                   notify.error(normalizeApiError(err, 'Failed to download deliverable ZIP.').message);
                                 }
                               }}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] shadow-2xs transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary hover:bg-primary-hover shadow-2xs transition-colors cursor-pointer"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Download</span>
@@ -1159,7 +1159,7 @@ export const ProjectFilesPage: React.FC = () => {
                           onClick={() => setDelivPage(pageNum)}
                           className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             safeDelivPage === pageNum
-                              ? 'bg-[#244A70] text-white shadow-2xs'
+                              ? 'bg-primary text-white shadow-2xs'
                               : 'bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-slate-50'
                           }`}
                         >
@@ -1213,7 +1213,7 @@ export const ProjectFilesPage: React.FC = () => {
                   placeholder="e.g. bms-screens, cobol-core, architecture-docs"
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -1226,7 +1226,7 @@ export const ProjectFilesPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] rounded-lg cursor-pointer"
+                  className="px-4 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary-hover rounded-lg cursor-pointer"
                 >
                   Create Folder
                 </button>
@@ -1306,7 +1306,7 @@ export const ProjectFilesPage: React.FC = () => {
                       : 'Provide details on issues observed or required revisions...'
                   }
                   required={reviewDecision === 'REVISION_REQUESTED'}
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1323,7 +1323,7 @@ export const ProjectFilesPage: React.FC = () => {
                   disabled={isSubmittingReview}
                   className={`px-4 py-1.5 text-xs font-bold text-white rounded-lg cursor-pointer transition-colors ${
                     reviewDecision === 'APPROVED'
-                      ? 'bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E]'
+                      ? 'bg-[#244A70] hover:bg-primary-hover active:bg-primary-active'
                       : 'bg-rose-600 hover:bg-rose-700'
                   }`}
                 >

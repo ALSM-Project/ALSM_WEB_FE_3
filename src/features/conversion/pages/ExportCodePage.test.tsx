@@ -103,18 +103,18 @@ describe('ExportCodePage', () => {
   it('renders the Export Code Package heading and initial configuration', async () => {
     renderWithRouter();
 
-    expect(await screen.findByRole('heading', { name: /Export Code Package/i })).toBeInTheDocument();
-    expect(screen.getByText(/Ready to Export/i)).toBeInTheDocument();
-    expect(screen.getByText(/Full Maven \/ Spring Boot Scaffold/i)).toBeInTheDocument();
-    expect(screen.getByText(/Standalone Java Classes & Models/i)).toBeInTheDocument();
-    expect(screen.getByText(/Modular Spring Batch Job Suite/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Export$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Ready to Export|Eligibility Verified/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Spring Boot project/i)).toBeInTheDocument();
+    expect(screen.getByText(/Java classes/i)).toBeInTheDocument();
+    expect(screen.getByText(/Spring Batch suite/i)).toBeInTheDocument();
   });
 
   it('switches between output formats and updates selection', async () => {
     renderWithRouter();
 
-    await screen.findByRole('heading', { name: /Export Code Package/i });
-    const standaloneOption = screen.getByText(/Standalone Java Classes & Models/i);
+    await screen.findByRole('heading', { name: /^Export$/i });
+    const standaloneOption = screen.getByText(/Java classes/i);
     fireEvent.click(standaloneOption);
 
     const radioInputs = screen.getAllByRole('radio');
@@ -125,12 +125,12 @@ describe('ExportCodePage', () => {
   it('allows clearing all screens and disables the download button', async () => {
     renderWithRouter();
 
-    await screen.findByRole('heading', { name: /Export Code Package/i });
+    await screen.findByRole('heading', { name: /^Export$/i });
 
     const clearButton = screen.getByRole('button', { name: /Clear/i });
     fireEvent.click(clearButton);
 
-    const downloadButtons = screen.getAllByRole('button', { name: /Generate & Download Bundle/i });
+    const downloadButtons = screen.getAllByRole('button', { name: /Download ZIP/i });
     downloadButtons.forEach((btn) => {
       expect(btn).toBeDisabled();
     });
@@ -152,17 +152,17 @@ describe('ExportCodePage', () => {
   it('allows selecting ready screens', async () => {
     renderWithRouter();
 
-    await screen.findByRole('heading', { name: /Export Code Package/i });
+    await screen.findByRole('heading', { name: /^Export$/i });
 
     const selectReadyBtn = screen.getByRole('button', { name: /Select Ready/i });
     fireEvent.click(selectReadyBtn);
 
-    const javaSelect = screen.queryByDisplayValue('-- Select Java Version --');
+    const javaSelect = screen.queryByDisplayValue('Select a Java version');
     if (javaSelect) {
       fireEvent.change(javaSelect, { target: { value: 'java-17' } });
     }
 
-    const downloadButtons = screen.getAllByRole('button', { name: /Generate & Download Bundle/i });
+    const downloadButtons = screen.getAllByRole('button', { name: /Download ZIP/i });
     downloadButtons.forEach((btn) => {
       expect(btn).not.toBeDisabled();
     });
@@ -171,14 +171,14 @@ describe('ExportCodePage', () => {
   it('starts export, opens progress modal, and triggers browser download on success', async () => {
     renderWithRouter();
 
-    await screen.findByRole('heading', { name: /Export Code Package/i });
+    await screen.findByRole('heading', { name: /^Export$/i });
 
-    const javaSelect = screen.queryByDisplayValue('-- Select Java Version --');
+    const javaSelect = screen.queryByDisplayValue('Select a Java version');
     if (javaSelect) {
       fireEvent.change(javaSelect, { target: { value: 'java-17' } });
     }
 
-    const downloadBtn = screen.getAllByRole('button', { name: /Generate & Download Bundle/i })[0];
+    const downloadBtn = screen.getAllByRole('button', { name: /Download ZIP/i })[0];
     fireEvent.click(downloadBtn);
 
     await waitFor(() => {
@@ -200,14 +200,14 @@ describe('ExportCodePage', () => {
 
     renderWithRouter();
 
-    await screen.findByRole('heading', { name: /Export Code Package/i });
+    await screen.findByRole('heading', { name: /^Export$/i });
 
-    const javaSelect = screen.queryByDisplayValue('-- Select Java Version --');
+    const javaSelect = screen.queryByDisplayValue('Select a Java version');
     if (javaSelect) {
       fireEvent.change(javaSelect, { target: { value: 'java-17' } });
     }
 
-    const downloadBtn = screen.getAllByRole('button', { name: /Generate & Download Bundle/i })[0];
+    const downloadBtn = screen.getAllByRole('button', { name: /Download ZIP/i })[0];
     fireEvent.click(downloadBtn);
 
     expect(await screen.findByText(/Export Failed/i)).toBeInTheDocument();

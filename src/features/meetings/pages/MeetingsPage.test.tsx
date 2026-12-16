@@ -168,7 +168,7 @@ describe('MeetingsPage', () => {
     renderComponent();
 
     expect(screen.getByRole('heading', { name: /Meetings & Consultations/i })).toBeInTheDocument();
-    expect(screen.getByText('Coordinate with your ALSM modernization team.')).toBeInTheDocument();
+    expect(screen.queryByText('Coordinate with your ALSM modernization team.')).not.toBeInTheDocument();
 
     expect(screen.getByText('Upcoming Meetings')).toBeInTheDocument();
     expect(screen.getByText('Pending Requests')).toBeInTheDocument();
@@ -179,9 +179,14 @@ describe('MeetingsPage', () => {
     expect(screen.getByText('Initial Kickoff & Ingestion Consultation')).toBeInTheDocument();
   });
 
-  it('opens meeting link when Join Meeting is clicked', async () => {
-    vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
-      items: mockMeetings,
+  it('loads and opens a confirmed manual invitation without a workspace ID after refresh', async () => {
+    const confirmedMeeting = {
+      ...mockMeetings[0],
+      customer: { ...mockMeetings[0].customer, organizationId: undefined },
+      scheduling: { ...mockMeetings[0].scheduling, calendarIntegrationStatus: 'MANUAL' as const },
+    };
+    const confirmedResponse = {
+      items: [confirmedMeeting],
       limit: 100,
       pagination: {
         nextCursor: null,
@@ -190,11 +195,16 @@ describe('MeetingsPage', () => {
         hasPreviousPage: false,
       },
       statusCounts: { CONFIRMED: 1 },
-    });
+    };
+    vi.mocked(meetingRequestsApi.listMeetingRequests)
+      .mockResolvedValueOnce({ ...confirmedResponse, items: [], statusCounts: {} })
+      .mockResolvedValue(confirmedResponse);
     const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
     renderComponent();
 
+    expect(await screen.findByText('No Meeting Requests Found')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     const joinButtons = await screen.findAllByRole('button', { name: /Join Meeting/i });
     expect(joinButtons.length).toBeGreaterThan(0);
     fireEvent.click(joinButtons[0]);

@@ -34,15 +34,6 @@
   font-weight: 800;
   color: #091E42;
   letter-spacing: -0.02em;
-  margin-bottom: 12px;
-}
-
-.alsm-faq-subtitle {
-  font-size: 16px;
-  color: #334155;
-  max-width: 540px;
-  margin: 0 auto;
-  line-height: 1.5;
 }
 
 /* Category Filter Tabs */
@@ -252,7 +243,7 @@
   font-size: 14px;
   font-weight: 700;
   color: #ffffff;
-  background: #0652CC;
+  background: var(--color-primary);
   border-radius: 999px;
   text-decoration: none;
   border: none;
@@ -262,7 +253,7 @@
 }
 
 .alsm-faq-btn-primary:hover {
-  background: #0655FF;
+  background: var(--brand-accent);
   box-shadow: 0 6px 16px rgba(6, 82, 204, 0.3);
   transform: translateY(-1px);
 }

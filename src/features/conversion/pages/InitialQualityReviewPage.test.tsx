@@ -77,6 +77,7 @@ function renderPage() {
           path="/projects/:projectId/screens/:screenId/quality-review"
           element={<InitialQualityReviewPage />}
         />
+        <Route path="/projects/:projectId/diagnostics" element={<h1>Project diagnostics</h1>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -130,8 +131,22 @@ describe('InitialQualityReviewPage', () => {
     });
 
     renderPage();
-    expect(screen.getByText(/Conversion In Progress or Not Complete/i)).toBeInTheDocument();
-    expect(screen.getByText(/PROCESSING/i)).toBeInTheDocument();
+    expect(screen.getByText('Review unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Processing')).toBeInTheDocument();
+  });
+
+  it('links a failed conversion to project diagnostics', () => {
+    mocks.useConversionJob.mockReturnValue({
+      data: { ...processingJob, status: 'FAILED' },
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+    mocks.useConversionQualityReview.mockReturnValue({ isLoading: false });
+
+    renderPage();
+    expect(screen.getByText('Failed')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View diagnostics' }));
+    expect(screen.getByRole('heading', { name: 'Project diagnostics' })).toBeInTheDocument();
   });
 
   it('Case 3: Renders quality review form when job is COMPLETED and review is PENDING', () => {

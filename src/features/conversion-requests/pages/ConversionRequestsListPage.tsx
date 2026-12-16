@@ -117,9 +117,6 @@ export const ConversionRequestsListPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-[#0F172A] mt-1">
             Conversion Requests
           </h1>
-          <p className="text-xs text-[#64748B] mt-1">
-            Review submitted modernization requests, track technical review status, and view linked managed projects.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
@@ -139,7 +136,7 @@ export const ConversionRequestsListPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-lg shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>New Conversion Request</span>
+            <span>Request conversion</span>
           </button>
         </div>
       </div>
@@ -158,7 +155,7 @@ export const ConversionRequestsListPage: React.FC = () => {
               }}
               className={`px-3 py-1.5 text-xs rounded-lg font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.key
-                  ? 'bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]'
+                  ? 'bg-[#EFF6FF] text-link border border-[#BFDBFE]'
                   : 'text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
               }`}
             >
@@ -176,7 +173,7 @@ export const ConversionRequestsListPage: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search request ID, project name, or contact..."
-              className="w-full h-8 pl-9 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder-[#64748B] focus:outline-none focus:bg-white focus:border-[#2563EB]"
+              className="w-full h-8 pl-9 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder-[#64748B] focus:outline-none focus:bg-white focus:border-focus"
             />
           </div>
           <button
@@ -212,20 +209,20 @@ export const ConversionRequestsListPage: React.FC = () => {
                 <th className="py-3 px-4 text-left whitespace-nowrap">Submission Date</th>
                 <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
                 <th className="py-3 px-4 text-left whitespace-nowrap">Linked Project</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-xs">
               {loading && requests.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#64748B]">
+                  <td colSpan={8} className="align-middle py-12 text-center text-[#64748B]">
                     <RefreshCw className="w-5 h-5 mx-auto animate-spin mb-2 text-[#2563EB]" />
                     <span>Loading conversion requests...</span>
                   </td>
                 </tr>
               ) : requests.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#64748B]">
+                  <td colSpan={8} className="align-middle py-12 text-center text-[#64748B]">
                     <Send className="w-8 h-8 text-[#CBD5E1] mx-auto mb-2" />
                     <p className="font-semibold text-[#0F172A]">No Conversion Requests Found</p>
                     <p className="text-[11px] text-[#64748B] mt-1 max-w-sm mx-auto">
@@ -294,7 +291,7 @@ export const ConversionRequestsListPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => navigate(`/projects/${req.linkedProjectId}`)}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-link hover:underline"
                         >
                           <Layers className="w-3.5 h-3.5" />
                           <span>View Project</span>
@@ -305,7 +302,7 @@ export const ConversionRequestsListPage: React.FC = () => {
                     </td>
 
                     {/* Actions */}
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="align-middle py-3.5 px-4 text-center">
                       <button
                         type="button"
                         onClick={() => navigate(`/conversion-requests/${req.id}`)}

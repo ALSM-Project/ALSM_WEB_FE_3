@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Card, Button, Input, Modal } from '@/shared/ui';
+import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { billingService } from '../services/billing.service';
 import type { Invoice } from '../types/billing';
 
@@ -184,7 +185,7 @@ export const InvoicesPage: React.FC = () => {
             size="sm"
             onClick={fetchInvoices}
             disabled={loading}
-            className="flex items-center gap-1.5 text-xs text-[#091E42] border-[#D9E2EC] hover:bg-[#F7F9FC]"
+            className="flex items-center gap-1.5 text-xs text-text-primary border-[#D9E2EC] hover:bg-[#F7F9FC]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#244A70]' : ''}`} />
             Refresh
@@ -197,11 +198,11 @@ export const InvoicesPage: React.FC = () => {
         <Card variant="default" padding="md" className="border-[#E5EAF0] bg-white shadow-xs">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#6B778C]">Total Invoiced</p>
-              <h3 className="text-2xl font-extrabold text-[#091E42] mt-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#42526E]">Total Invoiced</p>
+              <h2 className="text-2xl font-extrabold text-[#091E42] mt-1">
                 {formatCurrency(totalBilled)}
-              </h3>
-              <p className="text-[11px] text-[#6B778C] mt-0.5">Lifetime statements across all periods</p>
+              </h2>
+              <p className="text-xs text-[#42526E] mt-0.5">Lifetime statements across all periods</p>
             </div>
             <div className="w-12 h-12 rounded-xl bg-[#EEF1F6] flex items-center justify-center text-[#244A70]">
               <DollarSign className="w-6 h-6" />
@@ -213,10 +214,9 @@ export const InvoicesPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Settled & Paid</p>
-              <h3 className="text-2xl font-extrabold text-emerald-800 mt-1">
+              <h2 className="text-2xl font-extrabold text-emerald-800 mt-1">
                 {formatCurrency(totalPaid)}
-              </h3>
-              <p className="text-[11px] text-emerald-600 mt-0.5">Fully reconciled payments</p>
+              </h2>
             </div>
             <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
               <CheckCircle2 className="w-6 h-6" />
@@ -228,10 +228,10 @@ export const InvoicesPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Outstanding / Due</p>
-              <h3 className="text-2xl font-extrabold text-amber-800 mt-1">
+              <h2 className="text-2xl font-extrabold text-amber-800 mt-1">
                 {formatCurrency(totalOutstanding)}
-              </h3>
-              <p className="text-[11px] text-amber-600 mt-0.5">Awaiting processing or settlement</p>
+              </h2>
+              <p className="text-xs text-amber-700 mt-0.5">Awaiting processing or settlement</p>
             </div>
             <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600">
               <Clock className="w-6 h-6" />
@@ -241,39 +241,40 @@ export const InvoicesPage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <Card variant="default" padding="md" className="border-[#E5EAF0] bg-white shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* Search Input */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[#6B778C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-            <Input
-              type="text"
-              placeholder="Search by invoice #, organization, or item..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-8 pl-9 text-xs py-0 bg-[#F7F9FC] border-[#D9E2EC] focus:bg-white"
-            />
-          </div>
-
-          {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-            {(['ALL', 'PAID', 'PENDING', 'FAILED'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  statusFilter === st
-                    ? 'bg-[#244A70] text-white shadow-2xs'
-                    : 'bg-[#F7F9FC] text-[#42526E] hover:bg-[#EEF1F6] hover:text-[#244A70] border border-[#E5EAF0]'
-                }`}
-              >
-                {st === 'ALL' ? 'All Invoices' : st.charAt(0) + st.slice(1).toLowerCase()}
-              </button>
-            ))}
-          </div>
+      <FilterToolbar
+        compactBelow={820}
+        hasActiveFilters={Boolean(searchTerm || statusFilter !== 'ALL')}
+        onResetFilters={() => {
+          setSearchTerm('');
+          setStatusFilter('ALL');
+        }}
+      >
+        <div className="relative flex-1 min-w-[200px] sm:max-w-md">
+          <Search className="w-4 h-4 text-[#6B778C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
+          <Input
+            type="text"
+            placeholder="Search by invoice #, organization, or item..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="h-8 pl-9 text-xs py-0 bg-[#F7F9FC] border-[#D9E2EC] focus:bg-white"
+          />
         </div>
-      </Card>
+
+        <ResponsiveOptionFilter
+          label="Status"
+          ariaLabel="Invoice status filter"
+          collapseBelow={820}
+          showIcon={false}
+          value={statusFilter}
+          onChange={(st) => setStatusFilter(st as typeof statusFilter)}
+          options={[
+            { value: 'ALL', label: 'All Invoices' },
+            { value: 'PAID', label: 'Paid' },
+            { value: 'PENDING', label: 'Pending' },
+            { value: 'FAILED', label: 'Failed' },
+          ]}
+        />
+      </FilterToolbar>
 
       {/* Invoices Table Card */}
       <Card variant="default" padding="none" className="border-[#E5EAF0] bg-white shadow-xs overflow-hidden">
@@ -310,14 +311,14 @@ export const InvoicesPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F7F9FC] border-b border-[#E5EAF0] text-[#6B778C] font-semibold uppercase tracking-wider text-[11px]">
+                <tr className="bg-[#F7F9FC] border-b border-[#E5EAF0] text-[#42526E] font-semibold uppercase tracking-wider text-[11px]">
                   <th className="py-3 px-4 text-left whitespace-nowrap">Invoice #</th>
                   <th className="py-3 px-4 text-left whitespace-nowrap">Issue Date</th>
                   <th className="py-3 px-4 text-left whitespace-nowrap">Due Date</th>
                   <th className="py-3 px-4 text-left whitespace-nowrap">Description / Items</th>
                   <th className="py-3 px-4 text-right whitespace-nowrap">Amount</th>
                   <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5EAF0]">
@@ -350,7 +351,7 @@ export const InvoicesPage: React.FC = () => {
                       <td className="py-3 px-4 align-middle text-[#091E42] max-w-xs truncate font-medium">
                         <span>{firstItem}</span>
                         {moreItemsCount > 0 && (
-                          <span className="ml-1.5 text-[10px] bg-[#EEF1F6] text-[#244A70] font-bold px-1.5 py-0.5 rounded whitespace-nowrap">
+                          <span className="ml-1.5 text-[11px] bg-[#EEF1F6] text-[#244A70] font-bold px-1.5 py-0.5 rounded whitespace-nowrap">
                             +{moreItemsCount} more
                           </span>
                         )}
@@ -362,14 +363,14 @@ export const InvoicesPage: React.FC = () => {
                         {renderStatusBadge(inv.status)}
                       </td>
                       <td
-                        className="py-3 px-4 align-middle text-right whitespace-nowrap"
+                        className="py-3 px-4 align-middle text-center whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setSelectedInvoice(inv)}
-                            className="p-1.5 text-[#42526E] hover:text-[#244A70] hover:bg-[#EEF1F6] rounded-lg transition-colors"
+                            className="p-1.5 text-[#42526E] hover:text-link-hover hover:bg-[#EEF1F6] rounded-lg transition-colors"
                             title="View Itemized Breakdown"
                           >
                             <Eye className="w-4 h-4" />
@@ -378,7 +379,7 @@ export const InvoicesPage: React.FC = () => {
                             type="button"
                             onClick={() => handleDownloadPdf(inv)}
                             disabled={downloadingId === inv.id}
-                            className="p-1.5 text-[#244A70] hover:bg-[#EEF1F6] rounded-lg transition-colors disabled:opacity-50"
+                            className="p-1.5 text-link hover:bg-[#EEF1F6] rounded-lg transition-colors disabled:opacity-50"
                             title="Download Official Receipt PDF"
                           >
                             {downloadingId === inv.id ? (
@@ -454,11 +455,11 @@ export const InvoicesPage: React.FC = () => {
 
             {/* Line Items Table */}
             <div>
-              <h4 className="font-bold text-sm text-[#091E42] mb-3">Itemized Billing Breakdown</h4>
+              <h3 className="font-bold text-sm text-[#091E42] mb-3">Itemized Billing Breakdown</h3>
               <div className="border border-[#E5EAF0] rounded-xl overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F7F9FC] border-b border-[#E5EAF0] text-[#6B778C] font-bold text-[11px] uppercase">
+                    <tr className="bg-[#F7F9FC] border-b border-[#E5EAF0] text-[#42526E] font-bold text-[11px] uppercase">
                       <th className="py-2.5 px-3">Item / Service</th>
                       <th className="py-2.5 px-3 text-center">Qty</th>
                       <th className="py-2.5 px-3 text-right">Unit Price</th>
@@ -537,7 +538,7 @@ export const InvoicesPage: React.FC = () => {
                 size="sm"
                 onClick={() => handleDownloadPdf(selectedInvoice)}
                 disabled={downloadingId === selectedInvoice.id}
-                className="flex items-center gap-2 text-xs bg-[#244A70] hover:bg-[#1B3856] text-white"
+                className="flex items-center gap-2 text-xs bg-primary hover:bg-primary-hover text-white"
               >
                 {downloadingId === selectedInvoice.id ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />

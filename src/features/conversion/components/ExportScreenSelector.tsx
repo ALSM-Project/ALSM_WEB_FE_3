@@ -68,7 +68,7 @@ export const ExportScreenSelector: React.FC<ExportScreenSelectorProps> = ({
         </div>
       )}
 
-      <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white overflow-hidden shadow-2xs max-h-72 overflow-y-auto">
+      <div className="border-t border-slate-200 divide-y divide-slate-100 bg-white overflow-y-auto max-h-72">
         {screens.map((screen) => {
           const isSelected = selectedScreenIds.includes(screen.id);
 
@@ -78,7 +78,7 @@ export const ExportScreenSelector: React.FC<ExportScreenSelectorProps> = ({
               onClick={() => onToggleScreen(screen.id)}
               className={`p-3.5 flex items-center justify-between cursor-pointer transition-colors ${
                 isSelected
-                  ? 'bg-blue-50/40 hover:bg-blue-50/70'
+                  ? 'bg-brand-surface/40 hover:bg-brand-surface/70'
                   : 'hover:bg-slate-50'
               }`}
             >
@@ -89,7 +89,7 @@ export const ExportScreenSelector: React.FC<ExportScreenSelectorProps> = ({
                   className="text-brand-600 shrink-0 focus:outline-none"
                 >
                   {isSelected ? (
-                    <CheckSquare className="w-4 h-4 text-blue-600" />
+                    <CheckSquare className="w-4 h-4 text-link" />
                   ) : (
                     <Square className="w-4 h-4 text-slate-300" />
                   )}
@@ -101,11 +101,11 @@ export const ExportScreenSelector: React.FC<ExportScreenSelectorProps> = ({
                     <span className="text-xs font-bold text-slate-900 font-mono truncate">
                       {screen.name}
                     </span>
-                    <span className="text-[10px] bg-slate-100 text-slate-600 font-mono font-medium px-1.5 py-0.2 rounded border border-slate-200">
+                    <span className="text-[11px] bg-slate-100 text-slate-700 font-mono font-medium px-1.5 py-0.5 rounded border border-slate-200">
                       {screen.sourceType}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                  <p className="text-xs text-slate-600 truncate mt-0.5">
                     {screen.path} • {screen.sizeKb} KB
                   </p>
                 </div>

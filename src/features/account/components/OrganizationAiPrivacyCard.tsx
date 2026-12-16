@@ -69,7 +69,7 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
       setAiValidationEnabled(updated.aiValidationEnabled);
       setAiSuggestedFixEnabled(updated.aiSuggestedFixEnabled);
       setUpdatedAt(updated.aiPolicyUpdatedAt);
-      setStatusMessage('AI privacy policy saved and enforced on backend gateway.');
+      setStatusMessage('AI consent saved.');
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data
@@ -105,7 +105,7 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
               htmlFor="org-ai-processing-policy"
               className="block font-semibold text-slate-800 mb-1"
             >
-              AI Processing Policy
+              AI processing consent
             </label>
             <select
               id="org-ai-processing-policy"
@@ -121,12 +121,13 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
               className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
             >
               <option value="RULE_BASED_ONLY">
-                RULE_BASED_ONLY (Zero external AI transmission)
+                Rule-based only
               </option>
               <option value="EXTERNAL_AI_ALLOWED">
-                EXTERNAL_AI_ALLOWED (Sanitized &amp; minimized snippets only)
+                Permit external AI
               </option>
             </select>
+            <p className="mt-1 text-slate-600">External AI also requires platform and contract approval.</p>
           </div>
 
           <label className="flex items-center gap-2 text-slate-700 cursor-pointer">
@@ -137,7 +138,7 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
               onChange={(e) => setAiValidationEnabled(e.target.checked)}
               className="rounded text-brand-700"
             />
-            <span>Allow External AI Semantic Validation</span>
+            <span>Allow AI validation</span>
           </label>
 
           <label className="flex items-center gap-2 text-slate-700 cursor-pointer">
@@ -154,7 +155,7 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
               onChange={(e) => setAiSuggestedFixEnabled(e.target.checked)}
               className="rounded text-brand-700"
             />
-            <span>Allow Gated AI Suggested Fix (Requires Diff &amp; Build Gate)</span>
+            <span>Allow AI fix suggestions</span>
           </label>
 
           {updatedAt && (

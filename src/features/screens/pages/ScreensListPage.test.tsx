@@ -188,7 +188,7 @@ describe('ScreensListPage', () => {
     const bulkConvertBtn = screen.getAllByRole('button', { name: /Bulk Convert/i })[0];
     fireEvent.click(bulkConvertBtn);
 
-    expect(await screen.findByText('Bulk Convert Page')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Convert \d+ screen/i })).toBeInTheDocument();
   });
 
   it('shows method mapping and dependencies for COBOL programs', async () => {

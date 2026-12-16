@@ -94,9 +94,9 @@ export const Web1WorkspacePreviewContent: React.FC = () => {
           </div>
 
           <div className="p-3 rounded-xl border border-[#D9E2EC] bg-white space-y-2">
-            <div className="h-10 rounded-lg shadow-inner" style={{ backgroundColor: colors.accent.cyan }} />
-            <p className="font-bold text-[#091E42]">Accent Cyan</p>
-            <p className="font-mono text-[10px] text-[#6B778C]">{colors.accent.cyan}</p>
+            <div className="h-10 rounded-lg shadow-inner" style={{ backgroundColor: colors.accent.brand }} />
+            <p className="font-bold text-[#091E42]">Brand accent</p>
+            <p className="font-mono text-[10px] text-[#6B778C]">{colors.accent.brand}</p>
           </div>
 
           <div className="p-3 rounded-xl border border-[#D9E2EC] bg-white space-y-2">
@@ -264,8 +264,8 @@ export const Web1WorkspacePreviewContent: React.FC = () => {
           <div className="p-3 rounded-xl bg-[#F7F9FC] border border-[#D9E2EC] space-y-1">
             <p className="font-bold text-[#091E42]">Modal Container Attributes:</p>
             <p>Background: <code>#FFFFFF</code> (Surface Card)</p>
-            <p>Header Text: <code>#091E42</code> (Dark Navy)</p>
-            <p>Action Button: <code>#0652CC</code> (Enterprise Blue)</p>
+            <p>Header Text: <code>--color-text-primary</code></p>
+            <p>Action Button: <code>--color-primary</code></p>
           </div>
           <div className="flex justify-end space-x-2 pt-2">
             <Button variant="secondary" size="sm" onClick={() => setModalOpen(false)}>

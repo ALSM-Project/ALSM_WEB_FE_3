@@ -141,7 +141,7 @@ export const ExportProgressModal: React.FC<ExportProgressModalProps> = ({
                     {isPassed ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                     ) : isCurrent ? (
-                      <Loader2 className="w-4 h-4 text-blue-600 animate-spin shrink-0" />
+                      <Loader2 className="w-4 h-4 text-link animate-spin shrink-0" />
                     ) : (
                       <div className="w-4 h-4 rounded-full border border-slate-200 shrink-0" />
                     )}
@@ -150,7 +150,7 @@ export const ExportProgressModal: React.FC<ExportProgressModalProps> = ({
                         isPassed
                           ? 'text-slate-700 font-medium'
                           : isCurrent
-                          ? 'text-blue-700 font-semibold'
+                          ? 'text-link font-semibold'
                           : 'text-slate-400'
                       }
                     >

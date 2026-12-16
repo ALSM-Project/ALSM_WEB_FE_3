@@ -135,7 +135,7 @@ export const AppLayoutContent: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header matching PoC design */}
         <header
-          className="sticky top-0 z-40 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between shadow-2xs gap-2 sm:gap-4 box-border h-[var(--app-header-height,64px)] min-h-[var(--app-header-height,64px)]"
+          className="sticky top-0 z-40 bg-white border-b border-[#E2E8F0] px-4 sm:px-5 xl:px-6 2xl:px-8 flex items-center justify-between shadow-2xs gap-2 sm:gap-4 box-border h-[var(--app-header-height,64px)] min-h-[var(--app-header-height,64px)]"
           style={{
             height: 'var(--app-header-height, 64px)',
             minHeight: 'var(--app-header-height, 64px)',
@@ -147,7 +147,7 @@ export const AppLayoutContent: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileNavOpen(!mobileNavOpen)}
-              className="lg:hidden p-1.5 -ml-1 text-[#475569] hover:text-[#244A70] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer shrink-0"
+              className="lg:hidden p-1.5 -ml-1 text-[#475569] hover:text-link-hover hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer shrink-0"
               aria-label="Open Navigation Menu"
               aria-expanded={mobileNavOpen}
             >
@@ -173,9 +173,9 @@ export const AppLayoutContent: React.FC = () => {
             </div>
           </div>
 
-          {/* Center: HorizonX-inspired Prominent Global Search */}
-          <div className="hidden md:flex items-center justify-center flex-1 max-w-sm mx-2">
-            <div className="w-full relative flex items-center bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-lg px-3 py-1.5 text-xs text-[#64748B] focus-within:bg-white focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15 transition-all">
+          {/* Center: HorizonX-inspired Prominent Global Search (collapsed below xl to preserve header space) */}
+          <div className="hidden xl:flex items-center justify-center flex-1 max-w-sm mx-2">
+            <div className="w-full relative flex items-center bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-lg px-3 py-1.5 text-xs text-[#64748B] focus-within:bg-white focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/15 transition-all">
               <Search className="w-4 h-4 text-[#64748B] mr-2 shrink-0" aria-hidden="true" />
               <input
                 type="text"
@@ -298,7 +298,7 @@ export const AppLayoutContent: React.FC = () => {
 
         {/* Content Area */}
         <main
-          className={`flex-1 w-full min-w-0 p-4 sm:p-6 lg:p-8 transition-colors ${
+          className={`flex-1 w-full min-w-0 p-4 sm:p-5 xl:p-6 2xl:p-8 transition-colors ${
             isManaged ? 'bg-[#F8FAFC]' : 'bg-white'
           }`}
           style={{

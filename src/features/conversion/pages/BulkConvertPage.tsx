@@ -97,7 +97,6 @@ const BulkConvertContent: React.FC = () => {
     <div className="space-y-6 py-2">
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Bulk Convert Screens & Programs</h1>
-        <p className="text-slate-500 text-sm mt-1">Convert multiple legacy screens and programs to modern target frameworks simultaneously.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -197,7 +196,7 @@ const BulkConvertContent: React.FC = () => {
                     name="schedule"
                     checked={scheduleMode === 'immediately'}
                     onChange={() => setScheduleMode('immediately')}
-                    className="text-[#0652CC] focus:ring-[#0652CC]"
+                    className="text-[#0652CC] focus:ring-focus"
                   />
                   <span className="text-[#091E42] font-semibold">Start immediately</span>
                 </label>
@@ -207,7 +206,7 @@ const BulkConvertContent: React.FC = () => {
                     name="schedule"
                     checked={scheduleMode === 'later'}
                     onChange={() => setScheduleMode('later')}
-                    className="text-[#0652CC] focus:ring-[#0652CC]"
+                    className="text-[#0652CC] focus:ring-focus"
                   />
                   <span className="text-[#091E42] font-semibold">Schedule for later (Off-peak)</span>
                 </label>
@@ -231,7 +230,7 @@ const BulkConvertContent: React.FC = () => {
                 onClick={handleStartConversion}
                 isLoading={bulkConvert.isPending}
                 disabled={selectedIds.length === 0 || screensLoading}
-                className="w-full py-2.5 space-x-2 font-bold bg-[#0652CC] hover:bg-[#0655FF] text-white shadow-xs"
+                className="w-full py-2.5 space-x-2 font-bold bg-primary hover:bg-[#0655FF] text-white shadow-xs"
               >
                 <Play className="w-4 h-4" />
                 <span>Start Conversion ({selectedIds.length})</span>

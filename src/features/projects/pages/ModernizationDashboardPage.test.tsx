@@ -55,7 +55,7 @@ describe('ModernizationDashboardPage', () => {
     mocks.getProjects.mockResolvedValue(mockProjects);
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: /Automating Legacy System Modernization/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Workspace dashboard/i })).toBeInTheDocument();
     expect(await screen.findByText('Mortgage Modernization')).toBeInTheDocument();
     expect(screen.getByText('Payroll Modernization')).toBeInTheDocument();
 

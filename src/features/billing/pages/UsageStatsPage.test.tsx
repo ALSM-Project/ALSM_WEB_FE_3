@@ -181,6 +181,7 @@ describe('UsageStatsPage (UC-35)', () => {
           tier: 'ENTERPRISE',
           name: 'Enterprise Core Modernization',
           contractNumber: 'ALSM-CTR-2026-9A52',
+          contractStatus: 'EFFECTIVE',
           isContractPlan: true,
         },
         screens: { used: 0, max: 50 },
@@ -213,5 +214,29 @@ describe('UsageStatsPage (UC-35)', () => {
     expect(screen.getByText('/ 5')).toBeInTheDocument();
     expect(screen.getByText('/ 20')).toBeInTheDocument();
     expect(screen.getByText('/ 50 GB')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['EXPIRED', 'CONTRACT EXPIRED'],
+    ['WORKSPACE_NOT_ACTIVATED', 'WORKSPACE NOT ACTIVATED'],
+  ])('does not call a contract active when the server reports %s', (contractStatus, label) => {
+    mockUseUsageStats.mockReturnValue({
+      data: {
+        plan: { tier: 'ENTERPRISE', name: 'Enterprise', contractNumber: 'CTR-1', isContractPlan: true, contractStatus },
+        period: { start: '2026-12-07T00:00:00.000Z', basis: 'CONTRACT' },
+        screens: { used: 44, max: 2000 },
+        programs: { used: 1698, max: 5000 },
+        projects: { used: 1, max: 20 },
+        storage: { usedGb: 0, maxGb: 50 },
+        monthlyConversions: [],
+      },
+      isLoading: false, isError: false, isFetching: false, refetch: vi.fn(),
+    } as any);
+
+    renderComponent();
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.queryByText('CONTRACT ACTIVE')).not.toBeInTheDocument();
+    expect(screen.getByText('Screens (this contract)')).toBeInTheDocument();
   });
 });

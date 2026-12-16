@@ -96,7 +96,7 @@ export const RegisterPage: React.FC = () => {
                 {/* Header Brand for Mobile Viewports */}
                 <Link
                   to={ROUTES.PUBLIC.LANDING}
-                  className="lg:hidden flex items-center space-x-2.5 pb-3 mb-4 border-b border-slate-100 hover:opacity-90 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+                  className="lg:hidden flex items-center space-x-2.5 pb-3 mb-4 border-b border-slate-100 hover:opacity-90 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded"
                 >
                   <img src={logo} alt="ALSM Logo" className="h-7 w-auto object-contain" />
                   <div className="flex flex-col">
@@ -112,9 +112,6 @@ export const RegisterPage: React.FC = () => {
                 <h1 className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight leading-snug">
                   Create Your Account
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-                  Start modernizing your legacy IBM BMS &amp; COBOL systems with ALSM.
-                </p>
               </div>
 
               {/* Error Notification */}
@@ -152,7 +149,7 @@ export const RegisterPage: React.FC = () => {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Alex Vance"
-                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-colors disabled:opacity-60 shadow-xs"
+                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-colors disabled:opacity-60 shadow-xs"
                     />
                   </div>
                 </div>
@@ -179,7 +176,7 @@ export const RegisterPage: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="alex@company.com"
-                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-colors disabled:opacity-60 shadow-xs"
+                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-colors disabled:opacity-60 shadow-xs"
                     />
                   </div>
                 </div>
@@ -208,13 +205,13 @@ export const RegisterPage: React.FC = () => {
                       onBlur={() => setIsPasswordFocused(false)}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Create a strong password"
-                      className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-colors disabled:opacity-60 shadow-xs"
+                      className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-colors disabled:opacity-60 shadow-xs"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer transition-colors"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -285,13 +282,13 @@ export const RegisterPage: React.FC = () => {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repeat your password"
-                      className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-colors disabled:opacity-60 shadow-xs"
+                      className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-500 hover:border-slate-300 focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-colors disabled:opacity-60 shadow-xs"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer transition-colors"
                     >
                       {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -306,15 +303,15 @@ export const RegisterPage: React.FC = () => {
                     required
                     checked={agreeTerms}
                     onChange={(e) => setAgreeTerms(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-2 focus:ring-blue-600/20 cursor-pointer transition-colors"
+                    className="w-4 h-4 mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-2 focus:ring-focus/20 cursor-pointer transition-colors"
                   />
                   <label htmlFor="terms" className="text-xs text-slate-600 select-none leading-relaxed">
                     I agree to the{' '}
-                    <a href="#terms" className="text-blue-600 font-medium hover:underline">
+                    <a href="#terms" className="text-link font-medium hover:underline">
                       Terms of Service
                     </a>{' '}
                     and{' '}
-                    <a href="#privacy" className="text-blue-600 font-medium hover:underline">
+                    <a href="#privacy" className="text-link font-medium hover:underline">
                       Privacy Policy
                     </a>
                     .
@@ -325,7 +322,7 @@ export const RegisterPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 mt-2 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white font-semibold text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#244A70] disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full h-11 mt-2 bg-primary hover:bg-primary-hover active:bg-primary-active text-white font-semibold text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <span className="flex items-center gap-2">
@@ -355,7 +352,7 @@ export const RegisterPage: React.FC = () => {
                     const callbackUrl = `${window.location.origin}/auth/callback`;
                     window.location.href = `${userPortalUrl}/login?returnTo=${encodeURIComponent(callbackUrl)}&auto_google=1`;
                   }}
-                  className="w-full h-11 flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 transition-colors text-xs font-semibold text-slate-700 shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full h-11 flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 transition-colors text-xs font-semibold text-slate-700 shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/20"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -371,7 +368,7 @@ export const RegisterPage: React.FC = () => {
             {/* SECTION 7 — EXISTING ACCOUNT FOOTER */}
             <p className="text-center text-xs text-slate-500 mt-5 pt-3 border-t border-slate-100">
               Already have an account?{' '}
-              <Link to={ROUTES.PUBLIC.LOGIN} className="text-blue-600 font-semibold hover:underline">
+              <Link to={ROUTES.PUBLIC.LOGIN} className="text-link font-semibold hover:underline">
                 Sign In
               </Link>
             </p>
@@ -400,7 +397,7 @@ export const RegisterPage: React.FC = () => {
               {/* Official ALSM Logo */}
               <Link
                 to={ROUTES.PUBLIC.LANDING}
-                className="inline-flex items-center gap-3 hover:opacity-90 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded p-1 -m-1"
+                className="inline-flex items-center gap-3 hover:opacity-90 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded p-1 -m-1"
               >
                 <img src={logo} alt="ALSM Logo" className="h-8 w-auto object-contain" />
                 <div className="flex flex-col">

@@ -9,14 +9,7 @@ import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/ui/Button';
 import { StatusBadge } from '@/shared/ui/Badge';
 
-const JOB_STATUS_LABELS: Record<ConversionJob['status'], string> = {
-  QUEUED: 'Queued',
-  PROCESSING: 'Processing',
-  COMPLETED: 'Completed',
-  FAILED: 'Failed',
-  DEAD: 'Failed',
-  CANCELLED: 'Cancelled',
-};
+import { JOB_STATUS_LABELS } from '../utils/jobStatusLabels';
 
 function formatDuration(job: ConversionJob): string | null {
   if (!job.startedAt || !job.completedAt) return null;

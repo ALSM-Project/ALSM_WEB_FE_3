@@ -1,5 +1,6 @@
 export * from './Button';
 export * from './Input';
+export * from './NumericInput';
 export * from './Badge';
 export * from './Modal';
 export * from './ProgressBar';

@@ -193,14 +193,14 @@ public interface CustomerMasterRepository extends JpaRepository<CustomerEntity, 
       {/* =========================================================================
           SECTION 1 — HERO SECTION: ENTERPRISE POSITIONING
           ========================================================================= */}
-      <section id="hero" className="relative w-full pt-12 pb-20 sm:pt-20 sm:pb-28 overflow-hidden bg-gradient-to-b from-[#0F172A] to-[#1E293B] text-white border-b border-slate-800">
+      <section id="hero" className="relative w-full pt-12 pb-20 sm:pt-20 sm:pb-28 overflow-hidden landing-hero-surface text-white border-b border-slate-800">
         {/* Controlled 3D Background Overlay */}
         <img
           src={alsm3dBg}
           alt="ALSM Enterprise Architecture"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-25 pointer-events-none"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0F172A]/95 via-[#0F172A]/85 to-[#1E293B] pointer-events-none" />
+        <div className="absolute inset-0 landing-hero-overlay pointer-events-none" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
           
@@ -224,7 +224,7 @@ public interface CustomerMasterRepository extends JpaRepository<CustomerEntity, 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mt-8 w-full max-w-md">
             <Link
               to={ROUTES.PUBLIC.CONTACT}
-              className="w-full sm:w-auto h-12 px-7 rounded-xl bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white font-semibold text-sm transition-colors shadow-xs flex items-center justify-center gap-2"
+              className="w-full sm:w-auto h-12 px-7 rounded-xl landing-primary-cta text-white font-semibold text-sm transition-colors shadow-xs flex items-center justify-center gap-2"
             >
               <span>Request Enterprise Demo</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -264,7 +264,7 @@ public interface CustomerMasterRepository extends JpaRepository<CustomerEntity, 
                   onClick={() => setActiveLegacyNode(nodeKey)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold font-mono transition-colors cursor-pointer ${
                     activeLegacyNode === nodeKey
-                      ? 'bg-[#244A70] text-white border border-[#1B3856]'
+                      ? 'bg-primary text-primary-foreground border border-primary-hover'
                       : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
                   }`}
                 >
@@ -327,11 +327,8 @@ public interface CustomerMasterRepository extends JpaRepository<CustomerEntity, 
       <section id="industries" className="py-20 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-md border border-blue-200">
-              Industry Modernization Focus
-            </span>
             <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-4 leading-tight [text-wrap:balance]">
-              Engineered for Mission-Critical Enterprise Sectors
+              Industries
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-[65ch] mx-auto [text-wrap:pretty]">
               Purpose-built for organizations where operational stability, zero logic regression, and complete field traceability are non-negotiable&nbsp;requirements.
@@ -429,11 +426,8 @@ public interface CustomerMasterRepository extends JpaRepository<CustomerEntity, 
       <section id="capabilities" className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-md border border-blue-200">
-              End-to-End Modernization Architecture
-            </span>
             <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-4 leading-tight [text-wrap:balance]">
-              Verified Enterprise Capabilities
+              Modernization capabilities
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-[65ch] mx-auto [text-wrap:pretty]">
               Every stage of the ALSM pipeline is built on deterministic software engineering principles, complete traceability, and strict architectural&nbsp;contracts.
@@ -470,9 +464,6 @@ public interface CustomerMasterRepository extends JpaRepository<CustomerEntity, 
             {/* Platform Integration Summary Card */}
             <div className="pt-6 border-t-2 border-slate-800 flex flex-col justify-between">
               <div>
-                <div className="text-xs font-mono font-semibold text-blue-700 mb-3">
-                  Enterprise Compatibility
-                </div>
                 <h3 className="text-base font-bold text-slate-900 mb-2">
                   Full Stack Target Support
                 </h3>
@@ -587,11 +578,8 @@ public interface CustomerMasterRepository extends JpaRepository<CustomerEntity, 
       <section id="faq" className="py-20 sm:py-24 bg-[#F8FAFC]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
-            <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-md border border-blue-200">
-              Enterprise Technical FAQ
-            </span>
             <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-4 leading-tight [text-wrap:balance]">
-              Frequently Asked Technical Questions
+              Technical FAQ
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-600 max-w-[65ch] mx-auto [text-wrap:pretty]">
               Clear answers regarding conversion mechanics, enterprise architecture, and deployment options.
@@ -637,22 +625,14 @@ public interface CustomerMasterRepository extends JpaRepository<CustomerEntity, 
           ========================================================================= */}
       <section className="py-20 sm:py-24 bg-gradient-to-b from-[#0F172A] to-[#0B1528] text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-xs font-semibold text-blue-400 bg-blue-950/80 px-3 py-1.5 rounded-full border border-blue-800">
-            Enterprise Engagement
-          </span>
-
           <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mt-6 leading-tight [text-wrap:balance]">
             Ready to Modernize Your Mission-Critical Systems?
           </h2>
 
-          <p className="mt-4 text-sm sm:text-base text-slate-300 max-w-[65ch] mx-auto leading-relaxed [text-wrap:pretty]">
-            Speak with our enterprise modernization architecture team to schedule a technical evaluation of your IBM BMS, DSPF, and COBOL applications.
-          </p>
-
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mt-8 max-w-md mx-auto">
             <Link
               to={ROUTES.PUBLIC.CONTACT}
-              className="w-full sm:w-auto h-12 px-7 rounded-xl bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white font-semibold text-sm transition-colors shadow-xs flex items-center justify-center gap-2"
+              className="w-full sm:w-auto h-12 px-7 rounded-xl landing-primary-cta text-white font-semibold text-sm transition-colors shadow-xs flex items-center justify-center gap-2"
             >
               <span>Request Enterprise Demo</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

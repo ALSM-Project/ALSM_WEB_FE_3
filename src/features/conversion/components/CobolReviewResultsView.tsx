@@ -142,7 +142,7 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
           onClick={() => setActiveTab('summary')}
           className={`flex items-center space-x-2 py-2 px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
             activeTab === 'summary'
-              ? 'bg-[#244A70] text-white shadow-xs'
+              ? 'bg-primary text-white shadow-xs'
               : 'text-[#42526E] hover:bg-[#EEF1F6]'
           }`}
         >
@@ -155,7 +155,7 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
           onClick={() => setActiveTab('java')}
           className={`flex items-center space-x-2 py-2 px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
             activeTab === 'java'
-              ? 'bg-[#244A70] text-white shadow-xs'
+              ? 'bg-primary text-white shadow-xs'
               : 'text-[#42526E] hover:bg-[#EEF1F6]'
           }`}
         >
@@ -168,7 +168,7 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
           onClick={() => setActiveTab('mapping')}
           className={`flex items-center space-x-2 py-2 px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
             activeTab === 'mapping'
-              ? 'bg-[#244A70] text-white shadow-xs'
+              ? 'bg-primary text-white shadow-xs'
               : 'text-[#42526E] hover:bg-[#EEF1F6]'
           }`}
         >
@@ -181,7 +181,7 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
           onClick={() => setActiveTab('findings')}
           className={`flex items-center space-x-2 py-2 px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
             activeTab === 'findings'
-              ? 'bg-[#244A70] text-white shadow-xs'
+              ? 'bg-primary text-white shadow-xs'
               : 'text-[#42526E] hover:bg-[#EEF1F6]'
           }`}
         >
@@ -194,7 +194,7 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
           onClick={() => setActiveTab('report')}
           className={`flex items-center space-x-2 py-2 px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
             activeTab === 'report'
-              ? 'bg-[#244A70] text-white shadow-xs'
+              ? 'bg-primary text-white shadow-xs'
               : 'text-[#42526E] hover:bg-[#EEF1F6]'
           }`}
         >
@@ -242,12 +242,12 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
                 <Button
                   variant="outline"
                   onClick={onRunAiValidation}
-                  className="space-x-1.5 text-xs font-bold border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 cursor-pointer shadow-2xs"
+                  className="space-x-1.5 text-xs font-bold border-indigo-200 text-link bg-indigo-50 hover:bg-indigo-100 cursor-pointer shadow-2xs"
                 >
                   <span>Run AI Code Validator (Stage 4)</span>
                 </Button>
               )}
-              <Button onClick={onProceedToExport} className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold space-x-1.5 cursor-pointer ml-auto shadow-xs">
+              <Button onClick={onProceedToExport} className="bg-primary hover:bg-primary-hover text-white text-xs font-bold space-x-1.5 cursor-pointer ml-auto shadow-xs">
                 <span>Proceed to Stage 6 — Export Java Project</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
@@ -281,7 +281,7 @@ export const CobolReviewResultsView: React.FC<CobolReviewResultsViewProps> = ({
                   type="button"
                   onClick={() => onSelectFileIndex(idx)}
                   className={`w-full p-3.5 text-left text-xs transition-colors flex items-center justify-between cursor-pointer ${
-                    idx === selectedFileIndex ? 'bg-[#EEF1F6] text-[#244A70] font-bold' : 'hover:bg-slate-50 text-[#091E42]'
+                    idx === selectedFileIndex ? 'bg-[#EEF1F6] text-link font-bold' : 'hover:bg-slate-50 text-text-primary'
                   }`}
                 >
                   <span className="font-mono truncate">{file.relativePath}</span>

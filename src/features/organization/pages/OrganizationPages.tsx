@@ -235,7 +235,7 @@ export const OrganizationMembersPage: React.FC = () => {
       />
 
       {/* KPI Overview Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white border border-[#D9E2EC] rounded-2xl p-4 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-[#6B778C] uppercase tracking-wider">Total Members</span>
@@ -291,7 +291,7 @@ export const OrganizationMembersPage: React.FC = () => {
               placeholder="Search members by name or email address..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
 
@@ -334,20 +334,20 @@ export const OrganizationMembersPage: React.FC = () => {
                 <th className="px-4 py-3.5">Assigned Role</th>
                 <th className="px-4 py-3.5">Status</th>
                 <th className="px-4 py-3.5">Joined Date</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-5 py-3.5 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5EAF0]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-[#6B778C]">
+                  <td colSpan={5} className="align-middle p-8 text-center text-[#6B778C]">
                     <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-[#0652CC]" />
                     Loading members directory...
                   </td>
                 </tr>
               ) : loadError ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-[#BF2600] space-y-2">
+                  <td colSpan={5} className="align-middle p-8 text-center text-[#BF2600] space-y-2">
                     <p className="font-semibold">{loadError}</p>
                     <Button variant="secondary" size="sm" onClick={fetchMembers}>
                       Retry
@@ -356,7 +356,7 @@ export const OrganizationMembersPage: React.FC = () => {
                 </tr>
               ) : filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-[#6B778C]">
+                  <td colSpan={5} className="align-middle p-8 text-center text-[#6B778C]">
                     No members match your criteria.
                   </td>
                 </tr>
@@ -389,7 +389,7 @@ export const OrganizationMembersPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenRoleModal(m)}
-                          className="p-1 text-slate-400 hover:text-[#0652CC] hover:bg-blue-50 rounded transition-colors"
+                          className="p-1 text-slate-400 hover:text-link-hover hover:bg-blue-50 rounded transition-colors"
                           title="Change Role"
                         >
                           <Edit2 className="w-3 h-3" />
@@ -408,11 +408,11 @@ export const OrganizationMembersPage: React.FC = () => {
                       {m.status === 'Inactive' && <Badge variant="neutral">Inactive</Badge>}
                     </td>
                     <td className="px-4 py-3.5 text-[#6B778C]">{m.joinedDate}</td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="align-middle px-5 py-3.5 text-center">
                       {m.isCurrentUser ? (
                         <span className="text-[11px] text-[#6B778C] italic">Current Account</span>
                       ) : (
-                        <div className="flex items-center justify-end space-x-1.5">
+                        <div className="flex items-center justify-center space-x-1.5">
                           {m.status === 'Locked' ? (
                             <button
                               type="button"
@@ -469,7 +469,7 @@ export const OrganizationMembersPage: React.FC = () => {
                 value={inviteName}
                 onChange={(e) => setInviteName(e.target.value)}
                 placeholder="e.g. Elena Rostova"
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-focus"
                 required
               />
             </div>
@@ -481,7 +481,7 @@ export const OrganizationMembersPage: React.FC = () => {
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="e.g. e.rostova@fintechnexus.io"
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-focus"
                 required
               />
             </div>
@@ -491,7 +491,7 @@ export const OrganizationMembersPage: React.FC = () => {
               <select
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 <option value="Modernization Engineer">Modernization Engineer</option>
                 <option value="Enterprise Architect">Enterprise Architect</option>
@@ -538,7 +538,7 @@ export const OrganizationMembersPage: React.FC = () => {
               <select
                 value={newSelectedRole}
                 onChange={(e) => setNewSelectedRole(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 <option value="Partner Lead">Partner Lead</option>
                 <option value="Enterprise Architect">Enterprise Architect</option>
@@ -832,7 +832,7 @@ export const OrganizationTeamsPage: React.FC = () => {
       />
 
       {/* KPI Overview Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white border border-[#D9E2EC] rounded-2xl p-4 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-[#6B778C] uppercase tracking-wider">Internal Squads</span>
@@ -888,7 +888,7 @@ export const OrganizationTeamsPage: React.FC = () => {
               placeholder="Search teams by name or squad lead..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
 
@@ -1019,7 +1019,7 @@ export const OrganizationTeamsPage: React.FC = () => {
                 value={newTeamName}
                 onChange={(e) => setNewTeamName(e.target.value)}
                 placeholder="e.g. Payments Migration Team"
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-focus"
                 required
               />
             </div>
@@ -1059,7 +1059,7 @@ export const OrganizationTeamsPage: React.FC = () => {
                 onChange={(e) => setNewTeamDesc(e.target.value)}
                 placeholder="Scope of modernization responsibility..."
                 rows={2}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
 
@@ -1100,7 +1100,7 @@ export const OrganizationTeamsPage: React.FC = () => {
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => handleToggleMember(m.name)}
-                        className="rounded text-[#0652CC] focus:ring-[#0652CC] h-4 w-4"
+                        className="rounded text-[#0652CC] focus:ring-focus h-4 w-4"
                       />
                       <div>
                         <span className="text-xs font-bold text-[#091E42] block">{m.name}</span>
@@ -1143,7 +1143,7 @@ export const OrganizationTeamsPage: React.FC = () => {
               <select
                 value={selectedProjectName}
                 onChange={(e) => setSelectedProjectName(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.name}>
@@ -1251,7 +1251,7 @@ export const OrganizationProjectsPage: React.FC = () => {
               placeholder="Search organisation projects..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
 
@@ -1280,20 +1280,20 @@ export const OrganizationProjectsPage: React.FC = () => {
                 <th className="px-4 py-3.5">Architecture Target</th>
                 <th className="px-4 py-3.5">Screens</th>
                 <th className="px-4 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-5 py-3.5 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5EAF0]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-[#6B778C]">
+                  <td colSpan={5} className="align-middle p-8 text-center text-[#6B778C]">
                     <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-[#0652CC]" />
                     Loading organisation projects...
                   </td>
                 </tr>
               ) : filteredProjects.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-[#6B778C]">
+                  <td colSpan={5} className="align-middle p-8 text-center text-[#6B778C]">
                     No projects found.
                   </td>
                 </tr>
@@ -1318,7 +1318,7 @@ export const OrganizationProjectsPage: React.FC = () => {
                     <td className="px-4 py-3.5">
                       <Badge variant={p.status === 'ACTIVE' ? 'success' : 'neutral'}>{p.status}</Badge>
                     </td>
-                    <td className="px-5 py-3.5 text-right space-x-2">
+                    <td className="align-middle px-5 py-3.5 text-center space-x-2">
                       <Button
                         variant="secondary"
                         size="sm"
@@ -1534,8 +1534,8 @@ export const OrganizationRolesPage: React.FC = () => {
           onClick={() => setActiveTab('roles')}
           className={`pb-3 border-b-2 cursor-pointer transition-colors ${
             activeTab === 'roles'
-              ? 'border-[#0652CC] text-[#0652CC]'
-              : 'border-transparent text-[#6B778C] hover:text-[#091E42]'
+              ? 'border-brand-accent text-link'
+              : 'border-transparent text-[#6B778C] hover:text-link-hover'
           }`}
         >
           Roles & Policy Matrix ({roles.length})
@@ -1545,8 +1545,8 @@ export const OrganizationRolesPage: React.FC = () => {
           onClick={() => setActiveTab('permissions')}
           className={`pb-3 border-b-2 cursor-pointer transition-colors ${
             activeTab === 'permissions'
-              ? 'border-[#0652CC] text-[#0652CC]'
-              : 'border-transparent text-[#6B778C] hover:text-[#091E42]'
+              ? 'border-brand-accent text-link'
+              : 'border-transparent text-[#6B778C] hover:text-link-hover'
           }`}
         >
           Permission Catalog ({permissions.length})
@@ -1559,9 +1559,9 @@ export const OrganizationRolesPage: React.FC = () => {
           Loading enterprise roles & security permissions...
         </div>
       ) : activeTab === 'roles' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 min-w-0">
           {/* Left Column: Roles Directory */}
-          <div className="lg:col-span-4 space-y-3">
+          <div className="xl:col-span-4 space-y-3 min-w-0">
             <div className="flex items-center justify-between pb-1">
               <span className="text-[11px] font-bold text-[#6B778C] uppercase tracking-wider">
                 Enterprise Roles ({roles.length})
@@ -1577,25 +1577,23 @@ export const OrganizationRolesPage: React.FC = () => {
                     onClick={() => handleSelectRole(r)}
                     className={`p-4 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-[#0652CC] bg-blue-50/40 shadow-xs ring-1 ring-[#0652CC]/20'
+                        ? 'border-brand-accent bg-brand-surface/40 shadow-xs ring-1 ring-focus/20'
                         : 'border-[#D9E2EC] bg-white hover:border-slate-300 hover:shadow-2xs'
                     }`}
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <h4 className="text-xs font-bold text-[#091E42]">{r.name}</h4>
-                        <span className="text-[10px] font-mono text-[#0652CC] block mt-0.5">
+                        <h2 className="text-xs font-bold text-[#091E42]">{r.name}</h2>
+                        <span className="text-[11px] font-mono text-[#0652CC] block mt-0.5">
                           {r.id}
                         </span>
                       </div>
-                      <Badge variant={r.isSystem ? 'info' : 'ai'}>
-                        {r.isSystem ? 'System Defined' : 'Custom'}
-                      </Badge>
+                      <span className="text-xs text-slate-600">{r.isSystem ? 'System Defined' : 'Custom'}</span>
                     </div>
-                    <p className="text-[11px] text-[#6B778C] line-clamp-2 mt-1.5 leading-relaxed">
+                    <p className="text-xs text-[#42526E] line-clamp-2 mt-1.5 leading-relaxed">
                       {r.description}
                     </p>
-                    <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-[#42526E]">
+                    <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-[#42526E]">
                       <span>{r.assignedUsersCount} Users Assigned</span>
                       <span className="font-semibold text-[#0652CC]">
                         {r.permissions?.includes('*') ? 'Full System Root' : `${r.permissions?.length || 0} Permissions`}
@@ -1608,19 +1606,17 @@ export const OrganizationRolesPage: React.FC = () => {
           </div>
 
           {/* Right Column: Role Policy & Permissions Matrix */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="xl:col-span-8 space-y-4 min-w-0">
             {selectedRole && (
               <Card variant="default" padding="lg" className="space-y-5">
                 {/* Role Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E5EAF0]">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-base font-bold text-[#091E42]">{selectedRole.name}</h3>
-                      <Badge variant={selectedRole.isSystem ? 'info' : 'ai'}>
-                        {selectedRole.isSystem ? 'System Defined' : 'Custom Policy'}
-                      </Badge>
+                      <h2 className="text-base font-bold text-[#091E42]">{selectedRole.name}</h2>
+                      <span className="text-xs text-slate-600">{selectedRole.isSystem ? 'System Defined' : 'Custom Policy'}</span>
                     </div>
-                    <p className="text-xs text-[#6B778C]">{selectedRole.description}</p>
+                    <p className="text-xs text-[#42526E]">{selectedRole.description}</p>
                     <span className="text-[11px] font-mono text-[#0652CC] block">
                       Role Identifier: {selectedRole.id}
                     </span>
@@ -1675,21 +1671,21 @@ export const OrganizationRolesPage: React.FC = () => {
 
                 {/* System vs Custom Notice */}
                 {selectedRole.isSystem ? (
-                  <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl flex items-start gap-2.5 text-xs text-blue-900">
+                  <div className="p-3 bg-blue-50/70 rounded-lg flex items-start gap-2.5 text-xs text-blue-900">
                     <ShieldCheck className="w-4 h-4 text-[#0652CC] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold">Protected System Role</p>
-                      <p className="text-[11px] text-blue-800 mt-0.5">
+                      <p className="text-xs text-blue-800 mt-0.5">
                         This role is managed directly by ALSM platform security. Core permissions are immutably granted to preserve operational consistency.
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3 bg-purple-50/70 border border-purple-200 rounded-xl flex items-start gap-2.5 text-xs text-purple-900">
+                  <div className="p-3 bg-purple-50/70 rounded-lg flex items-start gap-2.5 text-xs text-purple-900">
                     <Sparkles className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold">Custom Policy Configuration</p>
-                      <p className="text-[11px] text-purple-800 mt-0.5">
+                      <p className="text-xs text-purple-800 mt-0.5">
                         Select or deselect permissions below to fine-tune what capabilities members with this role can execute.
                       </p>
                     </div>
@@ -1704,7 +1700,7 @@ export const OrganizationRolesPage: React.FC = () => {
                         <span className="text-xs font-bold text-[#091E42] uppercase tracking-wide">
                           {groupName}
                         </span>
-                        <span className="text-[10px] text-[#6B778C]">
+                        <span className="text-[11px] text-[#42526E]">
                           {groupPerms.length} capabilities
                         </span>
                       </div>
@@ -1729,16 +1725,16 @@ export const OrganizationRolesPage: React.FC = () => {
                                 checked={isChecked}
                                 disabled={isDisabled}
                                 onChange={() => handleTogglePermission(p.key)}
-                                className="mt-0.5 rounded text-[#0652CC] focus:ring-[#0652CC] h-4 w-4"
+                                className="mt-0.5 rounded text-[#0652CC] focus:ring-focus h-4 w-4"
                               />
                               <div className="space-y-0.5">
                                 <span className="text-xs font-bold text-[#091E42] block">
                                   {p.label}
                                 </span>
-                                <span className="text-[10px] font-mono text-[#0652CC] block">
+                                <span className="text-[11px] font-mono text-[#0652CC] block">
                                   {p.key}
                                 </span>
-                                <p className="text-[11px] text-[#6B778C] leading-tight">
+                                <p className="text-xs text-[#42526E] leading-tight">
                                   {p.description}
                                 </p>
                               </div>
@@ -1764,7 +1760,7 @@ export const OrganizationRolesPage: React.FC = () => {
                 placeholder="Search permissions by key, module, or description..."
                 value={permSearch}
                 onChange={(e) => setPermSearch(e.target.value)}
-                className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
           </div>
@@ -1803,7 +1799,7 @@ export const OrganizationRolesPage: React.FC = () => {
                 value={newRoleName}
                 onChange={(e) => setNewRoleName(e.target.value)}
                 placeholder="e.g. Migration Tech Lead"
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-focus"
                 required
               />
             </div>
@@ -1815,7 +1811,7 @@ export const OrganizationRolesPage: React.FC = () => {
                 value={newRoleId}
                 onChange={(e) => setNewRoleId(e.target.value)}
                 placeholder="e.g. MIGRATION_TECH_LEAD"
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl font-mono uppercase focus:outline-none focus:ring-2 focus:ring-focus"
                 required
               />
             </div>
@@ -1827,7 +1823,7 @@ export const OrganizationRolesPage: React.FC = () => {
                 onChange={(e) => setNewRoleDesc(e.target.value)}
                 placeholder="Describe the scope and responsibilities of this custom role..."
                 rows={2}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
 
@@ -1973,29 +1969,29 @@ export const OrganizationAnalyticsPage: React.FC = () => {
         
 
           {/* 4 Responsive KPI Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             <Card variant="default" padding="lg">
-              <span className="text-[11px] font-bold text-[#6B778C] uppercase tracking-wider">Converted Screens</span>
+              <span className="text-[11px] font-bold text-[#42526E] uppercase tracking-wider">Converted Screens</span>
               <p className="text-2xl font-extrabold text-[#091E42] mt-1">{data?.totalScreensConverted ?? 0}</p>
-              <p className="text-[11px] text-emerald-600 font-semibold mt-1">Quota: {data?.screenQuota === -1 ? 'Unlimited' : (data?.screenQuota ?? 50)} Max</p>
+              <p className="text-xs text-emerald-700 font-semibold mt-1">Quota: {data?.screenQuota === -1 ? 'Unlimited' : (data?.screenQuota ?? 50)} Max</p>
             </Card>
 
             <Card variant="default" padding="lg">
-              <span className="text-[11px] font-bold text-[#6B778C] uppercase tracking-wider">Rule Validation Health</span>
+              <span className="text-[11px] font-bold text-[#42526E] uppercase tracking-wider">Rule Validation Health</span>
               <p className="text-2xl font-extrabold text-[#091E42] mt-1">{data?.averageAccuracyRate ?? 99.9}%</p>
-              <p className="text-[11px] text-emerald-600 font-semibold mt-1">Rule-Validated (0 AST Syntax Faults)</p>
+              <p className="text-xs text-emerald-700 font-semibold mt-1">Rule-Validated (0 AST Syntax Faults)</p>
             </Card>
 
             <Card variant="default" padding="lg">
-              <span className="text-[11px] font-bold text-[#6B778C] uppercase tracking-wider">Active Workspaces</span>
+              <span className="text-[11px] font-bold text-[#42526E] uppercase tracking-wider">Active Workspaces</span>
               <p className="text-2xl font-extrabold text-[#091E42] mt-1">{data?.activeProjects ?? 1}</p>
-              <p className="text-[11px] text-[#0652CC] font-semibold mt-1">{data?.totalProjects ?? 1} Total Projects</p>
+              <p className="text-xs text-[#0652CC] font-semibold mt-1">{data?.totalProjects ?? 1} Total Projects</p>
             </Card>
 
             <Card variant="default" padding="lg">
-              <span className="text-[11px] font-bold text-[#6B778C] uppercase tracking-wider">Storage Utilisation</span>
+              <span className="text-[11px] font-bold text-[#42526E] uppercase tracking-wider">Storage Utilisation</span>
               <p className="text-2xl font-extrabold text-[#091E42] mt-1">{Number(data?.storageUsedGb ?? 0).toFixed(1)} GB</p>
-              <p className="text-[11px] text-[#6B778C] font-semibold mt-1">Of {data?.storageQuotaGb === -1 ? 'Unlimited' : (data?.storageQuotaGb ?? 50.0)} GB Quota</p>
+              <p className="text-xs text-[#42526E] font-semibold mt-1">Of {data?.storageQuotaGb === -1 ? 'Unlimited' : (data?.storageQuotaGb ?? 50.0)} GB Quota</p>
             </Card>
           </div>
 
@@ -2004,14 +2000,11 @@ export const OrganizationAnalyticsPage: React.FC = () => {
             <Card variant="default" padding="lg" className="space-y-4">
               <div className="flex items-center justify-between border-b border-[#E5EAF0] pb-2">
                 <div>
-                  <h3 className="text-sm font-bold text-[#091E42]">
+                  <h2 className="text-sm font-bold text-[#091E42]">
                     Pipeline Stage Progression
-                  </h3>
-                  <p className="text-[11px] text-[#6B778C]">
-                    Managed Modernization Workflow (We Convert For You)
-                  </p>
+                  </h2>
                 </div>
-                <span className="text-[10px] bg-blue-50 text-[#0652CC] font-bold px-2 py-0.5 rounded-md border border-blue-200">
+                <span className="text-[11px] bg-blue-50 text-[#0652CC] font-bold px-2 py-0.5 rounded-md border border-blue-200">
                   SLA Parity Warranty
                 </span>
               </div>
@@ -2062,7 +2055,7 @@ export const OrganizationAnalyticsPage: React.FC = () => {
                   <div key={stage.stageNumber}>
                     <div className="flex justify-between items-center mb-1">
                       <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-slate-100 text-[#091E42] font-bold flex items-center justify-center text-[10px] border border-slate-200">
+                        <span className="w-5 h-5 rounded-full bg-slate-100 text-[#091E42] font-bold flex items-center justify-center text-[11px] border border-slate-200">
                           {stage.stageNumber}
                         </span>
                         <span className="text-[#42526E] font-medium">{stage.name}</span>
@@ -2085,14 +2078,14 @@ export const OrganizationAnalyticsPage: React.FC = () => {
             <Card variant="default" padding="lg" className="space-y-4">
               <div className="flex items-center justify-between border-b border-[#E5EAF0] pb-2">
                 <div>
-                  <h3 className="text-sm font-bold text-[#091E42]">
+                  <h2 className="text-sm font-bold text-[#091E42]">
                     Monthly Conversion Throughput
-                  </h3>
-                  <p className="text-[11px] text-[#6B778C]">
+                  </h2>
+                  <p className="text-xs text-[#42526E]">
                     Screens Delivered Under SLA
                   </p>
                 </div>
-                <span className="text-[11px] text-[#6B778C] font-semibold">
+                <span className="text-[11px] text-[#42526E] font-semibold">
                   {data?.totalScreensConverted ?? 0} Screens Total
                 </span>
               </div>
@@ -2103,7 +2096,7 @@ export const OrganizationAnalyticsPage: React.FC = () => {
                   const heightPx = Math.max(8, Math.round((t.count / maxCount) * 110));
                   return (
                     <div key={t.period} className="flex-1 flex flex-col items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-[#42526E]">{t.count}</span>
+                      <span className="text-[11px] font-bold text-[#42526E]">{t.count}</span>
                       <div
                         className="w-full bg-[#244A70] rounded-t-md hover:bg-[#1B3856] transition-all opacity-85"
                         style={{ height: `${heightPx}px` }}
@@ -2127,6 +2120,7 @@ export const OrganizationAnalyticsPage: React.FC = () => {
 // ─────────────────────────────────────────────────────────────────────────────
 export const OrganizationAuditLogsPage: React.FC = () => {
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
+  const [auditUnavailable, setAuditUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionFilter, setActionFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -2146,6 +2140,7 @@ export const OrganizationAuditLogsPage: React.FC = () => {
   const fetchLogs = async () => {
     try {
       setLoading(true);
+      setAuditUnavailable(false);
       const res = await organizationApi.getAuditLogs({
         cursor,
         limit: 15,
@@ -2160,6 +2155,10 @@ export const OrganizationAuditLogsPage: React.FC = () => {
           hasPreviousPage: false,
         },
       );
+    } catch {
+      setLogs([]);
+      setPagination({ nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false });
+      setAuditUnavailable(true);
     } finally {
       setLoading(false);
     }
@@ -2220,7 +2219,7 @@ export const OrganizationAuditLogsPage: React.FC = () => {
               placeholder="Filter audit events by actor, action name, or IP address..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-[#0652CC]"
+              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl pl-10 pr-4 py-2 text-xs text-[#091E42] placeholder-[#6B778C] focus:outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
 
@@ -2266,6 +2265,8 @@ export const OrganizationAuditLogsPage: React.FC = () => {
                     Loading audit stream...
                   </td>
                 </tr>
+              ) : auditUnavailable ? (
+                <tr><td colSpan={6} className="py-6 text-center" role="alert">Audit logs unavailable for this account.</td></tr>
               ) : filteredLogs.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-[#6B778C]">

@@ -110,12 +110,12 @@ export const PasswordRecoveryPage: React.FC = () => {
       variant="recovery"
       eyebrow="ACCOUNT RECOVERY"
       headline="Secure Account Access & Recovery"
-      description="Enter your registered work email to receive encrypted reset links and manage your enterprise ALSM credentials."
+      description="Enter your work email to receive a reset link."
     >
       <div className="space-y-6">
         {step === 1 && (
           <div className="space-y-6">
-            <Link to={ROUTES.PUBLIC.LOGIN} className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-500 hover:text-[#0652CC] transition-colors">
+            <Link to={ROUTES.PUBLIC.LOGIN} className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-500 hover:text-link-hover transition-colors">
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Sign In</span>
             </Link>
@@ -146,7 +146,7 @@ export const PasswordRecoveryPage: React.FC = () => {
               />
               <Button 
                 type="submit" 
-                className="w-full py-3 bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold rounded-xl text-sm transition-colors shadow-xs" 
+                className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition-colors shadow-xs"
                 isLoading={loading}
               >
                 Send Reset Link
@@ -188,7 +188,7 @@ export const PasswordRecoveryPage: React.FC = () => {
                   setResendCooldown(30);
                   setExpireSeconds(1425);
                 }}
-                className="text-xs text-[#0652CC] hover:underline disabled:opacity-50 font-semibold"
+                className="text-xs text-link hover:underline disabled:opacity-50 font-semibold"
               >
                 {resendCooldown > 0 ? `Resend Email (${resendCooldown}s)` : "Didn't receive the email? Resend Email"}
               </button>
@@ -262,7 +262,7 @@ export const PasswordRecoveryPage: React.FC = () => {
 
               <Button 
                 type="submit" 
-                className="w-full py-3 bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold rounded-xl text-sm transition-colors shadow-xs" 
+                className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition-colors shadow-xs"
                 isLoading={loading}
               >
                 Update Password & Log In
@@ -285,7 +285,7 @@ export const PasswordRecoveryPage: React.FC = () => {
             </div>
 
             <Link to={ROUTES.PUBLIC.LOGIN}>
-              <Button className="w-full py-3 bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold rounded-xl text-sm transition-colors shadow-xs">
+              <Button className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition-colors shadow-xs">
                 Sign In Now
               </Button>
             </Link>

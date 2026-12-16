@@ -29,3 +29,30 @@
     transition: none;
   }
 }
+
+/* Original hero surfaces. Keep the gradient independent of utility generation. */
+.landing-hero-surface {
+  background-color: #0f172a;
+  background-image: linear-gradient(to bottom, #0f172a, #1e293b);
+}
+
+.landing-hero-overlay {
+  background-image: linear-gradient(to bottom, #0f172af2, #0f172ad9, #1e293b);
+}
+
+.landing-primary-cta {
+  background-color: var(--color-primary);
+}
+
+.landing-primary-cta:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.landing-primary-cta:active {
+  background-color: var(--color-primary-active);
+}
+
+.landing-primary-cta:focus-visible {
+  outline: 2px solid var(--brand-light);
+  outline-offset: 2px;
+}

@@ -131,7 +131,7 @@ describe('ReviewFindingsPage validation lifecycle', () => {
       mocks.useConversionJob.mockReturnValue(queryResult({ ...conversion, status }));
       renderPage();
       expect(screen.getByText('Conversion is still in progress')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Run AI Validation' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Run AI validation' })).not.toBeInTheDocument();
     },
   );
 
@@ -145,7 +145,7 @@ describe('ReviewFindingsPage validation lifecycle', () => {
     });
     renderPage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Run AI Validation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Run AI validation' }));
 
     expect(mutate).toHaveBeenCalledTimes(1);
   });

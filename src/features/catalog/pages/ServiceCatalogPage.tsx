@@ -167,7 +167,7 @@ export const ServiceCatalogPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/projects/new?serviceType=SELF_SERVICE')}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg shadow-xs transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold text-white bg-brand-accent hover:bg-brand-accent rounded-lg shadow-xs transition-colors cursor-pointer"
             >
               <span>Create Platform-Based Project</span>
               <ArrowRight className="w-4 h-4" />

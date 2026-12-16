@@ -6,6 +6,10 @@ import type {
 } from '../types/validation';
 
 export class ValidationService {
+  checkAiValidationReadiness(projectId: string): Promise<{ ready: true }> {
+    return apiClient.get<{ ready: true }>(`/projects/${encodeURIComponent(projectId)}/ai-validation-readiness`);
+  }
+
   triggerAiValidation(
     projectId: string,
     conversionJobId: string,

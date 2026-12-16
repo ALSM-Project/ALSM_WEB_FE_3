@@ -135,8 +135,8 @@ describe('InvoicesPage (Web 1)', () => {
       expect(screen.getByText('INV-2026-001')).toBeInTheDocument();
     });
 
-    const pendingTab = screen.getByRole('button', { name: /^Pending$/i });
-    fireEvent.click(pendingTab);
+    const statusSelect = screen.getByLabelText('Invoice status filter');
+    fireEvent.change(statusSelect, { target: { value: 'PENDING' } });
 
     await waitFor(() => {
       expect(screen.queryByText('INV-2026-001')).not.toBeInTheDocument();

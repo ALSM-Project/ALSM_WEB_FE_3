@@ -201,7 +201,11 @@ export class ConversionService {
   async bulkConvertScreens(projectId: string, screenIds: string[]): Promise<ConversionJob[]> {
     // Real conversion jobs start QUEUED — the real per-screen status now comes from the
     // backend (synced onto the Screen record as its job progresses), not a local guess.
-    return apiClient.post<ConversionJob[]>(`/projects/${projectId}/conversions/bulk`, { screenIds });
+    return apiClient.post<ConversionJob[]>(
+      `/projects/${projectId}/conversions/bulk`,
+      { screenIds },
+      { timeout: 120000 },
+    );
   }
 
   async getProjectConversions(projectId: string): Promise<ConversionJob[]> {

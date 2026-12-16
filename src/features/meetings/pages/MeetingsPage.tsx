@@ -314,35 +314,35 @@ export const MeetingsPage: React.FC = () => {
       case 'CONFIRMED':
       case 'SCHEDULED':
         return (
-          <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#E3FCEF] text-[#006644]">
+          <span className="inline-flex items-center space-x-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#E3FCEF] text-[#006644]">
             <CheckCircle2 className="w-3 h-3 text-[#36B37E]" />
             <span>Confirmed</span>
           </span>
         );
       case 'IN_PROGRESS':
         return (
-          <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#DEEBFF] text-[#0747A6]">
+          <span className="inline-flex items-center space-x-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#DEEBFF] text-[#0747A6]">
             <span>In Progress</span>
           </span>
         );
       case 'NEW_REQUEST':
       case 'PENDING_SCHEDULING':
         return (
-          <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FFF0B3] text-[#172B4D]">
+          <span className="inline-flex items-center space-x-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FFF0B3] text-[#172B4D]">
             <Clock className="w-3 h-3 text-[#FF8B00]" />
             <span>Pending</span>
           </span>
         );
       case 'RESCHEDULE_REQUESTED':
         return (
-          <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FFEBE6] text-[#BF2600]">
+          <span className="inline-flex items-center space-x-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FFEBE6] text-[#BF2600]">
             <RotateCcw className="w-3 h-3 text-[#FF5630]" />
             <span>Reschedule Requested</span>
           </span>
         );
       case 'COMPLETED':
         return (
-          <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#EAE6FF] text-[#403294]">
+          <span className="inline-flex items-center space-x-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#EAE6FF] text-[#403294]">
             <Check className="w-3 h-3 text-[#6554C0]" />
             <span>Completed</span>
           </span>
@@ -350,14 +350,14 @@ export const MeetingsPage: React.FC = () => {
       case 'CANCELLED':
       case 'NO_SHOW':
         return (
-          <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F4F5F7] text-[#6B778C]">
-            <X className="w-3 h-3 text-[#6B778C]" />
+          <span className="inline-flex items-center space-x-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F4F5F7] text-[#42526E]">
+            <X className="w-3 h-3 text-[#42526E]" />
             <span>Cancelled</span>
           </span>
         );
       default:
         return (
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+          <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">
             {status}
           </span>
         );
@@ -414,9 +414,6 @@ export const MeetingsPage: React.FC = () => {
           <h1 className="text-xl font-bold text-[#091E42] tracking-tight">
             Meetings &amp; Consultations
           </h1>
-          <p className="text-xs text-[#42526E] mt-0.5">
-            Coordinate with your ALSM modernization team.
-          </p>
         </div>
 
         <div className="flex items-center space-x-2 shrink-0">
@@ -493,7 +490,7 @@ export const MeetingsPage: React.FC = () => {
             statusTab === 'PENDING' ? 'border-[#FF8B00] ring-1 ring-[#FF8B00]' : 'border-[#D9E2EC] hover:border-[#FFE380]'
           }`}
         >
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF8B00]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
             Pending Requests
           </span>
           <div className="text-2xl font-bold text-[#091E42] mt-1">{pendingCount}</div>
@@ -613,7 +610,7 @@ export const MeetingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/meeting-requests/new')}
-                className="text-xs font-semibold text-[#244A70] hover:underline text-left cursor-pointer"
+                className="text-xs font-semibold text-link hover:underline text-left cursor-pointer"
               >
                 Request a consultation
               </button>
@@ -643,7 +640,7 @@ export const MeetingsPage: React.FC = () => {
                   onClick={() => setStatusTab(tab.key)}
                   className={`px-3 py-1.5 rounded-md transition-colors flex items-center space-x-1.5 whitespace-nowrap cursor-pointer ${
                     statusTab === tab.key
-                      ? 'bg-[#244A70] text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-[#F4F5F7] text-[#42526E] hover:bg-[#EBECF0]'
                   }`}
                 >
@@ -670,7 +667,7 @@ export const MeetingsPage: React.FC = () => {
                   placeholder="Search meetings..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-8 pl-9 pr-3 text-xs bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#244A70] text-[#091E42]"
+                  className="w-full h-8 pl-9 pr-3 text-xs bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] placeholder-slate-600"
                 />
               </div>
 
@@ -857,7 +854,7 @@ export const MeetingsPage: React.FC = () => {
                   <th className="py-3 px-4">Organizer</th>
                   <th className="py-3 px-4">Scheduled Date &amp; Time</th>
                   <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5EAF0]">
@@ -874,7 +871,7 @@ export const MeetingsPage: React.FC = () => {
                     >
                       <td className="py-3 px-4">
                         <div className="font-semibold text-[#091E42]">{meeting.topic}</div>
-                        <div className="text-[11px] text-[#6B778C]">
+                        <div className="text-xs text-[#42526E]">
                           {getTypeLabel(meeting.consultationType)}
                         </div>
                       </td>
@@ -889,7 +886,7 @@ export const MeetingsPage: React.FC = () => {
 
                       <td className="py-3 px-4">
                         <div className="font-medium text-[#091E42]">{dateStr}</div>
-                        <div className="text-[11px] text-[#6B778C]">
+                        <div className="text-xs text-[#42526E]">
                           {timeStr}
                           {meeting.scheduling?.timezone ? ` (${meeting.scheduling.timezone})` : ''}
                         </div>
@@ -897,7 +894,7 @@ export const MeetingsPage: React.FC = () => {
 
                       <td className="py-3 px-4">{renderStatusBadge(meeting.status)}</td>
 
-                      <td className="py-3 px-4 text-right">
+                      <td className="align-middle py-3 px-4 text-center">
                         <div className="inline-flex items-center space-x-2">
                           <Button
                             variant="secondary"

@@ -88,9 +88,6 @@ export const MenuBuilderPage: React.FC = () => {
                 </span>
               ) : null}
             </div>
-            <p className="text-xs text-[#42526E] mt-0.5">
-              Manage the system navigation structure. Add, edit, reorder and configure menu items for your application.
-            </p>
           </div>
         </div>
 
@@ -100,7 +97,7 @@ export const MenuBuilderPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => setIsPreviewOpen(true)}
-            className="flex items-center space-x-1.5 text-[#0652CC] border-[#0652CC]/30 hover:bg-[#E8F1FF]"
+            className="flex items-center space-x-1.5 text-link border-[#0652CC]/30 hover:bg-[#E8F1FF]"
           >
             <Eye className="w-4 h-4" />
             <span>Preview Navigation</span>
@@ -145,7 +142,7 @@ export const MenuBuilderPage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={handleAddRootItem}
-                className="flex items-center space-x-1 text-[#0652CC] border-[#0652CC]/30 hover:bg-[#E8F1FF]"
+                className="flex items-center space-x-1 text-link border-[#0652CC]/30 hover:bg-[#E8F1FF]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Menu</span>
@@ -170,7 +167,7 @@ export const MenuBuilderPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsExpandedAll(true)}
-                    className="hover:text-[#0652CC] flex items-center space-x-0.5"
+                    className="hover:text-link-hover flex items-center space-x-0.5"
                   >
                     <Maximize2 className="w-3 h-3" />
                     <span>Expand All</span>
@@ -179,7 +176,7 @@ export const MenuBuilderPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsExpandedAll(false)}
-                    className="hover:text-[#0652CC] flex items-center space-x-0.5"
+                    className="hover:text-link-hover flex items-center space-x-0.5"
                   >
                     <Minimize2 className="w-3 h-3" />
                     <span>Collapse All</span>

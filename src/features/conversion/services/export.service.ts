@@ -63,6 +63,9 @@ export class ExportService {
     config: ExportConfiguration,
     screens: LegacyScreen[]
   ): ExportFileItem[] {
+    if (!import.meta.env.VITEST) {
+      throw new Error('Use the backend export preview.');
+    }
     const selectedScreens = screens.filter((s) =>
       config.selectedScreenIds.includes(s.id)
     );

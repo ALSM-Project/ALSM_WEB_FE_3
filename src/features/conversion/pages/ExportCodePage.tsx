@@ -5,7 +5,6 @@ import {
   Package,
   Layers,
   BookOpen,
-  ShieldCheck,
   Hammer,
   CheckCircle2,
   AlertTriangle,
@@ -79,6 +78,7 @@ const ExportCodeContent: React.FC = () => {
   const [includeDocumentation, setIncludeDocumentation] = useState(true);
   const [includeMigratedData, setIncludeMigratedData] = useState(false);
   const [migrationOverview, setMigrationOverview] = useState<ProjectDataMigrationOverview | null>(null);
+  const [checkingMigration, setCheckingMigration] = useState(false);
   const [selectedScreenIds, setSelectedScreenIds] = useState<string[]>([]);
 
   // Generation / Export modal state
@@ -174,16 +174,26 @@ const ExportCodeContent: React.FC = () => {
     selectedScreensCount: 0,
   });
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
 
   // Ready-to-Run Build & Artifact Reuse state
   const [exportMode, setExportMode] = useState<ExportMode>('source');
   const [publicApiBaseUrl, setPublicApiBaseUrl] = useState('');
   const [buildStatus, setBuildStatus] = useState<BuildStatusResponse | null>(null);
+  const [checkingBuild, setCheckingBuild] = useState(false);
   const [isBuildActionLoading, setIsBuildActionLoading] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [showBuildLogs, setShowBuildLogs] = useState(false);
   const [buildClock, setBuildClock] = useState(() => Date.now());
   const isBuildInProgress = buildStatus?.uiStatus === 'QUEUED' || buildStatus?.uiStatus === 'BUILDING';
+  const canIncludeData = migrationOverview?.overallState === 'DATA_PREPARED' && Boolean(migrationOverview.manifest) && !migrationOverview.isTrial;
+  const buildReady = !checkingBuild && buildStatus?.uiStatus === 'ARTIFACT_READY';
+  const exportBlocker = selectedScreenIds.length === 0
+    ? `Select at least one ${isCobol ? 'program' : 'screen'}.`
+    : isCobol && !frameworkTarget ? 'Select a Java version.'
+    : includeMigratedData && !canIncludeData ? 'Check the data bundle or select Source + schema.'
+    : exportMode === 'ready-to-run' && !buildReady ? 'Build the application to download a runnable ZIP.'
+    : null;
 
   useEffect(() => {
     if (!isBuildInProgress) return;
@@ -196,6 +206,7 @@ const ExportCodeContent: React.FC = () => {
   const buildElapsedMs = Number.isFinite(buildStartedAtMs) ? Math.max(0, buildClock - buildStartedAtMs) : null;
 
   useEffect(() => {
+    setPreviewError(false);
     if (selectedScreenIds.length === 0) {
       setFileTree([]);
       setMetrics({ totalFiles: 0, totalLoc: 0, estimatedSizeKb: 0, selectedScreensCount: 0 });
@@ -210,13 +221,11 @@ const ExportCodeContent: React.FC = () => {
         setFileTree(preview.fileTree);
         setMetrics(preview.metrics);
       })
-      .catch((err) => {
+      .catch(() => {
         if (cancelled) return;
-        console.warn('Failed to load export preview from API, falling back to client-side preview:', err);
-        const fallbackTree = exportService.generateFileTreePreview(exportConfig, screens);
-        const fallbackMetrics = exportService.calculateMetrics(exportConfig, screens);
-        setFileTree(fallbackTree);
-        setMetrics(fallbackMetrics);
+        setFileTree([]);
+        setMetrics({ totalFiles: 0, totalLoc: 0, estimatedSizeKb: 0, selectedScreensCount: selectedScreenIds.length });
+        setPreviewError(true);
       })
       .finally(() => {
         if (!cancelled) setIsPreviewLoading(false);
@@ -238,18 +247,19 @@ const ExportCodeContent: React.FC = () => {
       ...(publicApiBaseUrl.trim() ? { publicApiBaseUrl: publicApiBaseUrl.trim() } : {}),
     };
     if (typeof exportService.getBuildStatus === 'function') {
+      setCheckingBuild(true);
       exportService
         .getBuildStatus(configWithPublic)
         .then((res) => {
           if (!cancelled) {
             setBuildStatus(res);
-            if (res.uiStatus !== 'ARTIFACT_READY' && exportMode === 'ready-to-run') {
-              setExportMode('source');
-            }
           }
         })
         .catch(() => {
           if (!cancelled) setBuildStatus(null);
+        })
+        .finally(() => {
+          if (!cancelled) setCheckingBuild(false);
         });
     }
     return () => {
@@ -345,7 +355,7 @@ const ExportCodeContent: React.FC = () => {
 
   // Start export bundle generation
   const handleStartExport = async () => {
-    if (selectedScreenIds.length === 0) return;
+    if (exportBlocker) return;
 
     setIsExportModalOpen(true);
     setExportProgress(10);
@@ -394,14 +404,16 @@ const ExportCodeContent: React.FC = () => {
     setIsExportModalOpen(false);
   };
 
-  const handleCancel = () => {
-    if (isCobol) {
-      const stage = (getSavedCobolStage(projectId) || 'VALIDATE').toLowerCase();
-      navigate(`${ROUTES.PROJECTS.SCREENS(projectId)}?stage=${stage}`);
-      return;
-    }
-    navigate(ROUTES.PROJECTS.SCREENS(projectId));
-  };
+  const migrationState = migrationOverview?.overallState;
+  const dataBundleHint = checkingMigration ? 'Checking data status…'
+    : !migrationOverview ? 'Could not check data status.'
+    : migrationOverview.isTrial ? 'Upgrade to include data.'
+    : migrationState === 'PENDING_MAPPING' ? 'Finish dataset mapping.'
+    : migrationState === 'READY_TO_TRANSFORM' ? 'Prepare CSV files first.'
+    : migrationState === 'TRANSFORMING' ? 'CSV preparation in progress.'
+    : migrationState === 'FAILED' ? 'CSV preparation failed.'
+    : migrationState === 'DATA_PREPARED' ? 'CSV files are unavailable.'
+    : 'Upload a dataset to include data.';
 
   const firstReviewScreenId =
     screens.find((s) => s.status === 'Completed')?.id || screens[0]?.id;
@@ -419,7 +431,7 @@ const ExportCodeContent: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-24">
-      <PageHeader title={isCobol ? 'Export Java Project' : 'Export'} />
+      <PageHeader title="Export" />
 
       <ModernizationWorkflow
         workflowType={isCobol ? 'PROGRAMS' : 'SCREENS'}
@@ -465,44 +477,6 @@ const ExportCodeContent: React.FC = () => {
         }}
       />
 
-      {/* Page Header (ALSM Design System) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-3">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Export Code Package
-            </h1>
-            <Badge variant="success" className="space-x-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              <span>Ready to Export</span>
-            </Badge>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            {isCobol
-              ? 'Package and download modernized Java Spring Boot source code and batch job components, with turnkey Maven application scaffolding.'
-              : 'Package and download modernized React components (from BMS/DSPF screens) or generated Java source (from COBOL programs), with optional application scaffolding.'}
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-3 shrink-0">
-          <Button
-            variant="outline"
-            onClick={handleCancel}
-            className="text-xs font-semibold"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleStartExport}
-            disabled={selectedScreenIds.length === 0 || (isCobol && !frameworkTarget)}
-            className="space-x-1.5 text-xs font-semibold"
-          >
-            <Download className="w-4 h-4" />
-            <span>Generate & Download Bundle</span>
-          </Button>
-        </div>
-      </div>
-
       {/* Main Studio Grid: 2 Columns */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column (Configuration & Screen Selector) */}
@@ -510,22 +484,17 @@ const ExportCodeContent: React.FC = () => {
           {/* Output Option Cards */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-2xs">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                1. SELECT OUTPUT FORMAT
-              </label>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Choose the architecture format that fits your engineering workflow.
-              </p>
+              <h2 className="text-sm font-bold text-slate-700">Output format</h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-3">
+            <div className="divide-y divide-slate-200 border-t border-slate-200 -mx-5 -mb-5">
               {/* Option: Scaffold */}
               <div
                 onClick={() => setOutputOption('scaffold')}
-                className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                className={`p-4 px-5 cursor-pointer transition-colors ${
                   outputOption === 'scaffold'
-                    ? 'bg-blue-50/60 border-blue-500 ring-2 ring-blue-500/20 shadow-xs'
-                    : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                    ? 'bg-blue-50/70'
+                    : 'bg-white hover:bg-slate-50/70'
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -533,7 +502,7 @@ const ExportCodeContent: React.FC = () => {
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                         outputOption === 'scaffold'
-                          ? 'bg-blue-600 text-white shadow-xs'
+                          ? 'bg-primary text-primary-foreground shadow-xs'
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -542,16 +511,13 @@ const ExportCodeContent: React.FC = () => {
                     <div>
                       <div className="flex items-center space-x-2">
                         <h3 className="text-sm font-bold text-slate-900">
-                          {isCobol ? 'Full Maven / Spring Boot Scaffold' : 'Full Project Scaffold'}
+                            {isCobol ? 'Spring Boot project' : 'Full project scaffold'}
                         </h3>
-                        <span className="text-[10px] bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded-full">
-                          Recommended
-                        </span>
                       </div>
                       <p className="text-xs text-slate-600 mt-1">
                         {isCobol
-                          ? 'Turnkey Spring Boot application with Maven (pom.xml), Spring Batch, job configurations, models, and tasklets ready to build with mvn clean package.'
-                          : 'Turnkey application with Vite, React 19/18, TypeScript, Tailwind CSS, routing, and all converted screens ready to run locally.'}
+                          ? 'Buildable Maven project with Spring Batch jobs.'
+                          : 'Vite project with routing, Tailwind CSS and converted screens.'}
                       </p>
                     </div>
                   </div>
@@ -560,7 +526,7 @@ const ExportCodeContent: React.FC = () => {
                     name="outputFormat"
                     checked={outputOption === 'scaffold'}
                     onChange={() => setOutputOption('scaffold')}
-                    className="text-blue-600 mt-1 focus:ring-blue-500"
+                    className="text-blue-600 mt-1 focus:ring-focus"
                   />
                 </div>
               </div>
@@ -568,10 +534,10 @@ const ExportCodeContent: React.FC = () => {
               {/* Option: Standalone Components */}
               <div
                 onClick={() => setOutputOption('standalone')}
-                className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                className={`p-4 px-5 cursor-pointer transition-colors ${
                   outputOption === 'standalone'
-                    ? 'bg-blue-50/60 border-blue-500 ring-2 ring-blue-500/20 shadow-xs'
-                    : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                    ? 'bg-blue-50/70'
+                    : 'bg-white hover:bg-slate-50/70'
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -579,7 +545,7 @@ const ExportCodeContent: React.FC = () => {
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                         outputOption === 'standalone'
-                          ? 'bg-blue-600 text-white shadow-xs'
+                          ? 'bg-primary text-primary-foreground shadow-xs'
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -587,12 +553,12 @@ const ExportCodeContent: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-slate-900">
-                        {isCobol ? 'Standalone Java Classes & Models' : 'Standalone Component Files'}
+                        {isCobol ? 'Java classes' : 'React components'}
                       </h3>
                       <p className="text-xs text-slate-600 mt-1">
                         {isCobol
-                          ? 'Clean, isolated Java source files (Jobs, Tasklets, Models) in package hierarchy ready to copy directly into an existing repository or monorepo.'
-                          : 'Clean, isolated TSX component files and index barrel. Perfect for copying directly into an existing repository or monorepo.'}
+                          ? 'Jobs, tasklets and models for an existing project.'
+                          : 'TSX components and index exports for an existing project.'}
                       </p>
                     </div>
                   </div>
@@ -601,7 +567,7 @@ const ExportCodeContent: React.FC = () => {
                     name="outputFormat"
                     checked={outputOption === 'standalone'}
                     onChange={() => setOutputOption('standalone')}
-                    className="text-blue-600 mt-1 focus:ring-blue-500"
+                    className="text-blue-600 mt-1 focus:ring-focus"
                   />
                 </div>
               </div>
@@ -609,10 +575,10 @@ const ExportCodeContent: React.FC = () => {
               {/* Option: Storybook / Modular Suite */}
               <div
                 onClick={() => setOutputOption('storybook')}
-                className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                className={`p-4 px-5 rounded-b-xl cursor-pointer transition-colors ${
                   outputOption === 'storybook'
-                    ? 'bg-blue-50/60 border-blue-500 ring-2 ring-blue-500/20 shadow-xs'
-                    : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                    ? 'bg-blue-50/70'
+                    : 'bg-white hover:bg-slate-50/70'
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -620,7 +586,7 @@ const ExportCodeContent: React.FC = () => {
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                         outputOption === 'storybook'
-                          ? 'bg-blue-600 text-white shadow-xs'
+                          ? 'bg-primary text-primary-foreground shadow-xs'
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -628,12 +594,12 @@ const ExportCodeContent: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-slate-900">
-                        {isCobol ? 'Modular Spring Batch Job Suite' : 'Storybook Design System'}
+                        {isCobol ? 'Spring Batch suite' : 'Storybook design system'}
                       </h3>
                       <p className="text-xs text-slate-600 mt-1">
                         {isCobol
-                          ? 'Modular Spring Batch jobs with database configuration, job execution listeners, and execution properties.'
-                          : 'Component library packaged with Storybook configuration, sample interactive stories, and design tokens documentation.'}
+                          ? 'Batch jobs with database settings, execution properties and listeners.'
+                          : 'Component library with Storybook configuration, stories and design tokens.'}
                       </p>
                     </div>
                   </div>
@@ -642,7 +608,7 @@ const ExportCodeContent: React.FC = () => {
                     name="outputFormat"
                     checked={outputOption === 'storybook'}
                     onChange={() => setOutputOption('storybook')}
-                    className="text-blue-600 mt-1 focus:ring-blue-500"
+                    className="text-blue-600 mt-1 focus:ring-focus"
                   />
                 </div>
               </div>
@@ -651,37 +617,30 @@ const ExportCodeContent: React.FC = () => {
 
           {/* Framework Target & Customization Options */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-2xs">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                {isCobol ? '2. JAVA RUNTIME & FRAMEWORK SETTINGS' : '2. FRAMEWORK & TARGET SETTINGS'}
-              </label>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {isCobol
-                  ? 'Specify target Java SDK version, Spring Boot release, and build tooling.'
-                  : 'Specify compiler targets, test runners, and developer tooling.'}
-              </p>
-            </div>
+            <h2 className="text-sm font-bold text-slate-700">Runtime</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <span className="block text-xs font-semibold text-slate-700">
-                  {isCobol ? 'Target Java Version' : 'Target Framework Version'}
-                </span>
+                <label htmlFor="export-runtime" className="block text-xs font-semibold text-slate-700">
+                  {isCobol ? 'Java version' : 'React version'}
+                </label>
                 {isCobol ? (
                   <select
+                    id="export-runtime"
                     value={frameworkTarget}
                     onChange={(e) => setFrameworkTarget(e.target.value as FrameworkTarget)}
-                    className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-focus focus:outline-none"
                   >
-                    <option value="">-- Select Java Version --</option>
+                    <option value="">Select a Java version</option>
                     <option value="java-17">Java 17 (LTS)</option>
                     <option value="java-21">Java 21 (LTS)</option>
                   </select>
                 ) : (
                   <select
+                    id="export-runtime"
                     value={frameworkTarget}
                     onChange={(e) => setFrameworkTarget(e.target.value as FrameworkTarget)}
-                    className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-focus focus:outline-none"
                   >
                     <option value="react-19">React 19.x (Modern with Compiler)</option>
                     <option value="react-18">React 18.2.0 (Stable LTS)</option>
@@ -691,7 +650,7 @@ const ExportCodeContent: React.FC = () => {
 
               <div className="space-y-1.5">
                 <span className="block text-xs font-semibold text-slate-700">
-                  {isCobol ? 'Build & Framework Tooling' : 'CSS Styling Architecture'}
+                  {isCobol ? 'Build tools' : 'Styling'}
                 </span>
                 <input
                   type="text"
@@ -710,15 +669,17 @@ const ExportCodeContent: React.FC = () => {
             <div className="pt-2 border-t border-slate-100 space-y-2.5">
               {isCobol ? (
                 <>
+                  <details className="space-y-2 text-xs">
+                    <summary className="cursor-pointer font-semibold text-slate-700">Advanced</summary>
                   <label className="flex items-center space-x-2.5 cursor-pointer text-xs select-none">
                     <input
                       type="checkbox"
                       checked={includeUnitTests}
                       onChange={(e) => setIncludeUnitTests(e.target.checked)}
-                      className="rounded text-blue-600 focus:ring-blue-500"
+                      className="rounded text-blue-600 focus:ring-focus"
                     />
                     <span className="text-slate-800 font-medium">
-                      Include automated JUnit 5 / Spring Batch unit tests (*Test.java with Mockito)
+                      Include unit tests
                     </span>
                   </label>
 
@@ -727,10 +688,10 @@ const ExportCodeContent: React.FC = () => {
                       type="checkbox"
                       checked={includeTypeScriptStrict}
                       onChange={(e) => setIncludeTypeScriptStrict(e.target.checked)}
-                      className="rounded text-blue-600 focus:ring-blue-500"
+                      className="rounded text-blue-600 focus:ring-focus"
                     />
                     <span className="text-slate-800 font-medium">
-                      Include Maven build wrapper scripts (`mvnw`, `mvnw.cmd`, `.mvn/wrapper`)
+                      Include Maven wrapper
                     </span>
                   </label>
 
@@ -739,25 +700,26 @@ const ExportCodeContent: React.FC = () => {
                       type="checkbox"
                       checked={includeDocumentation}
                       onChange={(e) => setIncludeDocumentation(e.target.checked)}
-                      className="rounded text-blue-600 focus:ring-blue-500"
+                      className="rounded text-blue-600 focus:ring-focus"
                     />
                     <span className="text-slate-800 font-medium">
-                      Include Quickstart & Architecture documentation (`README.md`, setup guide)
+                      Include documentation
                     </span>
                   </label>
+                  </details>
 
                   {/* Package Composition Option A vs Option B */}
                   <div className="pt-3 mt-2 border-t border-slate-100 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-800">
-                        Target Package Composition
+                        Bundle contents
                       </span>
                       <button
                         type="button"
                         onClick={() => navigate(ROUTES.PROJECTS.DATA_MIGRATION(projectId))}
-                        className="text-[11px] font-semibold text-[#244A70] underline cursor-pointer"
+                        className="text-[11px] font-semibold text-link underline cursor-pointer"
                       >
-                        Configure Data Migration
+                        Open data migration
                       </button>
                     </div>
 
@@ -767,21 +729,21 @@ const ExportCodeContent: React.FC = () => {
                         name="cobolDataBundleMode"
                         checked={!includeMigratedData}
                         onChange={() => setIncludeMigratedData(false)}
-                        className="mt-0.5 text-blue-600 focus:ring-blue-500"
+                        className="mt-0.5 text-blue-600 focus:ring-focus"
                       />
                       <div>
                         <span className="font-bold text-slate-900">
-                          Option A — Application Source &amp; Database Schema
+                          Source + schema
                         </span>
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                          Packages Spring Boot Java source and Flyway DDL migrations cleanly without customer dataset records.
+                          Java source and Flyway migrations.
                         </p>
                       </div>
                     </label>
 
                     <label
                       className={`flex items-start space-x-2.5 p-2.5 rounded-lg border text-xs ${
-                        migrationOverview?.overallState === 'DATA_PREPARED' && !migrationOverview.isTrial
+                        canIncludeData
                           ? 'border-slate-200 cursor-pointer bg-white'
                           : 'border-slate-200 bg-slate-50 opacity-75 cursor-not-allowed'
                       }`}
@@ -789,31 +751,36 @@ const ExportCodeContent: React.FC = () => {
                       <input
                         type="radio"
                         name="cobolDataBundleMode"
-                        disabled={
-                          migrationOverview?.overallState !== 'DATA_PREPARED' ||
-                          Boolean(migrationOverview?.isTrial)
-                        }
+                        disabled={!canIncludeData}
+                        aria-describedby="export-data-hint"
                         checked={includeMigratedData}
                         onChange={() => setIncludeMigratedData(true)}
-                        className="mt-0.5 text-blue-600 focus:ring-blue-500"
+                        className="mt-0.5 text-blue-600 focus:ring-focus"
                       />
                       <div>
                         <span className="font-bold text-slate-900">
-                          Option B — Full Modernization Bundle (Source, Schema &amp; Data)
+                          Source + schema + data
                         </span>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          {migrationOverview?.isTrial
-                            ? 'Unavailable on Trial plans. Upgrade plan to bundle transformed PostgreSQL datasets.'
-                            : migrationOverview?.overallState === 'DATA_PREPARED' && migrationOverview.manifest
-                            ? `Ready: includes ${migrationOverview.manifest.tables.length} CSV dataset(s) (${migrationOverview.manifest.tables
+                        <p id="export-data-hint" className="text-[11px] text-slate-500 mt-0.5">
+                          {canIncludeData && migrationOverview.manifest
+                            ? `${migrationOverview.manifest.tables.length} CSV files · ${migrationOverview.manifest.tables
                                 .reduce((s, t) => s + t.preparedRecords, 0)
-                                .toLocaleString()} prepared rows) + import scripts.`
-                            : `Requires transformed datasets (current state: ${
-                                migrationOverview?.overallState ?? 'NO_DATA'
-                              }). Transform datasets in Data Migration workspace first.`}
+                                .toLocaleString()} prepared rows · import scripts`
+                            : dataBundleHint}
                         </p>
                       </div>
                     </label>
+                    {!migrationOverview && !checkingMigration && <button type="button" className="text-xs font-semibold text-link underline" onClick={async () => {
+                      setCheckingMigration(true);
+                      try {
+                        setMigrationOverview(await dataMigrationService.getOverview(projectId));
+                      } catch {
+                        setMigrationOverview(null);
+                      } finally {
+                        setCheckingMigration(false);
+                      }
+                    }}>Retry data check</button>}
+                    {migrationOverview?.isTrial && <button type="button" className="text-xs font-semibold text-link underline" onClick={() => navigate(ROUTES.BILLING.UPGRADE_ENTERPRISE)}>Upgrade plan</button>}
                   </div>
                 </>
               ) : (
@@ -823,7 +790,7 @@ const ExportCodeContent: React.FC = () => {
                       type="checkbox"
                       checked={includeTypeScriptStrict}
                       onChange={(e) => setIncludeTypeScriptStrict(e.target.checked)}
-                      className="rounded text-blue-600 focus:ring-blue-500"
+                      className="rounded text-blue-600 focus:ring-focus"
                     />
                     <span className="text-slate-800 font-medium">
                       TypeScript strict type-checking (`tsconfig.json` strict mode)
@@ -835,7 +802,7 @@ const ExportCodeContent: React.FC = () => {
                       type="checkbox"
                       checked={includeUnitTests}
                       onChange={(e) => setIncludeUnitTests(e.target.checked)}
-                      className="rounded text-blue-600 focus:ring-blue-500"
+                      className="rounded text-blue-600 focus:ring-focus"
                     />
                     <span className="text-slate-800 font-medium">
                       Include automated unit tests (`*.test.tsx` with Vitest & RTL)
@@ -847,7 +814,7 @@ const ExportCodeContent: React.FC = () => {
                       type="checkbox"
                       checked={includeDocumentation}
                       onChange={(e) => setIncludeDocumentation(e.target.checked)}
-                      className="rounded text-blue-600 focus:ring-blue-500"
+                      className="rounded text-blue-600 focus:ring-focus"
                     />
                     <span className="text-slate-800 font-medium">
                       Include Quickstart documentation (`README.md`)
@@ -876,18 +843,12 @@ const ExportCodeContent: React.FC = () => {
           {/* Bundle Metrics Card */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                PACKAGE OVERVIEW
-              </label>
-              <span className="text-xs font-semibold text-emerald-600 flex items-center space-x-1">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Eligibility Verified</span>
-              </span>
+              <h2 className="text-sm font-bold text-slate-700">Bundle details</h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                <p className="text-[10px] uppercase font-bold text-slate-500">
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-slate-50/70 rounded-lg py-3 text-center">
+              <div className="px-3 py-1">
+                <p className="text-[11px] uppercase font-bold text-slate-600">
                   {isCobol ? 'Programs' : 'Screens'}
                 </p>
                 <p className="text-lg font-extrabold text-slate-900 mt-0.5">
@@ -895,8 +856,8 @@ const ExportCodeContent: React.FC = () => {
                 </p>
               </div>
 
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                <p className="text-[10px] uppercase font-bold text-slate-500">
+              <div className="px-3 py-1">
+                <p className="text-[11px] uppercase font-bold text-slate-600">
                   Generated LOC
                 </p>
                 <p className="text-lg font-extrabold text-blue-600 font-mono mt-0.5">
@@ -904,8 +865,8 @@ const ExportCodeContent: React.FC = () => {
                 </p>
               </div>
 
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                <p className="text-[10px] uppercase font-bold text-slate-500">
+              <div className="px-3 py-1">
+                <p className="text-[11px] uppercase font-bold text-slate-600">
                   Est. Size
                 </p>
                 <p className="text-lg font-extrabold text-slate-900 font-mono mt-0.5">
@@ -991,7 +952,7 @@ const ExportCodeContent: React.FC = () => {
                       <Badge variant="neutral">Cancelled</Badge>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-slate-600 mt-1 text-pretty">
                     {buildStatus?.uiStatus === 'ARTIFACT_READY'
                       ? `Pre-built artifact verified (${buildStatus.artifact?.sizeBytes ? `${(buildStatus.artifact.sizeBytes / (1024 * 1024)).toFixed(2)} MB` : 'ready'}). Ready-to-Run ZIP skips recompilation.`
                       : buildStatus?.uiStatus === 'ARTIFACT_OUTDATED'
@@ -1063,7 +1024,7 @@ const ExportCodeContent: React.FC = () => {
                           <span
                             className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 border ${
                               state === 'active'
-                                ? 'bg-blue-600 text-white border-blue-600'
+                                ? 'bg-primary text-primary-foreground border-primary'
                                 : state === 'done'
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                   : 'bg-white text-slate-400 border-slate-200'
@@ -1147,7 +1108,7 @@ const ExportCodeContent: React.FC = () => {
                     value={publicApiBaseUrl}
                     onChange={(e) => setPublicApiBaseUrl(e.target.value)}
                     placeholder="http://localhost:3000/api/v1"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#244A70]/30"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-focus/30"
                   />
                 </div>
               )}
@@ -1169,7 +1130,7 @@ const ExportCodeContent: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowBuildLogs((v) => !v)}
-                    className="text-[11px] font-semibold text-[#244A70] hover:underline"
+                    className="text-[11px] font-semibold text-link hover:underline"
                   >
                     {showBuildLogs ? 'Hide Build Logs' : 'View Build Logs'}
                   </button>
@@ -1198,17 +1159,17 @@ const ExportCodeContent: React.FC = () => {
                     className="mt-0.5"
                   />
                   <div className="text-xs">
-                    <p className="font-bold text-slate-900">Source Code Export</p>
+                    <p className="font-bold text-slate-900">Source code</p>
                     <p className="text-slate-500 mt-0.5">
-                      Source code for continued development. Customer runs Maven or npm build locally.
+                      Build locally with {isCobol ? 'Maven' : 'npm'}.
                     </p>
                   </div>
                 </label>
 
                 <label
                   className={`flex items-start gap-2.5 rounded-lg border p-3 transition-colors ${
-                    buildStatus?.uiStatus !== 'ARTIFACT_READY'
-                      ? 'border-slate-200 bg-slate-50/50 opacity-60 cursor-not-allowed'
+                    !buildReady
+                      ? 'border-slate-200 bg-slate-50/70 cursor-not-allowed'
                       : exportMode === 'ready-to-run'
                         ? 'border-[#244A70] bg-slate-50 cursor-pointer'
                         : 'border-slate-200 hover:border-slate-300 cursor-pointer'
@@ -1218,15 +1179,20 @@ const ExportCodeContent: React.FC = () => {
                     type="radio"
                     name="exportMode"
                     value="ready-to-run"
-                    disabled={buildStatus?.uiStatus !== 'ARTIFACT_READY'}
+                    disabled={!buildReady}
+                    aria-describedby="export-build-hint"
                     checked={exportMode === 'ready-to-run'}
                     onChange={() => setExportMode('ready-to-run')}
                     className="mt-0.5"
                   />
                   <div className="text-xs">
-                    <p className="font-bold text-slate-900">Ready-to-Run Export</p>
-                    <p className="text-slate-500 mt-0.5">
-                      Includes source + pre-built artifact. Run directly via runtime Dockerfile & Compose without rebuilding.
+                    <p className={`font-bold ${!buildReady ? 'text-slate-600' : 'text-slate-900'}`}>Ready to run</p>
+                    <p id="export-build-hint" className="text-slate-600 mt-0.5">
+                      {buildReady ? `Includes source, ${isCobol ? 'built JAR' : 'built assets'} and Docker Compose.`
+                        : checkingBuild ? 'Checking build status…'
+                        : isBuildInProgress ? 'Build in progress.'
+                        : buildStatus?.uiStatus === 'ARTIFACT_OUTDATED' ? 'Settings changed. Rebuild to continue.'
+                        : 'Build the application to enable this export.'}
                     </p>
                   </div>
                 </label>
@@ -1238,6 +1204,8 @@ const ExportCodeContent: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
             {isPreviewLoading ? (
               <p className="text-xs text-slate-500 py-4 text-center">Loading real conversion output…</p>
+            ) : previewError ? (
+              <p role="alert" className="text-xs text-slate-600 py-4 text-center">Export preview unavailable. Reopen Export to retry.</p>
             ) : (
               <ExportFileTree
                 files={fileTree}
@@ -1266,20 +1234,15 @@ const ExportCodeContent: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3 shrink-0">
-            <Button
-              variant="outline"
-              onClick={handleCancel}
-              className="text-xs font-semibold px-4"
-            >
-              Cancel
-            </Button>
+            {exportBlocker && <span id="export-blocker" className="text-xs text-slate-600">{exportBlocker}</span>}
             <Button
               onClick={handleStartExport}
-              disabled={selectedScreenIds.length === 0 || (isCobol && !frameworkTarget)}
+              disabled={Boolean(exportBlocker)}
+              aria-describedby={exportBlocker ? 'export-blocker' : undefined}
               className="space-x-1.5 text-xs font-semibold px-5"
             >
               <Download className="w-4 h-4" />
-              <span>Generate & Download Bundle</span>
+              <span>Download ZIP</span>
             </Button>
           </div>
         </div>

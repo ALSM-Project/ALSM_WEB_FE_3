@@ -27,7 +27,7 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-export const UPLOAD_TIMEOUT_MS = Number(import.meta.env.VITE_UPLOAD_TIMEOUT_MS ?? 120000);
+export const UPLOAD_TIMEOUT_MS = Number(import.meta.env.VITE_UPLOAD_TIMEOUT_MS ?? 180000);
 
 const REFRESH_ENDPOINT = '/auth/refresh';
 

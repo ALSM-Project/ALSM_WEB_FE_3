@@ -175,7 +175,7 @@ export const BulkConvertModal: React.FC<BulkConvertModalProps> = ({
                     type="button"
                     onClick={handleToggleSelectAll}
                     disabled={isSubmitting}
-                    className="flex items-center gap-2 text-sm font-semibold text-[#244A70] hover:text-[#1B3856] cursor-pointer disabled:opacity-50"
+                    className="flex items-center gap-2 text-sm font-semibold text-link hover:text-link-hover cursor-pointer disabled:opacity-50"
                   >
                     {allSelected ? (
                       <CheckSquare className="w-4 h-4" />
@@ -201,12 +201,12 @@ export const BulkConvertModal: React.FC<BulkConvertModalProps> = ({
                           if (!isSubmitting) handleToggleOne(prog.id);
                         }}
                         className={`px-4 py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                          isSelected ? 'bg-[#F2F7FF] hover:bg-[#EAF2FF]' : 'hover:bg-slate-50'
+                          isSelected ? 'bg-brand-surface hover:bg-brand-surface' : 'hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           {isSelected ? (
-                            <CheckSquare className="w-4 h-4 text-[#244A70] shrink-0" />
+                            <CheckSquare className="w-4 h-4 text-link shrink-0" />
                           ) : (
                             <Square className="w-4 h-4 text-slate-300 shrink-0" />
                           )}
@@ -284,7 +284,7 @@ export const BulkConvertModal: React.FC<BulkConvertModalProps> = ({
               <Button
                 onClick={handleChoosePrograms}
                 disabled={isSubmitting}
-                className="bg-[#244A70] hover:bg-[#1B3856] text-white text-sm font-semibold px-5 py-2 shadow-xs cursor-pointer"
+                className="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-5 py-2 shadow-xs cursor-pointer"
               >
                 Choose programs
               </Button>
@@ -304,7 +304,7 @@ export const BulkConvertModal: React.FC<BulkConvertModalProps> = ({
                   isLoading={isSubmitting}
                   disabled={selectedIds.length === 0 || isSubmitting}
                   aria-label={`Convert ${selectedIds.length} ${noun}`}
-                  className="bg-[#244A70] hover:bg-[#1B3856] text-white text-sm font-semibold px-5 py-2 gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-5 py-2 gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>

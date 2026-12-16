@@ -6,7 +6,7 @@ import {
   flattenMenuItems,
   isDescendant,
 } from '../utils/navigationTreeUtils';
-import { Button, Input, Select, Toggle, Card, Tooltip } from '@/shared/ui';
+import { Button, Input, Select, Toggle, Card, Tooltip, NumericInput } from '@/shared/ui';
 import { DynamicIcon } from '@/components/Sidebar/IconResolver';
 
 export interface MenuItemEditorProps {
@@ -122,7 +122,6 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
         {/* Header */}
         <div className="pb-3 mb-3 border-b border-[#E5EAF0]">
           <h2 className="text-base font-bold text-[#091E42]">Menu Item Properties</h2>
-          <p className="text-xs text-[#6B778C] mt-0.5">Configure the selected menu item.</p>
         </div>
 
         {/* Selected Summary Card */}
@@ -197,11 +196,14 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
           />
 
           {/* Order */}
-          <Input
+          <NumericInput
             label="Order"
-            type="number"
-            value={formState.order || 1}
-            onChange={(e) => handleChange('order', parseInt(e.target.value, 10) || 1)}
+            integer
+            min={1}
+            required
+            validateOnBlur
+            value={formState.order ?? ''}
+            onValueChange={(val) => handleChange('order', val)}
           />
 
           {/* Visibility Switch */}
@@ -267,7 +269,7 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
           variant="outline"
           size="sm"
           onClick={() => onAddChild(selectedItem.id)}
-          className="w-full text-[#0652CC] border-[#0652CC]/30 hover:bg-[#E8F1FF] flex items-center justify-center space-x-1.5 font-semibold"
+          className="w-full text-link border-[#0652CC]/30 hover:bg-[#E8F1FF] flex items-center justify-center space-x-1.5 font-semibold"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add Child Item</span>

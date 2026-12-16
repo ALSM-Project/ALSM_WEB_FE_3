@@ -935,117 +935,30 @@ export const organizationApi = {
       hasPreviousPage: boolean;
     };
   }> => {
-    try {
-      const queryParams = new URLSearchParams();
-      if (params?.cursor) queryParams.append('cursor', params.cursor);
-      if (params?.limit) queryParams.append('limit', String(params.limit));
-      if (params?.action && params.action !== 'ALL') queryParams.append('action', params.action);
+    const query = new URLSearchParams();
+    if (params?.cursor) query.set('cursor', params.cursor);
+    if (params?.limit) query.set('limit', String(params.limit));
+    if (params?.action && params.action !== 'ALL') query.set('action', params.action);
 
-      const qs = queryParams.toString() ? `?${queryParams.toString()}` : '';
-      const res = await apiClient.get<any>(`/admin/audit-logs${qs}`).catch(() => null);
-
-      if (res && Array.isArray(res.items)) {
-        return {
-          items: res.items.map((log: any, idx: number) => ({
-            id: log.id || log._id || `log-${idx}`,
-            action: log.action || 'SYSTEM_ACTION',
-            actor: log.actorUserId?.fullName || log.actor || 'Marcus Vance',
-            actorEmail: log.actorUserId?.email || 'partner@alsm.io',
-            resourceType: log.resourceType || 'ORGANIZATION',
-            resourceId: log.resourceId,
-            ipAddress: log.ipAddress || '192.168.1.42',
-            timestamp: log.createdAt || log.timestamp || new Date().toISOString(),
-          })),
-          limit: res.limit || params?.limit || 15,
-          pagination: res.pagination || {
-            nextCursor: null,
-            previousCursor: null,
-            hasNextPage: false,
-            hasPreviousPage: false,
-          },
-        };
-      }
-    } catch {
-      // Continue to realistic fallback
-    }
-
-    const mockLogs: AuditLogItem[] = [
-      {
-        id: 'log-01',
-        action: 'PROJECT_CREATED',
-        actor: 'Marcus Vance',
-        actorEmail: 'partner@fintechnexus.io',
-        resourceType: 'PROJECT',
-        resourceId: 'proj-acme',
-        ipAddress: '192.168.1.42',
-        timestamp: '2026-10-29T10:15:20Z',
-      },
-      {
-        id: 'log-02',
-        action: 'USER_INVITED',
-        actor: 'Marcus Vance',
-        actorEmail: 'partner@fintechnexus.io',
-        resourceType: 'USER',
-        resourceId: 'mem-5',
-        ipAddress: '192.168.1.42',
-        timestamp: '2026-10-29T08:30:11Z',
-      },
-      {
-        id: 'log-03',
-        action: 'EXPORT_BUNDLE_DOWNLOAD',
-        actor: 'David Kim',
-        actorEmail: 'd.kim@fintechnexus.io',
-        resourceType: 'CONVERSION',
-        resourceId: 'bundle-proj-acme.zip',
-        ipAddress: '192.168.1.88',
-        timestamp: '2026-10-28T16:42:00Z',
-      },
-      {
-        id: 'log-04',
-        action: 'TEAM_MEMBER_ASSIGNED',
-        actor: 'Sarah Jenkins',
-        actorEmail: 's.jenkins@fintechnexus.io',
-        resourceType: 'TEAM',
-        resourceId: 'team-core',
-        ipAddress: '192.168.1.55',
-        timestamp: '2026-10-28T14:10:00Z',
-      },
-      {
-        id: 'log-05',
-        action: 'ROLE_PERMISSIONS_UPDATED',
-        actor: 'Marcus Vance',
-        actorEmail: 'partner@fintechnexus.io',
-        resourceType: 'ROLE',
-        resourceId: 'VIEWER',
-        ipAddress: '192.168.1.42',
-        timestamp: '2026-10-27T09:20:15Z',
-      },
-      {
-        id: 'log-06',
-        action: 'MFA_VERIFIED_LOGIN',
-        actor: 'Marcus Vance',
-        actorEmail: 'partner@fintechnexus.io',
-        resourceType: 'AUTH',
-        resourceId: 'sess-894',
-        ipAddress: '192.168.1.42',
-        timestamp: '2026-10-27T08:00:02Z',
-      },
-    ];
-
-    let filtered = [...mockLogs];
-    if (params?.action && params.action !== 'ALL') {
-      filtered = filtered.filter((l) => l.action.toLowerCase().includes(params.action!.toLowerCase()));
-    }
-
+    const search = query.size ? `?${query}` : '';
+    const response = await apiClient.get<{
+      items: Array<{ _id: string; action: string; actorUserId?: { fullName?: string; email?: string };
+        resourceType: string; resourceId?: string; ipAddress?: string; createdAt: string }>;
+      limit: number;
+      pagination: { nextCursor: string | null; previousCursor: string | null; hasNextPage: boolean; hasPreviousPage: boolean };
+    }>(`/admin/audit-logs${search}`);
     return {
-      items: filtered,
-      limit: params?.limit || 15,
-      pagination: {
-        nextCursor: null,
-        previousCursor: null,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      },
+      ...response,
+      items: response.items.map((log) => ({
+        id: log._id,
+        action: log.action,
+        actor: log.actorUserId?.fullName || log.actorUserId?.email || '—',
+        actorEmail: log.actorUserId?.email || '',
+        resourceType: log.resourceType,
+        resourceId: log.resourceId,
+        ipAddress: log.ipAddress || '—',
+        timestamp: log.createdAt,
+      })),
     };
   },
 };

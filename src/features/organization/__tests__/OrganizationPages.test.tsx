@@ -279,6 +279,19 @@ describe('Enterprise Organisation Pages — Full Implementation & Layout Verific
   // ─── 7. Security Audit Logs ───────────────────────────────────────────────
   describe('OrganizationAuditLogsPage', () => {
     it('renders audit events table, pagination controls, and action filters', async () => {
+      vi.spyOn(organizationApi, 'getAuditLogs').mockResolvedValueOnce({
+        items: [{
+          id: 'audit-test',
+          action: 'PROJECT_CREATED',
+          actor: 'Test user',
+          actorEmail: 'test@example.com',
+          resourceType: 'PROJECT',
+          ipAddress: '127.0.0.1',
+          timestamp: '2026-10-29T10:15:20Z',
+        }],
+        limit: 15,
+        pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+      });
       const { container } = render(
         <MemoryRouter>
           <OrganizationAuditLogsPage />

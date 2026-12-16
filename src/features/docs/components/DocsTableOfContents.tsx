@@ -46,7 +46,7 @@ export const DocsTableOfContents: React.FC<DocsTableOfContentsProps> = ({
                     isH3 ? 'pl-3' : 'pl-0'
                   } ${
                     isActive
-                      ? 'text-blue-600 font-semibold'
+                      ? 'text-link font-semibold'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
@@ -62,7 +62,7 @@ export const DocsTableOfContents: React.FC<DocsTableOfContentsProps> = ({
         <button
           type="button"
           onClick={scrollToTop}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-link-hover transition-colors cursor-pointer"
         >
           <ArrowUp className="w-3.5 h-3.5" />
           <span>Back to top</span>

@@ -204,13 +204,13 @@ export const CodeContextModal: React.FC<CodeContextModalProps> = ({
                         onClick={() => onSelectGeneratedFile(file.relativePath)}
                         className={`flex items-center space-x-1.5 rounded-lg border px-2.5 py-1 text-xs font-mono transition-all ${
                           isSelected
-                            ? 'border-[#0652CC] bg-[#0652CC] font-semibold text-white shadow-xs'
+                            ? 'border-brand-accent bg-primary font-semibold text-white shadow-xs'
                             : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                         }`}
                       >
                         <span>{fileName}</span>
                         {isJob && (
-                          <span className={`rounded px-1.5 py-0.5 font-sans text-[10px] font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'}`}>
+                          <span className={`rounded px-1.5 py-0.5 font-sans text-[10px] font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-blue-100 text-link'}`}>
                             Job
                           </span>
                         )}

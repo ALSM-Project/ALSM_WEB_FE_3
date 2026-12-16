@@ -672,9 +672,6 @@ export const ConversationsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-xl border border-[#D9E2EC]">
         <div>
           <h1 className="text-xl font-bold text-[#091E42] tracking-tight">Conversations</h1>
-          <p className="text-xs text-[#42526E] mt-0.5">
-            Communicate with your assigned ALSM service team.
-          </p>
         </div>
 
         <div className="flex items-center space-x-2 shrink-0">
@@ -733,7 +730,7 @@ export const ConversationsPage: React.FC = () => {
                         loadMessages(target.id);
                       }
                     }}
-                    className="text-[11px] font-semibold text-[#244A70] hover:underline shrink-0 cursor-pointer"
+                    className="text-[11px] font-semibold text-link hover:underline shrink-0 cursor-pointer"
                   >
                     Message
                   </button>
@@ -749,7 +746,7 @@ export const ConversationsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openNewConversationModal('SUPPORT')}
-                  className="text-xs font-semibold text-[#244A70] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-link hover:underline cursor-pointer"
                 >
                   Open Support Channel
                 </button>
@@ -760,9 +757,9 @@ export const ConversationsPage: React.FC = () => {
       </div>
 
       {/* Main 2-Panel Enterprise Messaging Workspace */}
-      <div className="w-full bg-white rounded-xl border border-[#D9E2EC] overflow-hidden flex flex-col md:flex-row h-[680px] min-w-0">
+      <div className="w-full bg-white rounded-xl border border-[#D9E2EC] overflow-hidden flex flex-col md:flex-row h-[calc(100dvh-12rem)] min-h-[520px] max-h-[760px] min-w-0">
         {/* Left Panel: Conversation List */}
-        <div className="w-full md:w-[340px] lg:w-[380px] shrink-0 border-r border-[#D9E2EC] flex flex-col bg-[#F8FAFC]">
+        <div className={`w-full md:w-[270px] xl:w-[340px] shrink-0 border-b md:border-b-0 md:border-r border-[#D9E2EC] flex-col bg-[#F8FAFC] min-h-0 ${activeConversation ? 'hidden md:flex' : 'flex flex-1 md:flex-initial'}`}>
           {/* Search & Filters */}
           <div className="p-3 border-b border-[#D9E2EC] bg-white space-y-2.5">
             <div className="relative">
@@ -772,7 +769,7 @@ export const ConversationsPage: React.FC = () => {
                 placeholder="Search conversations..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full h-8 pl-9 pr-3 py-0 text-xs bg-[#F4F6F8] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#244A70] text-[#091E42]"
+                className="w-full h-8 pl-9 pr-3 py-0 text-xs bg-[#F4F6F8] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42]"
               />
             </div>
 
@@ -792,7 +789,7 @@ export const ConversationsPage: React.FC = () => {
                   onClick={() => setFilterTab(tab.key)}
                   className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                     filterTab === tab.key
-                      ? 'bg-[#244A70] text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-[#EBECF0] text-[#42526E] hover:bg-[#DFE1E6]'
                   }`}
                 >
@@ -822,7 +819,7 @@ export const ConversationsPage: React.FC = () => {
                       }}
                       className={`w-full text-left p-3.5 transition-colors flex items-start space-x-3 cursor-pointer ${
                         isSelected
-                          ? 'bg-[#EBF3FF] border-l-4 border-[#244A70]'
+                          ? 'bg-brand-surface border-l-4 border-brand-accent'
                           : 'hover:bg-[#F4F6F8] bg-white'
                       }`}
                     >
@@ -885,7 +882,7 @@ export const ConversationsPage: React.FC = () => {
         </div>
 
         {/* Right Panel: Conversation Detail Workspace */}
-        <div className="flex-1 flex flex-col bg-white min-w-0 h-full">
+        <div className={`flex-1 flex flex-col bg-white min-w-0 min-h-0 h-full ${activeConversation ? 'flex' : 'hidden md:flex'}`}>
           {activeConversation ? (
             <>
               {/* Workspace Header */}
@@ -1108,7 +1105,7 @@ export const ConversationsPage: React.FC = () => {
                     )}
 
                     <div className="flex items-end space-x-2">
-                      <div className="flex-1 relative bg-[#F8FAFC] border border-[#DFE3E8] rounded-xl focus-within:border-[#244A70] focus-within:bg-white transition-all">
+                      <div className="flex-1 relative bg-[#F8FAFC] border border-[#DFE3E8] rounded-xl focus-within:border-focus focus-within:bg-white transition-all">
                         <textarea
                           rows={2}
                           placeholder="Type your message... (Enter to send, Shift + Enter for new line)"
@@ -1130,7 +1127,7 @@ export const ConversationsPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
-                              className="p-1.5 text-[#6B778C] hover:text-[#244A70] hover:bg-[#EBECF0] rounded-md transition-colors cursor-pointer"
+                              className="p-1.5 text-[#6B778C] hover:text-link-hover hover:bg-[#EBECF0] rounded-md transition-colors cursor-pointer"
                               title="Attach files"
                             >
                               <Paperclip className="w-3.5 h-3.5" />
@@ -1239,7 +1236,7 @@ export const ConversationsPage: React.FC = () => {
                     required
                     value={newForm.projectId}
                     onChange={(e) => setNewForm({ ...newForm, projectId: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#244A70] text-[#091E42] bg-white"
+                    className="w-full px-3 py-2 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] bg-white"
                   >
                     <option value="">Select a project...</option>
                     {projects.map((p) => (
@@ -1262,7 +1259,7 @@ export const ConversationsPage: React.FC = () => {
                 placeholder="e.g. Core Banking — AST Paragraph Mapping Review"
                 value={newForm.title}
                 onChange={(e) => setNewForm({ ...newForm, title: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#244A70] text-[#091E42]"
+                className="w-full px-3 py-2 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42]"
               />
             </div>
 
@@ -1275,7 +1272,7 @@ export const ConversationsPage: React.FC = () => {
                 placeholder="Describe your inquiry or discussion points..."
                 value={newForm.initialMessage}
                 onChange={(e) => setNewForm({ ...newForm, initialMessage: e.target.value })}
-                className="w-full p-2.5 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#244A70] text-[#091E42]"
+                className="w-full p-2.5 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42]"
               />
             </div>
 

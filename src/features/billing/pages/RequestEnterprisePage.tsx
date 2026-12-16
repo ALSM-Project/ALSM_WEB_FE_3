@@ -407,7 +407,7 @@ export const RequestEnterprisePage: React.FC = () => {
           <div className="pt-2 flex flex-col sm:flex-row gap-3">
             <Button
               onClick={() => navigate(ROUTES.BILLING.USAGE)}
-              className="w-full sm:w-auto px-6 py-2.5 bg-[#0652CC] hover:bg-[#0448b3] text-white font-semibold rounded-xl text-sm"
+              className="w-full sm:w-auto px-6 py-2.5 bg-primary hover:bg-[#0448b3] text-white font-semibold rounded-xl text-sm"
             >
               View Service Usage
             </Button>
@@ -447,10 +447,6 @@ export const RequestEnterprisePage: React.FC = () => {
           <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-6 sm:p-8 shadow-sm">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">Custom Deployment</span>
             <h2 className="text-2xl font-bold mt-1 mb-3">Enterprise Plan</h2>
-            <p className="text-sm text-slate-300 mb-6 leading-relaxed">
-              Designed for enterprise IT teams and systems integrators modernizing mission-critical legacy applications.
-            </p>
-
             <div className="space-y-4 pt-2 border-t border-slate-700/60">
               {enterpriseFeatures.map((f, i) => (
                 <div key={i} className="flex gap-3.5 items-start">
@@ -486,7 +482,7 @@ export const RequestEnterprisePage: React.FC = () => {
                 </span>
                 <h2 className="text-2xl font-bold text-slate-900">Thank you, {quoteResult.fullName}!</h2>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  Your request for full enterprise migration quote has been registered in our system. A dedicated modernization architect will reach out to <strong>{quoteResult.email}</strong> to discuss custom scopes and volume estimates.
+                  We received your quote request. A modernization architect will contact <strong>{quoteResult.email}</strong> to discuss custom scopes and volume estimates.
                 </p>
               </div>
 

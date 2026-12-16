@@ -73,7 +73,7 @@ const TreeItem: React.FC<TreeItemProps> = ({
             <Folder className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           )}
           <span className="font-semibold text-slate-200">{item.name}/</span>
-          <span className="text-[10px] text-slate-500 ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
+          <span className="text-[11px] text-slate-400 ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
             {item.size}
           </span>
         </div>
@@ -110,9 +110,9 @@ const TreeItem: React.FC<TreeItemProps> = ({
       </div>
 
       <div className="flex items-center space-x-2 shrink-0">
-        <span className="text-[10px] text-slate-500">{item.size}</span>
+        <span className="text-[11px] text-slate-400">{item.size}</span>
         {item.content && (
-          <Eye className="w-3 h-3 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+          <Eye className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
         )}
       </div>
     </div>
@@ -133,14 +133,14 @@ export const ExportFileTree: React.FC<ExportFileTreeProps> = ({ files }) => {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between pb-1">
         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
           PACKAGE FILE TREE PREVIEW
         </label>
-        <span className="text-[11px] text-slate-400">Click any file to preview</span>
+        <span className="text-[11px] text-slate-600">Click any file to preview</span>
       </div>
 
-      <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 max-h-[380px] overflow-y-auto font-mono text-xs shadow-inner">
+      <div className="bg-slate-950 border-t border-slate-800 -mx-5 -mb-5 rounded-b-[11px] p-4 max-h-[380px] overflow-y-auto font-mono text-xs">
         {files.map((file) => (
           <TreeItem
             key={file.path}

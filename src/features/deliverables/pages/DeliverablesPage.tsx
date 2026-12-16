@@ -225,7 +225,7 @@ export const DeliverablesPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search deliverables, projects, versions..."
-            className="w-full h-8 pl-8 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#2563EB] focus:bg-white"
+            className="w-full h-8 pl-8 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
           />
         </div>
 
@@ -300,7 +300,7 @@ export const DeliverablesPage: React.FC = () => {
                   <th className="py-3 px-4 text-center whitespace-nowrap">Artifact Type</th>
                   <th className="py-3 px-4 text-right whitespace-nowrap">Files & Size</th>
                   <th className="py-3 px-4 text-center whitespace-nowrap">Review Status</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] text-xs">
@@ -355,8 +355,8 @@ export const DeliverablesPage: React.FC = () => {
                     </td>
 
                     {/* Actions */}
-                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-2">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-2">
                         {item.downloadUrl && (
                           <button
                             type="button"
@@ -380,7 +380,7 @@ export const DeliverablesPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenReview(item, 'APPROVED')}
-                              className="px-2.5 py-1.5 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] rounded-lg transition-colors cursor-pointer shadow-2xs"
+                              className="px-2.5 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary-hover active:bg-primary-active rounded-lg transition-colors cursor-pointer shadow-2xs"
                             >
                               Approve
                             </button>
@@ -489,7 +489,7 @@ export const DeliverablesPage: React.FC = () => {
                       : 'e.g., Screen MAP03 field validation for balance precision requires 2 decimals instead of integer.'
                   }
                   required={reviewDecision === 'REVISION_REQUESTED'}
-                  className="w-full text-xs p-3 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#2563EB] placeholder:text-[#94A3B8]"
+                  className="w-full text-xs p-3 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus placeholder:text-[#94A3B8]"
                 />
               </div>
 
@@ -507,7 +507,7 @@ export const DeliverablesPage: React.FC = () => {
                   disabled={isSubmittingReview}
                   className={`px-4 py-1.5 text-xs font-bold text-white rounded-lg transition-colors cursor-pointer shadow-2xs ${
                     reviewDecision === 'APPROVED'
-                      ? 'bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E]'
+                      ? 'bg-[#244A70] hover:bg-primary-hover active:bg-primary-active'
                       : 'bg-rose-600 hover:bg-rose-700'
                   }`}
                 >

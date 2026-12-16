@@ -61,7 +61,7 @@
 }
 
 .mega-menu-link:hover {
-  color: #3b82f6;
+  color: var(--color-link);
 }
 
 .mega-menu-badge {

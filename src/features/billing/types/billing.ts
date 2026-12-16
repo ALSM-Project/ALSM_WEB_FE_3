@@ -45,7 +45,10 @@ export interface UsageStatistics {
     contractTitle?: string;
     isContractPlan?: boolean;
     serviceMode?: string;
+    contractStatus?: string;
   };
+  /** CONTRACT counts from activation, MONTH from the first day of the month. */
+  period?: { start: string; basis: 'CONTRACT' | 'MONTH' };
   screens: {
     used: number;
     max: number;   // -1 = unlimited

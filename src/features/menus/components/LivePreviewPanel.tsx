@@ -39,9 +39,6 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             Live Preview
           </span>
           <h2 className="text-base font-bold text-[#091E42]">Application Shell Preview</h2>
-          <p className="text-xs text-[#6B778C] mt-0.5">
-            Real-time preview of runtime navigation consuming the single source of truth.
-          </p>
         </div>
 
         {/* Miniature ALSM Shell Frame */}

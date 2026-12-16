@@ -49,7 +49,7 @@ export const UnsupportedProjectState: React.FC<UnsupportedProjectStateProps> = (
           onClick={() => {
             window.location.href = backUrl;
           }}
-          className="w-full inline-flex items-center justify-center space-x-2 text-xs font-semibold bg-[#244A70] hover:bg-[#1B3856] text-white"
+          className="w-full inline-flex items-center justify-center space-x-2 text-xs font-semibold bg-primary hover:bg-primary-hover text-white"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{backLabel}</span>
