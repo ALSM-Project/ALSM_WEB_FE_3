@@ -119,24 +119,9 @@ describe('ResultInspectionPage', () => {
     expect(screen.queryByText('0.8s')).not.toBeInTheDocument();
   });
 
-  it('shows a real Retry Transpile button for a FAILED job and calls the real retry endpoint (UC-54)', async () => {
+  it('does not render a Retry Transpile button for failed or processing jobs', async () => {
     mocks.getScreenById.mockResolvedValue(screen1);
     mocks.getLatestConversion.mockResolvedValue(failedJob);
-    mocks.retryConversion.mockResolvedValue({ ...failedJob, status: 'QUEUED', errorCode: undefined, errorMessage: undefined });
-
-    renderPage();
-
-    const retryBtn = await screen.findByRole('button', { name: /Retry Transpile/i });
-    fireEvent.click(retryBtn);
-
-    await waitFor(() => {
-      expect(mocks.retryConversion).toHaveBeenCalledWith('job-2');
-    });
-  });
-
-  it('does not show a Retry Transpile button for a job that is not FAILED/DEAD', async () => {
-    mocks.getScreenById.mockResolvedValue(screen1);
-    mocks.getLatestConversion.mockResolvedValue({ ...completedJob, status: 'PROCESSING', resultReference: undefined });
 
     renderPage();
 
@@ -218,7 +203,7 @@ describe('ResultInspectionPage - balanced COBOL comparison & editing workflow', 
       </QueryClientProvider>
     );
 
-  it('defaults to the primary generated Java file instead of conversion_report.md and supports division navigation', async () => {
+  it('defaults to the primary generated Java file instead of conversion_report.md and hides the redundant division mapping bar', async () => {
     mocks.getScreenById.mockResolvedValue(screen1);
     mocks.getLatestConversion.mockResolvedValue(completedJob);
     mocks.getConversionResult.mockResolvedValue(cobolBundle);
@@ -230,14 +215,12 @@ describe('ResultInspectionPage - balanced COBOL comparison & editing workflow', 
       expect(selector).toHaveAttribute('title', 'jp/co/alsm/CsutldtcTasklet.java');
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /WORKING-STORAGE/i }));
+    expect(screen.queryByText(/Division-to-Component Mapping/i)).not.toBeInTheDocument();
+
+    fireEvent.click(selector);
+    fireEvent.click(await screen.findByText('CsutldtcModel.java'));
     await waitFor(() => {
       expect(selector).toHaveAttribute('title', 'jp/co/alsm/CsutldtcModel.java');
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /IDENTIFICATION/i }));
-    await waitFor(() => {
-      expect(selector).toHaveAttribute('title', 'jp/co/alsm/CsutldtcJob.java');
     });
   });
 

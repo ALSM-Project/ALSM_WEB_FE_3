@@ -486,7 +486,22 @@ export const DataMigrationPage: React.FC = () => {
           {uploadError && <p role="alert" className="text-xs text-rose-700">{uploadError}</p>}
           {!overview && loading && <p role="status" className="text-xs text-slate-600">Loading datasets…</p>}
           {overview && datasets.length === 0 && <p className="text-xs text-slate-600">Upload a dataset to start mapping.</p>}
-          {datasets.length > 0 && <p className="text-xs font-semibold text-[#42526E]">{datasetList.summary}</p>}
+          {datasets.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#42526E]">{datasetList.summary}</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={confirmingAll || transforming || Boolean(activeJob) || !datasets.length || batchBlockers.length > 0}
+                onClick={() => void handleConfirmAllMappings()}
+                className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
+              >
+                {confirmingAll && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{confirmingAll ? 'Confirming…' : 'Confirm all mappings'}</span>
+              </Button>
+            </div>
+          )}
           {datasets.length > 0 && <div className="divide-y divide-[#E5EAF0] border-t border-[#E5EAF0]">
             {datasets.map((ds) => (
               <div
@@ -502,7 +517,7 @@ export const DataMigrationPage: React.FC = () => {
                   </span>
                 </button>
                 <div className="flex items-center space-x-2 shrink-0">
-                  {!datasetList.showStatusInSummary && <span
+                  <span
                     className={`text-xs font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${
                       ds.status === 'DATA_PREPARED' || ds.status === 'VALIDATED'
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -512,7 +527,7 @@ export const DataMigrationPage: React.FC = () => {
                     }`}
                   >
                     {datasetStatusLabel(ds)}
-                  </span>}
+                  </span>
                   <details className="relative">
                     <summary aria-label={`Actions for ${ds.fileName}`} className="list-none cursor-pointer rounded px-2 py-1 text-base hover:bg-slate-200">⋯</summary>
                     <button type="button" className="absolute z-10 right-0 mt-1 flex items-center gap-1.5 whitespace-nowrap rounded bg-white border border-slate-200 px-2 py-1.5 text-rose-700 shadow-sm"
@@ -774,19 +789,19 @@ export const DataMigrationPage: React.FC = () => {
 
       {/* Step 3 & 4: Asynchronous Transformation + Import/Reconciliation */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <div className="bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-4">
+        <div className="bg-white border border-[#D9E2EC] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
           <div className="space-y-3">
             <div className="border-b border-[#E5EAF0] pb-3">
               <h2 className="text-sm font-bold text-[#091E42]">
                 Prepare CSV
               </h2>
               <p className="text-xs text-[#42526E] mt-0.5">
-                Applies batch policy and confirms suggested mappings to generate import-ready CSV files.
+                Applies batch policy to generate import-ready CSV files.
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#F8FAFC] border border-[#E5EAF0] rounded-xl p-3">
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-                Batch duplicate policy
+            <div className="flex flex-wrap items-center gap-3 bg-[#F8FAFC] border border-[#E5EAF0] rounded-xl p-3">
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-600 whitespace-nowrap shrink-0">
+                <span>Batch duplicate policy</span>
                 <select
                 value={batchPolicy}
                 onChange={(e) => setBatchPolicy(e.target.value as DuplicatePolicy)}
@@ -795,20 +810,12 @@ export const DataMigrationPage: React.FC = () => {
                   {Object.entries(duplicatePolicyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
-              <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" size="sm" variant="outline"
-                disabled={confirmingAll || transforming || Boolean(activeJob) || !datasets.length || batchBlockers.length > 0}
-                onClick={() => void handleConfirmAllMappings()}
-                className="inline-flex items-center gap-1.5">
-                {confirmingAll && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{confirmingAll ? 'Confirming…' : 'Confirm all mappings'}</span>
-              </Button>
               <Button
                 type="button"
                 size="sm"
                 disabled={transforming || confirmingAll || Boolean(activeJob) || Boolean(overview?.isTrial) || !datasets.length || batchBlockers.length > 0}
                 onClick={handleTransformAll}
-                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 whitespace-nowrap"
               >
                 {transforming || activeJob ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -821,7 +828,6 @@ export const DataMigrationPage: React.FC = () => {
                     : 'Prepare all datasets'}
                 </span>
               </Button>
-              </div>
             </div>
           </div>
           {batchBlockers.length > 0 && <div className="text-xs text-amber-800">
@@ -901,7 +907,7 @@ export const DataMigrationPage: React.FC = () => {
         </div>
 
         {/* Optional Target PostgreSQL Import & Reconciliation */}
-        <details className="self-start bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-4">
+        <details className="self-start bg-white border border-[#D9E2EC] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
           <summary className="cursor-pointer text-sm font-bold text-[#091E42]">
             <Database className="ml-1 mr-1.5 inline h-4 w-4 text-[#244A70]" aria-hidden="true" /> PostgreSQL
           </summary>

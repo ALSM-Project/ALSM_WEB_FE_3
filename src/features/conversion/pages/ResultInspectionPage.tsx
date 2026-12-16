@@ -28,7 +28,6 @@ import type { MethodMappingEntry } from '../types/conversion';
 import { useConversionJob } from '../queries/useConversionJob';
 import { useConversionJobById } from '../queries/useConversionJobById';
 import { useConversionResult } from '../queries/useConversionResult';
-import { useRetryConversionJob } from '../queries/useRetryConversionJob';
 import type { LegacyScreen } from '@/features/screens/types/screen';
 import { ROUTES } from '@/shared/constants/routes';
 import { CodeViewer } from '../components/CodeViewer';
@@ -45,6 +44,7 @@ import { generateScreenBundle, isDisplayableCodeFile, findMatchingCodeFileIndex 
 import {
   countCodeLines,
   inferCodeLanguage,
+  inferDivisionForGeneratedFile,
   pickDefaultGeneratedFileIndex,
   resolveCobolDivisionBounds,
   resolveTargetDivisionRange,
@@ -56,58 +56,6 @@ function fallbackResultFilename(screenName: string): string {
   return /\.(cob|cbl)$/i.test(screenName)
     ? screenName.replace(/\.(cob|cbl)$/i, '.java')
     : screenName.replace(/\.(bms|dspf)$/i, '.tsx');
-}
-
-function getFallbackCobolSource(screenName: string): string {
-  const clean = screenName.replace(/\.(cbl|cob|cpy)$/i, '').toUpperCase();
-  return `      *****************************************************************
-      * PROGRAM NAME: ${clean}.cbl
-      * DESCRIPTION:  COBOL Core Business Module for ${clean}
-      * ARCHITECTURE: IBM Enterprise COBOL for z/OS -> Java 17 + Spring Boot
-      *****************************************************************
-       IDENTIFICATION DIVISION.
-       PROGRAM-ID. ${clean}.
-       AUTHOR. Enterprise Modernization Engine.
-       DATE-WRITTEN. 2026-11-23.
-
-       ENVIRONMENT DIVISION.
-       CONFIGURATION SECTION.
-       SOURCE-COMPUTER. IBM-3090.
-       OBJECT-COMPUTER. IBM-3090.
-
-       DATA DIVISION.
-       FILE SECTION.
-       WORKING-STORAGE SECTION.
-       01  WS-PROGRAM-STATE.
-           05  WS-PROGRAM-NAME        PIC X(08) VALUE '${clean}'.
-           05  WS-RETURN-CODE         PIC S9(4) COMP VALUE 0.
-           05  WS-STATUS-FLAG         PIC X(01) VALUE 'N'.
-               88 NORMAL-PROCESSING             VALUE 'N'.
-               88 ERROR-DETECTED                VALUE 'Y'.
-       01  WS-RECORD-DATA.
-           05  WS-RECORD-ID           PIC X(16).
-           05  WS-RECORD-STATUS       PIC X(02).
-           05  WS-AMOUNT              PIC 9(09)V99 COMP-3.
-           05  WS-TIMESTAMP           PIC X(26).
-
-       PROCEDURE DIVISION.
-       0000-MAIN-LOGIC.
-           PERFORM 1000-INITIALIZE.
-           PERFORM 2000-PROCESS-DATA UNTIL ERROR-DETECTED.
-           PERFORM 3000-FINALIZE.
-           STOP RUN.
-
-       1000-INITIALIZE.
-           MOVE 'N' TO WS-STATUS-FLAG.
-           DISPLAY 'STARTING MODERNIZATION EXECUTION FOR: ' WS-PROGRAM-NAME.
-
-       2000-PROCESS-DATA.
-           MOVE 'COMPLETED' TO WS-RECORD-STATUS.
-           MOVE 'Y' TO WS-STATUS-FLAG.
-
-       3000-FINALIZE.
-           DISPLAY 'FINISHED PROCESSING WITH RETURN-CODE: ' WS-RETURN-CODE.
-`;
 }
 
 export const ResultInspectionPage: React.FC = () => {
@@ -230,8 +178,6 @@ export const ResultInspectionPage: React.FC = () => {
   const job = viewingJobId ? specificJobQuery.data : latestJobQuery.data;
   const hasRealResult = Boolean(job?.status === 'COMPLETED' && job.resultReference);
   const { data: resultBundle } = useConversionResult(job?.id, hasRealResult);
-  const retryJob = useRetryConversionJob(projectId, screenId);
-  const isRetryable = job?.status === 'FAILED' || job?.status === 'DEAD';
 
   const screenName = screen?.name ?? screenId;
   const isCobolInit = isCobolProjectSync(projectId);
@@ -318,6 +264,10 @@ export const ResultInspectionPage: React.FC = () => {
   const handleManualSelectFile = (index: number) => {
     manualFileSelectedRef.current = true;
     setSelectedFileIndex(index);
+    const nextFile = files[index];
+    if (isCobolProgram && nextFile) {
+      setActiveDivision(inferDivisionForGeneratedFile(nextFile.relativePath));
+    }
   };
 
   const executionDuration = useMemo(() => {
@@ -331,35 +281,12 @@ export const ResultInspectionPage: React.FC = () => {
     [files, screenBundle],
   );
 
-  const cobolContent = useMemo(() => {
-    if (legacySource?.content) return legacySource.content;
-    return getFallbackCobolSource(screenName);
-  }, [legacySource, screenName]);
+  const cobolContent = useMemo(() => legacySource?.content ?? '', [legacySource]);
 
   const cobolLoc = useMemo(() => countCodeLines(cobolContent), [cobolContent]);
 
   // Division line boundary detection for interactive highlighting (real COBOL content only)
   const divisionBounds = useMemo(() => resolveCobolDivisionBounds(cobolContent), [cobolContent]);
-
-  // Find index of specific files
-  const jobFileIdx = files.findIndex((f) => f.relativePath.toLowerCase().endsWith('job.java'));
-  const modelFileIdx = files.findIndex((f) => f.relativePath.toLowerCase().endsWith('model.java'));
-  const taskletFileIdx = files.findIndex((f) => f.relativePath.toLowerCase().endsWith('tasklet.java'));
-
-  const handleSelectDivision = (div: DivisionKey) => {
-    setActiveDivision(div);
-    manualFileSelectedRef.current = true;
-    if (div === 'IDENTIFICATION' && jobFileIdx >= 0) {
-      setSelectedFileIndex(jobFileIdx);
-    } else if (div === 'DATA' && modelFileIdx >= 0) {
-      setSelectedFileIndex(modelFileIdx);
-    } else if (div === 'PROCEDURE' && taskletFileIdx >= 0) {
-      setSelectedFileIndex(taskletFileIdx);
-    } else if (div !== 'ALL') {
-      const bestIdx = pickDefaultGeneratedFileIndex(files, div, methodMappings);
-      if (bestIdx >= 0) setSelectedFileIndex(bestIdx);
-    }
-  };
 
   const sourceHighlightRange = useMemo(() => {
     if (activeDivision === 'IDENTIFICATION') return divisionBounds.id;
@@ -481,19 +408,6 @@ export const ResultInspectionPage: React.FC = () => {
                 Back to latest
               </button>
             </div>
-          )}
-          {isRetryable && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (job?.id) retryJob.mutate(job.id);
-              }}
-              disabled={retryJob.isPending}
-              className="text-xs space-x-1 text-rose-600 border-rose-300 hover:bg-rose-50"
-            >
-              <span>{retryJob.isPending ? 'Retrying...' : 'Retry Transpile'}</span>
-            </Button>
           )}
           <Button
             variant="outline"
@@ -809,12 +723,6 @@ export const ResultInspectionPage: React.FC = () => {
           onSelectFile={handleManualSelectFile}
           rightTitle="Generated Java"
           targetHighlightRange={targetHighlightRange}
-          showDivisionMapping
-          activeDivision={activeDivision}
-          onSelectDivision={handleSelectDivision}
-          hasJobFile={jobFileIdx >= 0}
-          hasModelFile={modelFileIdx >= 0}
-          hasTaskletFile={taskletFileIdx >= 0}
           methodMappings={methodMappings}
           allowEdit
           isReadOnly={isContractReadOnly}

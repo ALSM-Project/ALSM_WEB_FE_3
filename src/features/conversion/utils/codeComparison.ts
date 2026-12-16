@@ -206,7 +206,7 @@ export function pickDefaultGeneratedFileIndex(
     const idx = findBySuffix(['job.java', 'config.java']);
     if (idx >= 0) return idx;
   } else if (preferredDivision === 'DATA') {
-    const idx = findBySuffix(['model.java', 'entity.java', 'dto.java']);
+    const idx = findBySuffix(['model.java', 'entity.java', 'dto.java', 'record.java']);
     if (idx >= 0) return idx;
   } else if (preferredDivision === 'PROCEDURE') {
     const idx = findBySuffix(['tasklet.java', 'service.java']);
@@ -255,6 +255,7 @@ export function resolveCobolDivisionBounds(cobolContent: string): {
   let procStart: number | null = null;
 
   lines.forEach((line, idx) => {
+    if (/^[\d\s]{6}[*/]/.test(line) || /^\s*\*/.test(line)) return;
     const upper = line.toUpperCase();
     if (idStart === null && upper.includes('IDENTIFICATION DIVISION')) idStart = idx + 1;
     else if (envStart === null && upper.includes('ENVIRONMENT DIVISION')) envStart = idx + 1;
@@ -296,6 +297,72 @@ export function resolveCobolDivisionBounds(cobolContent: string): {
   };
 }
 
+export function inferDivisionForGeneratedFile(relativePath: string): DivisionKey {
+  const lower = relativePath.toLowerCase();
+  if (lower.endsWith('tasklet.java') || lower.endsWith('service.java')) {
+    return 'PROCEDURE';
+  }
+  if (
+    lower.endsWith('model.java') ||
+    lower.endsWith('entity.java') ||
+    lower.endsWith('dto.java') ||
+    lower.endsWith('record.java')
+  ) {
+    return 'DATA';
+  }
+  if (lower.endsWith('job.java') || lower.endsWith('config.java')) {
+    return 'IDENTIFICATION';
+  }
+  return 'ALL';
+}
+
+/** Finds the 1-based closing-brace line of the Java block starting at or after `startIdx`. */
+function findBlockEndLine(lines: string[], startIdx: number): number {
+  let depth = 0;
+  let seenOpen = false;
+  let inBlockComment = false;
+  for (let i = startIdx; i < lines.length; i++) {
+    const line = lines[i];
+    let inString: string | null = null;
+    for (let c = 0; c < line.length; c++) {
+      const ch = line[c];
+      const next = line[c + 1];
+      if (inBlockComment) {
+        if (ch === '*' && next === '/') {
+          inBlockComment = false;
+          c++;
+        }
+        continue;
+      }
+      if (inString) {
+        if (ch === '\\') c++;
+        else if (ch === inString) inString = null;
+        continue;
+      }
+      if (ch === '/' && next === '/') break;
+      if (ch === '/' && next === '*') {
+        inBlockComment = true;
+        c++;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        inString = ch;
+        continue;
+      }
+      if (ch === '{') {
+        depth++;
+        seenOpen = true;
+      } else if (ch === '}' && seenOpen) {
+        depth--;
+        if (depth <= 0) {
+          return i + 1;
+        }
+      }
+    }
+  }
+  return lines.length;
+}
+
 /**
  * Find real line bounds inside the selected generated Java file corresponding to a division
  * or real method mapping entry. Returns undefined when no reliable target anchor exists in the file.
@@ -310,7 +377,22 @@ export function resolveTargetDivisionRange(
   const lines = fileContent.split('\n');
   const lowerPath = relativePath.toLowerCase();
 
-  // Check real method mappings first for PROCEDURE division -> method declaration
+  if (division === 'PROCEDURE' && (lowerPath.endsWith('tasklet.java') || lowerPath.endsWith('service.java'))) {
+    const classIdx = lines.findIndex((l) => /\b(?:public\s+)?(?:class|interface|record)\s+\w+/.test(l));
+    const execDeclIdx = lines.findIndex((l) =>
+      /^\s*(?:public|protected|private)\s+[\w<>\[\],\s]+\bexecute\s*\(/.test(l),
+    );
+    const firstMethodIdx = lines.findIndex((l) =>
+      /^\s*(?:public|protected|private)\s+(?!class\b)[\w<>\[\],\s]+\s+\w+\s*\(/.test(l),
+    );
+    const startIdx = execDeclIdx >= 0 ? execDeclIdx : firstMethodIdx >= 0 ? firstMethodIdx : classIdx;
+    if (startIdx >= 0) {
+      const endLine = classIdx >= 0 ? findBlockEndLine(lines, classIdx) : lines.length;
+      return { start: startIdx + 1, end: Math.max(startIdx + 1, endLine) };
+    }
+  }
+
+  // Check real method mappings for PROCEDURE division -> cover all mapped methods in this file
   if (division === 'PROCEDURE' && methodMappings.length > 0) {
     const matchingMethods = methodMappings.filter(
       (entry) =>
@@ -319,43 +401,51 @@ export function resolveTargetDivisionRange(
           lowerPath.endsWith(entry.relativePath.toLowerCase()) ||
           entry.relativePath.toLowerCase().endsWith(lowerPath)),
     );
+    let minStart = Infinity;
+    let maxEnd = 0;
     for (const entry of matchingMethods) {
       const targetName = entry.targetName?.trim();
       if (!targetName) continue;
-      const lineIdx = lines.findIndex((l) => new RegExp(`\\b${targetName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\(`).test(l));
+      const escaped = targetName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const lineIdx = lines.findIndex((l) =>
+        new RegExp(`^\\s*(?:public|protected|private)\\s+[\\w<>\\[\\],\\s]+\\b${escaped}\\s*\\(`).test(l),
+      );
       if (lineIdx >= 0) {
-        return {
-          start: lineIdx + 1,
-          end: Math.min(lines.length, lineIdx + 8),
-        };
+        minStart = Math.min(minStart, lineIdx + 1);
+        maxEnd = Math.max(maxEnd, findBlockEndLine(lines, lineIdx));
       }
     }
-  }
-
-  if (division === 'PROCEDURE' && (lowerPath.endsWith('tasklet.java') || lowerPath.endsWith('service.java'))) {
-    const execIdx = lines.findIndex((l) => /\bexecute\s*\(/.test(l));
-    if (execIdx >= 0) {
-      return { start: execIdx + 1, end: Math.min(lines.length, execIdx + 12) };
+    if (minStart !== Infinity && maxEnd >= minStart) {
+      return { start: minStart, end: maxEnd };
     }
   }
 
-  if (division === 'DATA' && (lowerPath.endsWith('model.java') || lowerPath.endsWith('entity.java') || lowerPath.endsWith('dto.java'))) {
+  if (
+    division === 'DATA' &&
+    (lowerPath.endsWith('model.java') ||
+      lowerPath.endsWith('entity.java') ||
+      lowerPath.endsWith('dto.java') ||
+      lowerPath.endsWith('record.java'))
+  ) {
+    const classIdx = lines.findIndex((l) => /\b(?:public\s+)?(?:class|interface|record)\s+\w+/.test(l));
     const fieldStart = lines.findIndex((l) => /^\s*(?:private|protected|public)\s+(?!class\b)/.test(l));
-    if (fieldStart >= 0) {
-      return { start: fieldStart + 1, end: Math.min(lines.length, fieldStart + 14) };
+    const startIdx = classIdx >= 0 ? classIdx : fieldStart;
+    if (startIdx >= 0) {
+      const endLine = classIdx >= 0 ? findBlockEndLine(lines, classIdx) : lines.length;
+      return { start: startIdx + 1, end: Math.max(startIdx + 1, endLine) };
     }
   }
 
   if (division === 'IDENTIFICATION' && (lowerPath.endsWith('job.java') || lowerPath.endsWith('config.java'))) {
     const beanIdx = lines.findIndex((l) => /@(?:Configuration|Bean)|public\s+class\b/.test(l));
     if (beanIdx >= 0) {
-      return { start: beanIdx + 1, end: Math.min(lines.length, beanIdx + 12) };
+      return { start: beanIdx + 1, end: findBlockEndLine(lines, beanIdx) };
     }
   }
 
   const classIdx = lines.findIndex((l) => /\b(?:public\s+)?(?:class|interface|record)\s+\w+/.test(l));
   if (classIdx >= 0) {
-    return { start: classIdx + 1, end: Math.min(lines.length, classIdx + 6) };
+    return { start: classIdx + 1, end: findBlockEndLine(lines, classIdx) };
   }
 
   return undefined;
