@@ -5,12 +5,8 @@ import {
   ArrowRightLeft,
   Code2,
   FileCode,
-  Link2,
-  Maximize2,
-  Minimize2,
   MoreHorizontal,
   Pencil,
-  RotateCcw,
   Save,
   Upload,
   X,
@@ -159,7 +155,7 @@ export const CodeComparisonWorkspace: React.FC<CodeComparisonWorkspaceProps> = (
   const [containerWidth, setContainerWidth] = useState<number>(0);
   const [isCompactMode, setIsCompactMode] = useState<boolean>(detectInitialCompact);
   const [mobileActivePane, setMobileActivePane] = useState<'source' | 'target'>('target');
-  const [syncScroll, setSyncScroll] = useState<boolean>(false);
+  const [syncScroll] = useState<boolean>(false);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [overflowOpen, setOverflowOpen] = useState<boolean>(false);
@@ -686,76 +682,6 @@ export const CodeComparisonWorkspace: React.FC<CodeComparisonWorkspaceProps> = (
           </div>
         </div>
       )}
-
-      {/* Shared Compact Comparison Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-2xs flex items-center justify-between gap-3 flex-wrap shrink-0">
-        <div className="flex items-center gap-2 text-xs text-slate-600 min-w-0">
-          <span className="font-semibold text-slate-800 whitespace-nowrap">Comparison Workspace</span>
-          {!isCompactMode && (
-            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[11px]">
-              {splitRatio}% / {100 - splitRatio}%
-            </span>
-          )}
-          {syncScroll && (
-            <span className="hidden md:inline text-[11px] text-slate-500 truncate">
-              Proportional scroll sync active (COBOL &amp; Java line counts differ)
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {!customRightBody && !isCompactMode && (
-            <Button
-              size="sm"
-              variant={syncScroll ? 'primary' : 'outline'}
-              onClick={() => setSyncScroll((prev) => !prev)}
-              aria-pressed={syncScroll}
-              title="Proportional scroll sync across source and generated panels (COBOL and Java line counts differ)"
-              className={`h-7 px-2.5 text-xs gap-1.5 ${
-                syncScroll
-                  ? 'bg-primary text-white border-[#244A70] hover:bg-primary-hover'
-                  : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Link2 className="w-3.5 h-3.5" />
-              <span>Sync Scroll</span>
-            </Button>
-          )}
-
-          {!isCompactMode && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={resetLayout}
-              disabled={splitRatio === 50}
-              title="Reset comparison split to 50:50"
-              className="h-7 px-2.5 text-xs gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Layout</span>
-            </Button>
-          )}
-
-          <button
-            ref={expandButtonRef}
-            type="button"
-            onClick={() => toggleExpandedView()}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 h-7 px-2.5 text-xs gap-1.5 font-semibold transition-colors cursor-pointer"
-          >
-            {isExpanded ? (
-              <>
-                <Minimize2 className="w-3.5 h-3.5" />
-                <span>Exit Expanded View</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>Expand View</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
 
       {/* Feedback alerts sit above the split grid so panel heights and starting positions stay aligned */}
       {feedbackBanner && <div className="shrink-0">{feedbackBanner}</div>}

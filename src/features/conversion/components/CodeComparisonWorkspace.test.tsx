@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeComparisonWorkspace } from './CodeComparisonWorkspace';
 import { pickDefaultGeneratedFileIndex, type GeneratedFileLike } from '../utils/codeComparison';
@@ -99,7 +99,7 @@ describe('CodeComparisonWorkspace & codeComparison helpers', () => {
     expect(onSelectFile).toHaveBeenCalledWith(4);
   });
 
-  it('supports resizable divider keyboard interaction clamped to [30, 70] and Reset Layout', () => {
+  it('supports resizable divider keyboard interaction clamped to [30, 70]', () => {
     render(
       <CodeComparisonWorkspace
         sourceCode={cobolSample}
@@ -121,43 +121,6 @@ describe('CodeComparisonWorkspace & codeComparison helpers', () => {
 
     fireEvent.keyDown(separator, { key: 'End' });
     expect(grid.style.gridTemplateColumns).toBe('minmax(0, 70fr) 10px minmax(0, 30fr)');
-
-    fireEvent.click(screen.getByRole('button', { name: /reset layout/i }));
-    expect(grid.style.gridTemplateColumns).toBe('minmax(0, 50fr) 10px minmax(0, 50fr)');
-  });
-
-  it('toggles Sync Scroll and Expand View cleanly while supporting Escape and restoring focus', async () => {
-    render(
-      <CodeComparisonWorkspace
-        sourceCode={cobolSample}
-        sourceFilename="CSUTLDTC.cbl"
-        files={generatedFiles}
-        selectedFileIndex={3}
-        onSelectFile={vi.fn()}
-        allowEdit
-        isEditing
-        editedCode="unsaved edit content"
-        onChangeEditedCode={vi.fn()}
-        onSaveEdit={vi.fn()}
-        onCancelEdit={vi.fn()}
-      />,
-    );
-
-    const syncBtn = screen.getByRole('button', { name: /sync scroll/i });
-    expect(syncBtn).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(syncBtn);
-    expect(syncBtn).toHaveAttribute('aria-pressed', 'true');
-
-    const expandBtn = screen.getByRole('button', { name: /expand view/i });
-    fireEvent.click(expandBtn);
-
-    expect(screen.getByRole('dialog', { name: /expanded code comparison workspace/i })).toBeInTheDocument();
-    expect(screen.getByDisplayValue('unsaved edit content')).toBeInTheDocument();
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
   });
 
   it('switches to single-panel tabbed mode on tablet/mobile widths and enforces read-only restrictions', () => {

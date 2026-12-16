@@ -52,6 +52,19 @@ import {
 import { usePersistedPagination } from '@/shared/hooks/usePersistedPagination';
 
 const PROGRAM_SOURCE_TYPES = new Set(['COBOL', 'RPG']);
+type SortOrder = 'UPDATED_DESC' | 'UPDATED_ASC' | 'NAME_ASC';
+
+function parseLastUpdatedMs(raw?: string): number {
+  if (!raw) return 0;
+  const trimmed = raw.trim();
+  const vnMatch = trimmed.match(/^(\d{1,2}):(\d{2}):(\d{2})\s+(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (vnMatch) {
+    const [, hh, mm, ss, dd, mo, yyyy] = vnMatch;
+    return new Date(Number(yyyy), Number(mo) - 1, Number(dd), Number(hh), Number(mm), Number(ss)).getTime();
+  }
+  const parsed = Date.parse(trimmed);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
 
 export const ScreensListPage: React.FC = () => {
   const { projectId = 'proj-acme' } = useParams();
@@ -63,6 +76,7 @@ export const ScreensListPage: React.FC = () => {
   const [allAssets, setAllAssets] = useState<LegacyScreen[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('UPDATED_DESC');
   const [dependencyModalScreenId, setDependencyModalScreenId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LegacyScreen | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -213,8 +227,8 @@ export const ScreensListPage: React.FC = () => {
     }
   }, [location.state, location.pathname, location.search, navigate, allAssets, isProgramProject]);
 
-  const applyFilters = (items: LegacyScreen[]) =>
-    items.filter((item) => {
+  const applyFilters = (items: LegacyScreen[]) => {
+    const filtered = items.filter((item) => {
       const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase());
       const itemStatus = item.status.toUpperCase();
       const targetFilter = statusFilter.toUpperCase();
@@ -226,6 +240,17 @@ export const ScreensListPage: React.FC = () => {
         (targetFilter === 'CONVERTED' && (itemStatus === 'CONVERTED' || itemStatus === 'COMPLETED'));
       return matchesSearch && matchesStatus;
     });
+    return [...filtered].sort((a, b) => {
+      if (sortOrder === 'NAME_ASC') {
+        return a.name.localeCompare(b.name);
+      }
+      const diff = parseLastUpdatedMs(a.lastUpdated) - parseLastUpdatedMs(b.lastUpdated);
+      if (diff !== 0) {
+        return sortOrder === 'UPDATED_DESC' ? -diff : diff;
+      }
+      return a.name.localeCompare(b.name);
+    });
+  };
 
   const filteredScreens = applyFilters(screens);
   const filteredPrograms = applyFilters(programs);
@@ -304,6 +329,11 @@ export const ScreensListPage: React.FC = () => {
 
   const handleStatusFilterChange = (nextStatus: string) => {
     setStatusFilter(nextStatus);
+    resetPage();
+  };
+
+  const handleSortOrderChange = (nextSort: SortOrder) => {
+    setSortOrder(nextSort);
     resetPage();
   };
 
@@ -728,7 +758,7 @@ export const ScreensListPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex space-x-3">
+            <div className="flex flex-wrap gap-2.5">
               <select
                 aria-label="Filter by status"
                 value={statusFilter}
@@ -741,6 +771,16 @@ export const ScreensListPage: React.FC = () => {
                 <option value="PROCESSING">Processing / Converting</option>
                 <option value="REVIEW REQUIRED">Needs Review</option>
                 <option value="FAILED">Failed</option>
+              </select>
+              <select
+                aria-label="Sort by time"
+                value={sortOrder}
+                onChange={(e) => handleSortOrderChange(e.target.value as SortOrder)}
+                className="h-8 px-3 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-focus"
+              >
+                <option value="UPDATED_DESC">Updated: Newest</option>
+                <option value="UPDATED_ASC">Updated: Oldest</option>
+                <option value="NAME_ASC">Name: A → Z</option>
               </select>
             </div>
           </div>
