@@ -12,10 +12,10 @@
   --alsm-text-muted: #475569;
 
   /* Primary Brand Action (Single Blue Action) */
-  --alsm-primary: #2563EB;
-  --alsm-primary-hover: #1D4ED8;
-  --alsm-primary-soft: rgba(37, 99, 235, 0.12);
-  --alsm-focus-ring: rgba(37, 99, 235, 0.2);
+  --alsm-primary: var(--color-primary);
+  --alsm-primary-hover: var(--color-primary-hover);
+  --alsm-primary-soft: rgb(var(--color-primary-rgb) / 0.12);
+  --alsm-focus-ring: var(--color-focus);
 
   /* Left Showcase Panel (Deep Navy with Subtle Tone Gradient) */
   --alsm-panel-bg-top: #0B1B3A;

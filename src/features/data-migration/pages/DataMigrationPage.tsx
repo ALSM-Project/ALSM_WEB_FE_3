@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   UploadCloud,
   Database,
@@ -8,7 +8,6 @@ import {
   Play,
   Trash2,
   ArrowLeft,
-  ArrowRight,
   Download,
   RefreshCw,
   ShieldAlert,
@@ -28,33 +27,18 @@ import type {
   ProjectDataMigrationOverview,
   RecordFormatMode,
 } from '../types/dataMigration';
+import { datasetStatusLabel, duplicatePolicyLabels, mappingBlockers, recordFormatLabels, summarizeDatasets } from '../presentation';
 
 export const DataMigrationPage: React.FC = () => {
   const { projectId = '' } = useParams<{ projectId: string }>();
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-
-  const fromStage = searchParams.get('stage')?.toLowerCase() || '';
-  const stageLabel =
-    fromStage === 'analyze'
-      ? 'Stage 2 of 6 • Analyze & Prepare'
-      : fromStage === 'convert'
-      ? 'Stage 3 of 6 • Convert to Java'
-      : fromStage === 'validate'
-      ? 'Stage 4 of 6 • Validate Conversion'
-      : fromStage === 'review'
-      ? 'Stage 5 of 6 • Review Results'
-      : null;
-  const workspaceBackPath =
-    fromStage === 'analyze' || fromStage === 'convert' || fromStage === 'validate'
-      ? `${ROUTES.PROJECTS.SCREENS(projectId)}?stage=${fromStage}`
-      : ROUTES.PROJECTS.SCREENS(projectId);
-
   const [project, setProject] = useState<Project | null>(null);
   const [overview, setOverview] = useState<ProjectDataMigrationOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [mappingError, setMappingError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [batchError, setBatchError] = useState<string | null>(null);
 
   const [selectedDatasetId, setSelectedDatasetId] = useState<string>('');
   const [copybookId, setCopybookId] = useState<string>('');
@@ -78,6 +62,8 @@ export const DataMigrationPage: React.FC = () => {
   const [pgUser, setPgUser] = useState('');
   const [pgPassword, setPgPassword] = useState('');
   const [pgRunning, setPgRunning] = useState(false);
+  const [pgFeedback, setPgFeedback] = useState<{ text: string; error?: boolean } | null>(null);
+  const postgresInputsMissing = !pgDb.trim() || !pgUser.trim() || !pgPassword;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -122,6 +108,20 @@ export const DataMigrationPage: React.FC = () => {
     () => overview?.datasets.find((d) => d.id === selectedDatasetId) ?? null,
     [overview, selectedDatasetId],
   );
+  const datasets = overview?.datasets ?? [];
+  const datasetList = summarizeDatasets(datasets);
+  const savedMapping = activeDataset?.mapping;
+  const blockers = mappingBlockers(overview, formatMode, copybookId, targetTableName);
+  const staleTarget = savedMapping?.stale && savedMapping.staleReason?.startsWith('Target PostgreSQL');
+  const mappingChanged = !savedMapping || savedMapping.stale || savedMapping.formatMode !== formatMode
+    || (formatMode !== 'CSV' && savedMapping.copybookId !== copybookId)
+    || savedMapping.targetTableName !== targetTableName || savedMapping.duplicatePolicy !== duplicatePolicy
+    || (savedMapping.allowTrimmedTrailingFiller ?? true) !== allowTrimmedFiller;
+  const batchBlockers = datasets.filter(({ mapping }) => {
+    if (!mapping) return true;
+    const missing = mappingBlockers(overview, mapping.formatMode, mapping.copybookId, mapping.targetTableName);
+    return missing.copybook || missing.targetTable;
+  });
 
   // Poll active transformation job every 2s until terminal
   const activeJob = useMemo(
@@ -131,15 +131,22 @@ export const DataMigrationPage: React.FC = () => {
 
   useEffect(() => {
     if (!activeJob) return;
+    let active = true;
     const timer = setInterval(() => {
-      void loadAll();
+      void dataMigrationService.getOverview(projectId).then((data) => {
+        if (active) setOverview(data);
+      }, () => undefined);
     }, 2500);
-    return () => clearInterval(timer);
-  }, [activeJob?.id]);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [projectId, activeJob?.id]);
 
   const handleSelectDataset = (id: string) => {
     setSelectedDatasetId(id);
     setPreviewRows(null);
+    setMappingError(null);
     const ds = overview?.datasets.find((d) => d.id === id);
     if (ds) {
       setCopybookId(ds.mapping?.copybookId || overview?.copybooks[0]?.id || '');
@@ -161,31 +168,31 @@ export const DataMigrationPage: React.FC = () => {
     if (files.length === 0) return;
     if (overview?.isTrial && files.length > 1) {
       setSuccessMsg(null);
-      setErrorMsg(
-        `Free / Trial plans allow uploading 1 sample dataset (up to ${Math.round(overview.trialRestrictions.maxDatasetBytes / 1024)}KB) at a time for preview/validation. Select 1 file (e.g. acctdata.txt) or upgrade your plan to upload all ${files.length} datasets.`,
-      );
+      setUploadError('Select one file for the trial.');
       return;
     }
     setUploading(true);
+    setUploadError(null);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
       const res = await dataMigrationService.uploadDatasets(projectId, files);
-      setSuccessMsg(`Uploaded ${res.datasets.length} legacy dataset(s).`);
+      setSuccessMsg(`${res.datasets.length} ${res.datasets.length === 1 ? 'dataset' : 'datasets'} uploaded.`);
       if (res.datasets[0]) setSelectedDatasetId(res.datasets[0].id);
       await loadAll();
     } catch (err: unknown) {
-      setErrorMsg(extractErrorMessage(err, 'Upload failed'));
+      setUploadError(extractErrorMessage(err, 'Upload failed. Choose a file and retry.'));
     } finally {
       setUploading(false);
     }
   };
 
   const handleSaveMapping = async () => {
-    if (!activeDataset) return;
+    if (!activeDataset || blockers.copybook || blockers.targetTable || savingMap || validating) return;
     setSavingMap(true);
     setErrorMsg(null);
     setSuccessMsg(null);
+    setMappingError(null);
     try {
       await dataMigrationService.updateMapping(projectId, activeDataset.id, {
         copybookId: formatMode === 'CSV' ? 'CSV_HEADER' : copybookId,
@@ -194,31 +201,30 @@ export const DataMigrationPage: React.FC = () => {
         duplicatePolicy,
         allowTrimmedTrailingFiller: allowTrimmedFiller,
       });
-      setSuccessMsg(`Confirmed mapping for ${activeDataset.fileName} -> ${targetTableName}.`);
+      setSuccessMsg(`Mapping saved for ${activeDataset.fileName}.`);
       await loadAll();
     } catch (err: unknown) {
-      setErrorMsg(extractErrorMessage(err, 'Could not save mapping'));
+      setMappingError(extractErrorMessage(err, 'Could not save mapping. Try again.'));
     } finally {
       setSavingMap(false);
     }
   };
 
   const handlePreviewAndValidate = async () => {
-    if (!activeDataset) return;
+    if (!activeDataset || mappingChanged || blockers.copybook || blockers.targetTable || savingMap || validating) return;
     setValidating(true);
     setErrorMsg(null);
     setSuccessMsg(null);
+    setMappingError(null);
     try {
       const res = await dataMigrationService.validateDataset(projectId, activeDataset.id);
       setPreviewRows(res.previewRows);
       if (res.summary.passed) {
         setSuccessMsg(`Validation passed (${res.summary.validRecords} valid record(s)).`);
-      } else {
-        setErrorMsg(`Validation found ${res.summary.invalidRecords} invalid record(s) and ${res.summary.duplicateKeyCount} duplicate key(s).`);
       }
       await loadAll();
     } catch (err: unknown) {
-      setErrorMsg(extractErrorMessage(err, 'Validation failed'));
+      setMappingError(extractErrorMessage(err, 'Could not validate dataset. Try again.'));
     } finally {
       setValidating(false);
     }
@@ -239,17 +245,18 @@ export const DataMigrationPage: React.FC = () => {
 
   const handleConfirmAllMappings = async () => {
     setConfirmingAll(true);
+    setBatchError(null);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
       const updatedCount = await confirmAllSuggestedMappings(batchPolicy);
       setSuccessMsg(
         updatedCount > 0
-          ? `Confirmed mappings for ${updatedCount} dataset(s) using policy "${batchPolicy}".`
+          ? `Confirmed ${updatedCount} ${updatedCount === 1 ? 'mapping' : 'mappings'} · ${duplicatePolicyLabels[batchPolicy]}.`
           : 'All datasets already have confirmed mappings.',
       );
     } catch (err: unknown) {
-      setErrorMsg(extractErrorMessage(err, 'Could not confirm all mappings'));
+      setBatchError(extractErrorMessage(err, 'Could not confirm all mappings.'));
     } finally {
       setConfirmingAll(false);
     }
@@ -257,19 +264,17 @@ export const DataMigrationPage: React.FC = () => {
 
   const handleTransformAll = async () => {
     setTransforming(true);
+    setBatchError(null);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
       await confirmAllSuggestedMappings(batchPolicy);
-      const job = await dataMigrationService.triggerTransform(projectId, {
+      await dataMigrationService.triggerTransform(projectId, {
         duplicatePolicy: batchPolicy,
       });
-      setSuccessMsg(
-        `Batch transformation job ${job.id} queued for all ${overview?.datasets.length ?? 0} dataset(s).`,
-      );
       await loadAll();
     } catch (err: unknown) {
-      setErrorMsg(extractErrorMessage(err, 'Failed to queue transformation job'));
+      setBatchError(extractErrorMessage(err, 'Could not prepare CSV. Try again.'));
     } finally {
       setTransforming(false);
     }
@@ -292,11 +297,9 @@ export const DataMigrationPage: React.FC = () => {
   };
 
   const handlePostgresAction = async (mode: 'import' | 'reconcile') => {
-    if (!pgDb || !pgUser || !pgPassword) {
-      setErrorMsg('Enter PostgreSQL database, username, and password before connecting.');
-      return;
-    }
+    if (postgresInputsMissing || !overview?.manifest || pgRunning) return;
     setPgRunning(true);
+    setPgFeedback(null);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
@@ -307,22 +310,30 @@ export const DataMigrationPage: React.FC = () => {
           database: pgDb,
           user: pgUser,
           password: pgPassword,
-          conflictMode: duplicatePolicy,
         });
-        setSuccessMsg(`Imported ${res.results.length} table(s) transactionally into PostgreSQL.`);
+        const loaded = res.results.reduce((total, result) => total + result.loadedRows, 0);
+        const skipped = res.results.reduce((total, result) => total + (result.skippedRows ?? 0), 0);
+        setPgFeedback({ text: `${loaded} rows written${skipped ? ` · ${skipped} existing rows skipped` : ''}.` });
       } else {
-        const rep = await dataMigrationService.reconcilePostgres(projectId, {
+        await dataMigrationService.reconcilePostgres(projectId, {
           host: pgHost,
           port: pgPort,
           database: pgDb,
           user: pgUser,
           password: pgPassword,
         });
-        setSuccessMsg(`Reconciliation completed: ${rep.overallStatus}`);
       }
       await loadAll();
     } catch (err: unknown) {
-      setErrorMsg(extractErrorMessage(err, 'PostgreSQL operation failed'));
+      const dbIssue = (err as { response?: { data?: { details?: Array<{
+        field?: string; constraint?: string; maskedRecordPreview?: string; suggestedResolution?: string;
+      }> } } })?.response?.data?.details?.[0];
+      const message = extractErrorMessage(err, 'Could not complete the PostgreSQL operation.');
+      setPgFeedback({
+        text: [message, dbIssue?.field, dbIssue?.constraint, dbIssue?.maskedRecordPreview, dbIssue?.suggestedResolution]
+          .filter(Boolean).join(' · '),
+        error: true,
+      });
     } finally {
       setPgRunning(false);
     }
@@ -332,57 +343,60 @@ export const DataMigrationPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         className="mb-0"
-        title="Legacy Data Migration & Reconciliation"
-        subtitle={`${project?.name ? `${project.name} — ` : ''}Map legacy record layouts to PostgreSQL schemas, validate records, and prepare reproducible migration bundles.`}
+        title="Data migration"
+        subtitle={project?.name ? `Project: ${project.name}` : undefined}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => navigate(workspaceBackPath)}
-              className="text-xs font-semibold cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Programs Workspace</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void loadAll()}
-              className="text-xs font-semibold cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold cursor-pointer"
-            >
-              <span>Proceed to Export</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </div>
+          <Link
+            to={ROUTES.PROJECTS.SCREENS(projectId)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9E2EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#091E42] hover:bg-slate-50 shadow-2xs transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-primary" /> Back to Workspace
+          </Link>
         }
       />
 
-      <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 sm:px-6 py-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#EEF1F6] border border-[#D9E2EC] text-[#244A70]">
-              Optional Data Migration Track
+      {/* Compact 4-Step Pipeline Indicator */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          { step: '1', label: 'Upload Datasets', desc: `${datasets.length} file(s)`, done: datasets.length > 0 },
+          {
+            step: '2',
+            label: 'Map & Validate',
+            desc: datasets.length > 0 && batchBlockers.length === 0 ? 'All mapped' : 'Pending mapping',
+            done: datasets.length > 0 && batchBlockers.length === 0,
+          },
+          {
+            step: '3',
+            label: 'Prepare CSV',
+            desc: overview?.manifest ? `${overview.manifest.tables.length} table(s) ready` : 'Not prepared',
+            done: Boolean(overview?.manifest),
+          },
+          {
+            step: '4',
+            label: 'PostgreSQL Import',
+            desc: 'Optional runtime seed',
+            done: false,
+          },
+        ].map((item) => (
+          <div
+            key={item.step}
+            className={`rounded-xl border px-3.5 py-2.5 flex items-center gap-3 bg-white ${
+              item.done ? 'border-emerald-200 bg-emerald-50/30' : 'border-[#E2E8F0]'
+            }`}
+          >
+            <span
+              className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                item.done ? 'bg-emerald-600 text-white' : 'bg-[#EEF1F6] text-[#244A70]'
+              }`}
+            >
+              {item.done ? '✓' : item.step}
             </span>
-            {stageLabel && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-50 border border-slate-200 text-slate-700">
-                Active Conversion Stage: {stageLabel}
-              </span>
-            )}
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#091E42] truncate">{item.label}</p>
+              <p className="text-xs text-[#64748B] truncate">{item.desc}</p>
+            </div>
           </div>
-       
-        </div>
+        ))}
       </div>
 
       {overview?.isTrial && (
@@ -390,16 +404,15 @@ export const DataMigrationPage: React.FC = () => {
           <div className="flex items-start space-x-2.5 text-xs text-amber-900">
             <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div>
-              <strong>Free / Trial Plan Restriction:</strong> Trial accounts allow 1 sample dataset (up to{' '}
-              {Math.round(overview.trialRestrictions.maxDatasetBytes / 1024)}KB) and masked preview/validation up to{' '}
-              {overview.trialRestrictions.maxPreviewRows} rows. Full transformation, Option B export, and PostgreSQL import require an upgraded plan.
+              <strong>Trial:</strong> Preview and validate up to {overview.trialRestrictions.maxPreviewRows} rows.
+              {' '}Upgrade to prepare CSV, export data or import into PostgreSQL.
             </div>
           </div>
           <Link
             to={ROUTES.BILLING.UPGRADE_ENTERPRISE}
-            className="text-xs font-bold text-[#244A70] underline shrink-0"
+            className="text-xs font-bold text-link underline shrink-0"
           >
-            Upgrade Plan
+            Upgrade plan
           </Link>
         </div>
       )}
@@ -419,13 +432,23 @@ export const DataMigrationPage: React.FC = () => {
       )}
 
       {/* Upload & Dataset Inventory */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#091E42]">1. Legacy Datasets</h2>
-            <span className="text-[11px] font-semibold text-[#6B778C]">
-              .txt, .dat, .csv, .zip
-            </span>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div
+          className={`bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-4 ${
+            activeDataset ? 'lg:col-span-1' : 'lg:col-span-3'
+          }`}
+        >
+          <div className="flex items-center justify-between border-b border-[#E5EAF0] pb-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#091E42]">Datasets</h2>
+              <p className="text-xs text-[#42526E] mt-0.5">
+                Upload VSAM, fixed-width, CSV, or ZIP datasets to map against COBOL copybooks.
+              </p>
+            </div>
+            <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => void loadAll()}>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh datasets
+            </Button>
           </div>
 
           <input
@@ -445,66 +468,42 @@ export const DataMigrationPage: React.FC = () => {
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full border-2 border-dashed border-[#CBD5E1] hover:border-[#244A70] rounded-xl p-5 text-center transition-colors cursor-pointer bg-[#F7F9FC]"
+            className={`w-full border-2 border-dashed border-[#CBD5E1] hover:border-[#244A70] rounded-xl text-center transition-colors cursor-pointer bg-[#F7F9FC] hover:bg-[#F0F4F8] ${
+              activeDataset ? 'p-5' : 'py-9 px-6'
+            }`}
           >
-            <UploadCloud className="w-6 h-6 mx-auto text-[#244A70] mb-1.5" />
+            <div className="w-10 h-10 rounded-full bg-white border border-[#DCE3EC] shadow-2xs flex items-center justify-center mx-auto mb-2.5">
+              <UploadCloud className="w-5 h-5 text-[#244A70]" />
+            </div>
             <p className="text-xs font-bold text-[#091E42]">
-              {uploading ? 'Uploading & inspecting layouts…' : 'Upload Legacy Data Extracts'}
+              {uploading ? 'Uploading…' : 'Upload datasets'}
             </p>
-            <p className="text-[11px] text-[#6B778C] mt-0.5">
-              {overview?.isTrial
-                ? `Trial plan: select 1 sample file up to ${Math.round(overview.trialRestrictions.maxDatasetBytes / 1024)}KB`
-                : 'Never blocks Java compilation or Schema-only exports'}
+            <p className="text-xs text-[#42526E] mt-1">
+              Supported formats: .txt, .dat, .csv, .zip
+              {overview?.isTrial && ` · 1 file, up to ${Math.round(overview.trialRestrictions.maxDatasetBytes / 1024)} KB`}
             </p>
           </button>
-
-          {(overview?.datasets.length ?? 0) > 0 && (
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[#42526E]">
-                {overview?.datasets.length} dataset(s) uploaded
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={confirmingAll || !overview?.datasets.some((d) => d.mapping)}
-                onClick={() => void handleConfirmAllMappings()}
-                className="h-7 px-2.5 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1.5"
-              >
-                {confirmingAll ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                )}
-                <span>{confirmingAll ? 'Confirming…' : 'Confirm All Suggested'}</span>
-              </Button>
-            </div>
-          )}
-
-          <div className="divide-y divide-[#E5EAF0] border border-[#E5EAF0] rounded-xl overflow-hidden">
-            {overview?.datasets.length === 0 && (
-              <div className="p-4 text-xs text-[#6B778C] text-center">
-                No datasets uploaded yet.
-              </div>
-            )}
-            {overview?.datasets.map((ds) => (
+          {uploadError && <p role="alert" className="text-xs text-rose-700">{uploadError}</p>}
+          {!overview && loading && <p role="status" className="text-xs text-slate-600">Loading datasets…</p>}
+          {overview && datasets.length === 0 && <p className="text-xs text-slate-600">Upload a dataset to start mapping.</p>}
+          {datasets.length > 0 && <p className="text-xs font-semibold text-[#42526E]">{datasetList.summary}</p>}
+          {datasets.length > 0 && <div className="divide-y divide-[#E5EAF0] border-t border-[#E5EAF0]">
+            {datasets.map((ds) => (
               <div
                 key={ds.id}
-                onClick={() => handleSelectDataset(ds.id)}
-                className={`p-3 text-xs cursor-pointer transition-colors flex items-center justify-between ${
+                className={`p-2 text-xs transition-colors flex items-center justify-between gap-2 ${
                   ds.id === selectedDatasetId ? 'bg-[#EEF1F6]' : 'hover:bg-slate-50'
                 }`}
               >
-                <div className="min-w-0 pr-2">
-                  <p className="font-bold text-[#091E42] truncate">{ds.fileName}</p>
-                  <p className="text-[11px] text-[#42526E]">
-                    {ds.estimatedRecordCount} rows • {ds.detectedFormat} •{' '}
-                    {ds.mapping?.targetTableName || 'Unmapped'}
-                  </p>
-                </div>
+                <button type="button" aria-pressed={ds.id === selectedDatasetId} disabled={savingMap || validating} onClick={() => handleSelectDataset(ds.id)} className="min-w-0 flex-1 cursor-pointer text-left p-1 rounded">
+                  <span className="block font-bold text-[#091E42] truncate" title={ds.fileName}>{ds.fileName}</span>
+                  <span className="block text-[11px] text-[#42526E]">
+                    {[ds.transformArtifact && !ds.mapping?.stale ? `${ds.transformArtifact.sourceRecords} records` : `≈${ds.estimatedRecordCount} rows`, !datasetList.showFormatInSummary && recordFormatLabels[ds.detectedFormat], ds.mapping?.targetTableName].filter(Boolean).join(' · ')}
+                  </span>
+                </button>
                 <div className="flex items-center space-x-2 shrink-0">
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  {!datasetList.showStatusInSummary && <span
+                    className={`text-xs font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${
                       ds.status === 'DATA_PREPARED' || ds.status === 'VALIDATED'
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : ds.status === 'FAILED'
@@ -512,178 +511,236 @@ export const DataMigrationPage: React.FC = () => {
                         : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}
                   >
-                    {ds.status}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      await dataMigrationService.deleteDataset(projectId, ds.id);
-                      await loadAll();
-                    }}
-                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                    title="Delete dataset"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                    {datasetStatusLabel(ds)}
+                  </span>}
+                  <details className="relative">
+                    <summary aria-label={`Actions for ${ds.fileName}`} className="list-none cursor-pointer rounded px-2 py-1 text-base hover:bg-slate-200">⋯</summary>
+                    <button type="button" className="absolute z-10 right-0 mt-1 flex items-center gap-1.5 whitespace-nowrap rounded bg-white border border-slate-200 px-2 py-1.5 text-rose-700 shadow-sm"
+                      onClick={async () => {
+                        try {
+                          await dataMigrationService.deleteDataset(projectId, ds.id);
+                          await loadAll();
+                        } catch (err) {
+                          setErrorMsg(extractErrorMessage(err, 'Could not delete dataset.'));
+                        }
+                      }}>
+                      <Trash2 className="w-3.5 h-3.5" /> Delete dataset
+                    </button>
+                  </details>
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
         </div>
 
         {/* Mapping & Validation */}
-        <div className="lg:col-span-2 bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-5">
+        <div className={activeDataset ? 'lg:col-span-2 bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-5' : 'hidden'}>
           {!activeDataset ? (
-            <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center px-6 py-8 space-y-2.5">
-              <div className="w-10 h-10 rounded-full bg-[#F7F9FC] border border-[#D9E2EC] flex items-center justify-center text-[#244A70]">
-                <Database className="w-5 h-5" />
-              </div>
-              <p className="text-sm font-bold text-[#091E42]">No Legacy Dataset Selected</p>
-              <p className="text-xs text-[#6B778C] max-w-md">
-                Upload or select a dataset on the left to configure Copybook-to-PostgreSQL mapping, preview masked rows, and validate.
-              </p>
-            </div>
+            null
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EAF0] pb-3">
                 <div>
                   <h2 className="text-sm font-bold text-[#091E42]">
-                    2. Layout Mapping & Validation: <span className="font-mono">{activeDataset.fileName}</span>
+                    Mapping
                   </h2>
-                  {activeDataset.mapping?.stale && (
-                    <p className="text-xs text-amber-700 font-semibold mt-0.5">
-                      Stale mapping: {activeDataset.mapping.staleReason}
-                    </p>
-                  )}
+                  <p className="font-mono text-xs text-slate-600">{activeDataset.fileName}</p>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Button
                     type="button"
-                    variant="outline"
-                    disabled={validating}
+                    variant={mappingChanged ? 'outline' : 'primary'}
+                    disabled={validating || savingMap || mappingChanged || blockers.copybook || blockers.targetTable}
+                    aria-describedby={mappingChanged ? 'migration-validation-hint' : undefined}
                     onClick={handlePreviewAndValidate}
-                    className="text-xs font-bold space-x-1 cursor-pointer"
+                    className="text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>{validating ? 'Validating…' : 'Validate & Mask Preview'}</span>
+                    {validating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{validating ? 'Validating…' : 'Validate dataset'}</span>
                   </Button>
                   <Button
                     type="button"
-                    disabled={savingMap}
+                    variant={mappingChanged ? 'primary' : 'outline'}
+                    disabled={savingMap || validating || blockers.copybook || blockers.targetTable}
                     onClick={handleSaveMapping}
-                    className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold cursor-pointer"
+                    className="text-xs font-bold inline-flex items-center gap-1.5"
                   >
-                    {savingMap ? 'Saving…' : 'Confirm Mapping'}
+                    {savingMap && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>{savingMap ? 'Saving…' : 'Save mapping'}</span>
                   </Button>
                 </div>
               </div>
+              {mappingChanged && <p id="migration-validation-hint" className="text-xs text-slate-600">Save mapping to validate.</p>}
+              {mappingError && <p role="alert" className="text-xs text-rose-700">{mappingError}</p>}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <label className="space-y-1">
-                  <span className="font-semibold text-[#42526E]">Format Mode</span>
+                  <span className="font-semibold text-[#42526E]">Record format</span>
                   <select
                     value={formatMode}
                     onChange={(e) => setFormatMode(e.target.value as RecordFormatMode)}
                     className="w-full rounded-lg border border-[#D9E2EC] px-2.5 py-2 bg-white"
                   >
-                    <option value="FIXED_WIDTH_LINE">Fixed-Width Line Text</option>
-                    <option value="FIXED_WIDTH_CONTINUOUS">Fixed-Width Continuous</option>
-                    <option value="CSV">CSV (Header)</option>
+                    {formatMode === 'AUTO' && <option value="AUTO">{recordFormatLabels.AUTO}</option>}
+                    <option value="FIXED_WIDTH_LINE">{recordFormatLabels.FIXED_WIDTH_LINE}</option>
+                    <option value="FIXED_WIDTH_CONTINUOUS">{recordFormatLabels.FIXED_WIDTH_CONTINUOUS}</option>
+                    <option value="CSV">{recordFormatLabels.CSV}</option>
                   </select>
                 </label>
 
-                <label className="space-y-1">
-                  <span className="font-semibold text-[#42526E]">COBOL Copybook / FD</span>
+                <div className="space-y-1">
+                  <label htmlFor="migration-copybook" className="font-semibold text-[#42526E]">Copybook</label>
                   <select
-                    value={copybookId}
+                    id="migration-copybook"
+                    value={formatMode === 'CSV' || blockers.copybook ? '' : copybookId}
                     disabled={formatMode === 'CSV'}
+                    aria-invalid={blockers.copybook}
+                    aria-describedby={blockers.copybook ? 'migration-copybook-error' : undefined}
                     onChange={(e) => setCopybookId(e.target.value)}
                     className="w-full rounded-lg border border-[#D9E2EC] px-2.5 py-2 bg-white disabled:bg-slate-100"
                   >
+                    <option value="" disabled>{formatMode === 'CSV' ? 'Uses CSV headers' : 'Select a copybook'}</option>
                     {overview?.copybooks.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name} ({c.recordLength}B)
                       </option>
                     ))}
                   </select>
-                </label>
+                  {blockers.copybook && <div id="migration-copybook-error" className="text-rose-700">
+                    {savedMapping?.copybookName && !overview?.copybooks.some(({ id }) => id === savedMapping.copybookId)
+                      ? `Copybook ${savedMapping.copybookName} is missing.`
+                      : 'Select a copybook.'}{' '}
+                    <Link to={ROUTES.PROJECTS.UPLOAD(projectId)} className="font-semibold underline">Upload copybook</Link>
+                  </div>}
+                  {!blockers.copybook && formatMode !== 'CSV' && savedMapping?.stale && !staleTarget && (
+                    <p className="text-amber-700">Review the copybook and save.</p>
+                  )}
+                </div>
 
-                <label className="space-y-1">
-                  <span className="font-semibold text-[#42526E]">Target PostgreSQL Table</span>
+                <div className="space-y-1">
+                  <label htmlFor="migration-target-table" className="font-semibold text-[#42526E]">Target table</label>
                   <select
-                    value={targetTableName}
+                    id="migration-target-table"
+                    value={blockers.targetTable ? '' : targetTableName}
+                    aria-invalid={blockers.targetTable}
+                    aria-describedby={blockers.targetTable ? 'migration-target-error' : undefined}
                     onChange={(e) => setTargetTableName(e.target.value)}
                     className="w-full rounded-lg border border-[#D9E2EC] px-2.5 py-2 bg-white"
                   >
+                    <option value="" disabled>Select a target table</option>
                     {overview?.targetTables.map((t) => (
                       <option key={t.tableName} value={t.tableName}>
                         {t.tableName} (PK: {t.primaryKeyColumns.join(',')})
                       </option>
                     ))}
                   </select>
-                </label>
+                  {blockers.targetTable && <div id="migration-target-error" className="text-rose-700">
+                    {savedMapping?.targetTableName ? `Table ${savedMapping.targetTableName} is missing. ` : ''}
+                    {overview?.targetTables.length ? 'Select a target table.' : <>
+                      No target tables. <Link to={ROUTES.PROJECTS.SCREENS(projectId)} className="font-semibold underline">Open programs</Link>
+                    </>}
+                  </div>}
+                  {!blockers.targetTable && staleTarget && <p className="text-amber-700">Review the target table and save.</p>}
+                </div>
 
                 <label className="space-y-1">
-                  <span className="font-semibold text-[#42526E]">Duplicate Key Policy</span>
+                  <span className="font-semibold text-[#42526E]">Duplicate policy</span>
                   <select
                     value={duplicatePolicy}
                     onChange={(e) => setDuplicatePolicy(e.target.value as DuplicatePolicy)}
                     className="w-full rounded-lg border border-[#D9E2EC] px-2.5 py-2 bg-white"
                   >
-                    <option value="REJECT_ON_CONFLICT">Reject on Conflict (Strict)</option>
-                    <option value="SKIP_DUPLICATES">Skip Duplicates (Log Rejected)</option>
-                    <option value="UPSERT">Upsert (Last Wins)</option>
+                    {Object.entries(duplicatePolicyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
+                  {duplicatePolicy === 'UPSERT' && <span className="block text-slate-600">Keeps the last row for each key.</span>}
                 </label>
               </div>
 
-              <label className="flex items-center space-x-2 text-xs text-[#42526E]">
+              {formatMode === 'FIXED_WIDTH_LINE' && <details className="text-xs text-[#42526E]">
+                <summary className="cursor-pointer font-semibold">Advanced</summary>
+                <label className="mt-2 flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={allowTrimmedFiller}
                   onChange={(e) => setAllowTrimmedFiller(e.target.checked)}
                 />
-                <span>Allow trimmed trailing FILLER whitespace on line-delimited text extracts</span>
-              </label>
+                  Allow trimmed FILLER
+                </label>
+                <p className="mt-1 text-slate-600">Accept lines with trailing FILLER spaces removed.</p>
+              </details>}
+
+              {(activeDataset.transformArtifact?.rejectedCsvRelativePath || activeDataset.errorCode === 'STRICT_VALIDATION_REJECTIONS') && (
+                <section className="space-y-2 rounded-xl border border-slate-200 p-4 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">
+                      {activeDataset.fileName} · {activeDataset.errorCode === 'STRICT_VALIDATION_REJECTIONS'
+                        ? 'Rejected records' : `${activeDataset.transformArtifact?.rejectedRecords} rejected`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadRejected(activeDataset.id, activeDataset.fileName)}
+                      className="inline-flex items-center gap-1 font-semibold text-link underline"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download rejected CSV
+                    </button>
+                  </div>
+                  {!activeDataset.mapping?.stale && activeDataset.transformArtifact?.rejectionSamples?.length ? (
+                    <details>
+                      <summary className="cursor-pointer font-semibold">View rejection details</summary>
+                      <ul className="mt-2 space-y-2">
+                        {activeDataset.transformArtifact.rejectionSamples.map((issue, index) => (
+                          <li key={index}>
+                            <details>
+                              <summary className="cursor-pointer">Row {issue.rowNumber} · {issue.message}</summary>
+                              <div>{[issue.fieldName, issue.targetColumn, issue.constraint].filter(Boolean).join(' · ')}</div>
+                              <div className="break-all">{issue.maskedValue}</div>
+                              <div>{issue.suggestedResolution}</div>
+                            </details>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
+                </section>
+              )}
 
               {/* Validation summary */}
               {activeDataset.validation && (
                 <div className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl p-4 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-[#091E42]">
-                      Validation: {activeDataset.validation.validRecords} / {activeDataset.validation.totalRecords} valid •{' '}
-                      {activeDataset.validation.duplicateKeyCount} duplicate key(s) • Encoding: {activeDataset.validation.encodingStatus}
+                      {activeDataset.validation.validRecords}/{activeDataset.validation.totalRecords} valid ·{' '}
+                      {activeDataset.validation.invalidRecords} invalid · {activeDataset.validation.duplicateKeyCount} duplicate keys
                     </span>
-                    {activeDataset.transformArtifact?.rejectedCsvRelativePath && (
-                      <button
-                        type="button"
-                        onClick={() => void handleDownloadRejected(activeDataset.id, activeDataset.fileName)}
-                        className="text-xs font-bold text-[#244A70] underline flex items-center space-x-1 cursor-pointer"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Download Rejected Rows CSV</span>
-                      </button>
-                    )}
                   </div>
-                  {activeDataset.validation.issues.length > 0 && (
-                    <ul className="space-y-1 text-rose-700 max-h-32 overflow-y-auto font-mono text-[11px]">
+                  {activeDataset.validation.encodingStatus === 'UNSUPPORTED_BINARY_OR_EBCDIC' && <p className="text-rose-700">Use a UTF-8 or ASCII extract.</p>}
+                  {activeDataset.validation.encodingStatus === 'MIXED_CONTROL_BYTES' && <p className="text-rose-700">The extract contains unexpected control bytes.</p>}
+                  {activeDataset.validation.issues.length > 0 && <details>
+                    <summary className="cursor-pointer font-semibold">View issues ({activeDataset.validation.issues.length + activeDataset.validation.truncatedIssueCount})</summary>
+                    <ul className="mt-2 space-y-1 text-rose-700 max-h-40 overflow-y-auto text-[11px]">
                       {activeDataset.validation.issues.slice(0, 15).map((iss, idx) => (
                         <li key={idx}>
-                          Row {iss.rowNumber} [{iss.code}] {iss.message}
+                          <details>
+                            <summary className="cursor-pointer">Row {iss.rowNumber} · {iss.message}</summary>
+                            <code>{iss.code}</code>
+                          </details>
                         </li>
                       ))}
                     </ul>
-                  )}
+                    {(activeDataset.validation.issues.length > 15 || activeDataset.validation.truncatedIssueCount > 0) && <p className="mt-1 text-slate-600">
+                      Showing {Math.min(15, activeDataset.validation.issues.length)} of {activeDataset.validation.issues.length + activeDataset.validation.truncatedIssueCount} issues.
+                    </p>}
+                  </details>}
                 </div>
               )}
 
               {/* Masked Preview Rows */}
+              {previewRows?.length === 0 && <p className="text-xs text-slate-600">No rows to preview.</p>}
               {previewRows && previewRows.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-xs font-bold text-[#091E42]">
-                    Masked Record Preview (Sensitive Fields Redacted)
-                  </h3>
+                  <h3 className="text-xs font-bold text-[#091E42]">Masked preview</h3>
+                  <p className="text-xs text-slate-600">Showing {Math.min(10, previewRows.length)} rows · {Math.min(7, Object.keys(previewRows[0].parsedColumns).length)} columns</p>
                   <div className="overflow-x-auto border border-[#D9E2EC] rounded-xl">
                     <table className="w-full text-left text-[11px]">
                       <thead className="bg-[#F7F9FC] text-[#42526E] font-bold border-b border-[#D9E2EC]">
@@ -699,7 +756,7 @@ export const DataMigrationPage: React.FC = () => {
                           <tr key={r.rowNumber}>
                             <td className="py-2 px-3 font-mono text-[#6B778C]">{r.rowNumber}</td>
                             {Object.keys(previewRows[0].parsedColumns).slice(0, 7).map((col) => (
-                              <td key={col} className="py-2 px-3 font-mono text-[#091E42] truncate max-w-[140px]">
+                              <td key={col} className="py-2 px-3 font-mono text-[#091E42] truncate max-w-[140px]" title={r.parsedColumns[col] ?? undefined}>
                                 {r.parsedColumns[col] ?? 'NULL'}
                               </td>
                             ))}
@@ -716,34 +773,42 @@ export const DataMigrationPage: React.FC = () => {
       </div>
 
       {/* Step 3 & 4: Asynchronous Transformation + Import/Reconciliation */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <div className="bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <div className="space-y-3">
+            <div className="border-b border-[#E5EAF0] pb-3">
               <h2 className="text-sm font-bold text-[#091E42]">
-                3. Asynchronous CSV Transformation & Manifest
+                Prepare CSV
               </h2>
-              <p className="text-[11px] text-[#6B778C] mt-0.5">
-                Auto-confirms suggested mappings and converts all datasets in one batch job.
+              <p className="text-xs text-[#42526E] mt-0.5">
+                Applies batch policy and confirms suggested mappings to generate import-ready CSV files.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Batch Duplicate Key Policy"
+            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#F8FAFC] border border-[#E5EAF0] rounded-xl p-3">
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+                Batch duplicate policy
+                <select
                 value={batchPolicy}
                 onChange={(e) => setBatchPolicy(e.target.value as DuplicatePolicy)}
-                className="h-8 rounded-lg border border-[#D9E2EC] px-2 text-xs bg-white text-[#091E42]"
+                className="h-8 rounded-lg border border-[#D9E2EC] px-2.5 text-xs bg-white text-[#091E42] font-semibold"
               >
-                <option value="SKIP_DUPLICATES">Skip Duplicates (Log Rejected)</option>
-                <option value="UPSERT">Upsert (Last Wins)</option>
-                <option value="REJECT_ON_CONFLICT">Reject on Conflict (Strict)</option>
-              </select>
+                  {Object.entries(duplicatePolicyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="outline"
+                disabled={confirmingAll || transforming || Boolean(activeJob) || !datasets.length || batchBlockers.length > 0}
+                onClick={() => void handleConfirmAllMappings()}
+                className="inline-flex items-center gap-1.5">
+                {confirmingAll && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{confirmingAll ? 'Confirming…' : 'Confirm all mappings'}</span>
+              </Button>
               <Button
                 type="button"
                 size="sm"
-                disabled={transforming || Boolean(activeJob) || Boolean(overview?.isTrial) || !overview?.datasets.length}
+                disabled={transforming || confirmingAll || Boolean(activeJob) || Boolean(overview?.isTrial) || !datasets.length || batchBlockers.length > 0}
                 onClick={handleTransformAll}
-                className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
               >
                 {transforming || activeJob ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -753,13 +818,19 @@ export const DataMigrationPage: React.FC = () => {
                 <span>
                   {transforming
                     ? 'Queueing…'
-                    : activeJob
-                      ? `Transforming (${activeJob.progressPct}%)…`
-                      : 'Transform Datasets (All)'}
+                    : 'Prepare all datasets'}
                 </span>
               </Button>
+              </div>
             </div>
           </div>
+          {batchBlockers.length > 0 && <div className="text-xs text-amber-800">
+            {batchBlockers.length} {batchBlockers.length === 1 ? 'dataset needs' : 'datasets need'} mapping.{' '}
+            <button type="button" className="font-semibold underline" disabled={savingMap || validating} onClick={() => handleSelectDataset(batchBlockers[0].id)}>
+              Review {batchBlockers[0].fileName}
+            </button>
+          </div>}
+          {batchError && <p role="alert" className="text-xs text-rose-700">{batchError}</p>}
 
           {activeJob && (
             <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 space-y-2 text-xs text-[#091E42]">
@@ -769,12 +840,13 @@ export const DataMigrationPage: React.FC = () => {
                   <div className="min-w-0">
                     <span className="font-semibold">
                       {activeJob.status === 'QUEUED'
-                        ? 'Queued for CSV transformation…'
-                        : `Transforming datasets to PostgreSQL CSV (${activeJob.progressPct}%)…`}
+                        ? 'Queued'
+                        : `Preparing CSV · ${activeJob.progressPct}%`}
                     </span>
-                    <span className="ml-2 text-[11px] text-[#42526E] font-mono">
-                      Job {activeJob.id}
-                    </span>
+                    <details className="mt-1 text-[11px] text-[#42526E]">
+                      <summary className="cursor-pointer">View job details</summary>
+                      <code>{activeJob.id}</code>
+                    </details>
                   </div>
                 </div>
                 <button
@@ -786,7 +858,7 @@ export const DataMigrationPage: React.FC = () => {
                   className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <XCircle className="w-3.5 h-3.5" />
-                  <span>Cancel Job</span>
+                  <span>Cancel job</span>
                 </button>
               </div>
               <div className="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
@@ -799,12 +871,12 @@ export const DataMigrationPage: React.FC = () => {
           )}
 
           {overview?.manifest ? (
-            <div className="overflow-x-auto border border-[#D9E2EC] rounded-xl">
+            <div className="overflow-x-auto border-t border-[#E5EAF0]">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#F7F9FC] text-[#42526E] font-bold border-b border-[#D9E2EC]">
                   <tr>
-                    <th className="py-2.5 px-3">Target Table</th>
-                    <th className="py-2.5 px-3">Source File</th>
+                    <th className="py-2.5 px-3">Target table</th>
+                    <th className="py-2.5 px-3">Source file</th>
                     <th className="py-2.5 px-3 text-right">Prepared</th>
                     <th className="py-2.5 px-3 text-right">Rejected</th>
                   </tr>
@@ -823,82 +895,89 @@ export const DataMigrationPage: React.FC = () => {
             </div>
           ) : (
             <p className="text-xs text-[#6B778C]">
-              Run transformation to generate deterministic PostgreSQL CSV files, SHA-256 manifest, and portable import scripts.
+              Prepare CSV to generate files and import scripts.
             </p>
           )}
         </div>
 
         {/* Optional Target PostgreSQL Import & Reconciliation */}
-        <div className="bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-4">
-          <div className="flex items-center space-x-2">
-            <Database className="w-4 h-4 text-[#244A70]" />
-            <h2 className="text-sm font-bold text-[#091E42]">
-              4. Direct PostgreSQL Import & Reconciliation (Optional)
-            </h2>
-          </div>
-
+        <details className="self-start bg-white border border-[#D9E2EC] rounded-2xl p-5 shadow-2xs space-y-4">
+          <summary className="cursor-pointer text-sm font-bold text-[#091E42]">
+            <Database className="ml-1 mr-1.5 inline h-4 w-4 text-[#244A70]" aria-hidden="true" /> PostgreSQL
+          </summary>
+          {!overview?.manifest ? <p className="text-xs text-slate-600">Prepare CSV to connect.</p> : <>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+            <label className="grid gap-1 font-semibold">Host
             <input
               type="text"
-              placeholder="Host (e.g. localhost)"
+              placeholder="localhost"
               value={pgHost}
               onChange={(e) => setPgHost(e.target.value)}
               className="rounded-lg border border-[#D9E2EC] px-2.5 py-2"
             />
+            </label>
+            <label className="grid gap-1 font-semibold">Port
             <input
               type="number"
-              placeholder="Port (5432)"
+              placeholder="5432"
               value={pgPort}
               onChange={(e) => setPgPort(Number(e.target.value))}
               className="rounded-lg border border-[#D9E2EC] px-2.5 py-2"
             />
+            </label>
+            <label className="grid gap-1 font-semibold">Database
             <input
               type="text"
-              placeholder="Database Name"
               value={pgDb}
               onChange={(e) => setPgDb(e.target.value)}
               className="rounded-lg border border-[#D9E2EC] px-2.5 py-2"
             />
+            </label>
+            <label className="grid gap-1 font-semibold">Username
             <input
               type="text"
-              placeholder="DB User"
               value={pgUser}
               onChange={(e) => setPgUser(e.target.value)}
               className="rounded-lg border border-[#D9E2EC] px-2.5 py-2"
             />
+            </label>
+            <label className="grid gap-1 font-semibold sm:col-span-2">Password
             <input
               type="password"
-              placeholder="DB Password"
               value={pgPassword}
               onChange={(e) => setPgPassword(e.target.value)}
-              className="rounded-lg border border-[#D9E2EC] px-2.5 py-2 sm:col-span-2"
+              className="rounded-lg border border-[#D9E2EC] px-2.5 py-2"
             />
+            </label>
           </div>
-
+          {postgresInputsMissing && <p className="text-xs text-slate-600">Enter the database, username and password.</p>}
+          {activeDataset && <p className="text-xs text-slate-600">Import policy: {duplicatePolicyLabels[duplicatePolicy]} · {activeDataset.fileName}</p>}
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              disabled={pgRunning || !overview?.manifest || Boolean(overview?.isTrial)}
+              disabled={pgRunning || postgresInputsMissing || Boolean(overview?.isTrial)}
               onClick={() => void handlePostgresAction('import')}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
             >
-              {pgRunning ? 'Running…' : 'Load Data into PostgreSQL'}
+              {pgRunning ? 'Running…' : 'Import data'}
             </Button>
             <Button
               type="button"
               variant="outline"
-              disabled={pgRunning || !overview?.manifest}
+              disabled={pgRunning || postgresInputsMissing}
               onClick={() => void handlePostgresAction('reconcile')}
               className="text-xs font-bold cursor-pointer"
             >
-              Verify Reconciliation Counts
+              Reconcile counts
             </Button>
           </div>
+          {pgFeedback && <p role={pgFeedback.error ? 'alert' : 'status'} className={pgFeedback.error ? 'text-xs text-rose-700' : 'text-xs text-emerald-700'}>{pgFeedback.text}</p>}
+          </>}
 
           {overview?.lastReconciliationReport && (
             <div className="border border-[#D9E2EC] rounded-xl p-3 bg-[#F7F9FC] space-y-2 text-xs">
               <div className="flex items-center justify-between font-bold">
-                <span>Reconciliation Result</span>
+                <span>Reconciliation</span>
                 <span
                   className={
                     overview.lastReconciliationReport.overallStatus === 'PASSED'
@@ -906,7 +985,7 @@ export const DataMigrationPage: React.FC = () => {
                       : 'text-rose-700'
                   }
                 >
-                  {overview.lastReconciliationReport.overallStatus}
+                  {overview.lastReconciliationReport.overallStatus === 'PASSED' ? 'Counts match' : 'Review results'}
                 </span>
               </div>
               <div className="space-y-1 text-[11px] font-mono">
@@ -914,14 +993,14 @@ export const DataMigrationPage: React.FC = () => {
                   <div key={t.tableName} className="flex justify-between">
                     <span>{t.tableName}</span>
                     <span>
-                      csv={t.expectedPreparedRows} / pg={t.actualPostgresRows} ({t.status})
+                      {t.expectedPreparedRows} expected / {t.actualPostgresRows} actual · {{ MATCHED: 'Matched', MISMATCH: 'Count mismatch', MISSING_TABLE: 'Missing table', ERROR: 'Check failed' }[t.status]}
                     </span>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </div>
+        </details>
       </div>
     </div>
   );

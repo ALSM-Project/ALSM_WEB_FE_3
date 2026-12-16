@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   CircleCheck,
@@ -16,7 +16,6 @@ import {
   LockKeyhole,
   RotateCcw,
   ScanSearch,
-  ShieldCheck,
   TriangleAlert,
   Workflow,
 } from 'lucide-react';
@@ -45,6 +44,7 @@ import {
 } from '../types/validation';
 import { FindingCard } from '../components/FindingCard';
 import { ProgramSwitcher } from '../components/ProgramSwitcher';
+import { ProjectValidationSummary } from '../components/ProjectValidationSummary';
 import { CodeViewer } from '../components/CodeViewer';
 import { CodeContextModal, type GeneratedCodeFile } from '../components/CodeContextModal';
 import { NotApplicableModal } from '../components/NotApplicableModal';
@@ -123,54 +123,35 @@ function StatePanel({
 }
 
 const VALIDATION_CAPABILITIES = [
-  { label: 'Business Logic', Icon: GitBranch },
-  { label: 'Data Flow', Icon: Workflow },
-  { label: 'Edge Cases', Icon: ListChecks },
+  { label: 'Business logic', Icon: GitBranch },
+  { label: 'Data flow', Icon: Workflow },
+  { label: 'Edge cases', Icon: ListChecks },
 ] as const;
 
 function ValidationEmptyState({
   action,
-  isRunning,
   triggerError,
 }: {
   action: React.ReactNode;
-  isRunning: boolean;
   triggerError: string | null;
 }) {
   return (
     <section
-      aria-label="AI Code Validation"
+      aria-label="AI validation"
       className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-xs"
     >
-      {/* Structured Card Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3.5">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-[#21476D]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-[#0F172A]">AI Code Validation</h2>
-        </div>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium ${
-            isRunning
-              ? 'border-[#B3D4FF] bg-[#EEF1F6] text-[#21476D]'
-              : 'border-[#E2E8F0] bg-[#EEF1F6] text-[#64748B]'
-          }`}
-        >
-          {isRunning && <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-          <span>{isRunning ? 'In progress' : 'Not started'}</span>
-        </span>
-      </div>
-
-      {/* Main Content */}
       <div className="flex flex-col items-center px-6 py-8 text-center">
         <CobolJavaValidationIllustration className="mb-5" />
 
-        <h3 className="text-lg font-semibold text-[#0F172A]">Validate conversion accuracy</h3>
+        <h2 className="text-base font-semibold text-[#0F172A]">Review AI findings</h2>
 
-        {/* Three Compact Analysis Capabilities (Informational) */}
-        <ul
-          aria-label="Validation analysis scope"
-          className="mt-5 flex flex-wrap items-center justify-center gap-2.5"
-        >
+        <div className="mt-4 flex justify-center">{action}</div>
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
+          <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" /> Read-only scan
+        </p>
+        <details className="mt-3 text-xs text-slate-600">
+          <summary className="cursor-pointer font-semibold">What is checked?</summary>
+          <ul aria-label="Validation analysis scope" className="mt-2 flex flex-wrap items-center justify-center gap-2">
           {VALIDATION_CAPABILITIES.map(({ label, Icon }) => (
             <li
               key={label}
@@ -180,12 +161,8 @@ function ValidationEmptyState({
               <span>{label}</span>
             </li>
           ))}
-        </ul>
-
-        {/* Primary Action */}
-        <div className="mt-6 flex justify-center">{action}</div>
-
-   
+          </ul>
+        </details>
 
         {triggerError && (
           <p className="mt-3 text-sm font-semibold text-[#DC2626]" role="alert">
@@ -194,11 +171,6 @@ function ValidationEmptyState({
         )}
       </div>
 
-      {/* Card Footer */}
-      <div className="flex items-center justify-center gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3 text-xs text-[#64748B]">
-        <LockKeyhole className="h-3.5 w-3.5 text-[#94A3B8]" strokeWidth={1.75} aria-hidden="true" />
-        <span>Read-only analysis. Your source code will not be modified.</span>
-      </div>
     </section>
   );
 }
@@ -206,6 +178,8 @@ function ValidationEmptyState({
 const ReviewFindingsContent: React.FC = () => {
   const { projectId = '', screenId = '' } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isSummaryView = searchParams.get('view') === 'summary';
 
   const [screen, setScreen] = useState<LegacyScreen | null>(null);
   const [project, setProject] = useState<Project | null>(null);
@@ -374,7 +348,7 @@ const ReviewFindingsContent: React.FC = () => {
           type="button"
           onClick={() => triggerValidation.mutate()}
           disabled={!conversionCompleted || isRunning}
-          className="h-[42px] gap-2 rounded-lg bg-[#21476D] px-5 text-sm font-semibold text-white hover:bg-[#193B5E] active:bg-[#132E4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#21476D] shadow-none disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+          className="h-[42px] gap-2 rounded-lg bg-[#21476D] px-5 text-sm font-semibold text-white hover:bg-[#193B5E] active:bg-primary-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shadow-none disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
         >
           {isRunning ? (
             <LoaderCircle className="h-4 w-4 animate-spin text-current" strokeWidth={1.75} aria-hidden="true" />
@@ -391,7 +365,7 @@ const ReviewFindingsContent: React.FC = () => {
         type="button"
         onClick={() => triggerValidation.mutate()}
         disabled={!conversionCompleted || isRunning}
-        className="h-9 gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-xs font-medium text-[#21476D] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] active:bg-[#EEF1F6] shadow-none disabled:bg-slate-50 disabled:border-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+        className="h-9 gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-xs font-medium text-[#21476D] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] active:bg-brand-subtle shadow-none disabled:bg-slate-50 disabled:border-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
       >
         {isRunning ? (
           <LoaderCircle className="h-4 w-4 animate-spin text-current" strokeWidth={1.75} aria-hidden="true" />
@@ -453,8 +427,7 @@ const ReviewFindingsContent: React.FC = () => {
       case 'NO_VALIDATION_RUN':
         return (
           <ValidationEmptyState
-            action={runValidationButton('Run AI Validation', 'primary')}
-            isRunning={triggerValidation.isPending || validationActive}
+            action={runValidationButton('Run AI validation', 'primary')}
             triggerError={triggerError}
           />
         );
@@ -610,7 +583,7 @@ const ReviewFindingsContent: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => openCodeComparison()}
-                  className="h-8 gap-1.5 rounded-lg border-[#0652CC] bg-white px-2.5 text-xs font-semibold text-[#0652CC] hover:bg-blue-50 shadow-none shrink-0"
+                  className="h-8 gap-1.5 rounded-lg border-[#0652CC] bg-white px-2.5 text-xs font-semibold text-link hover:bg-blue-50 shadow-none shrink-0"
                 >
                   <Columns2 className="h-3.5 w-3.5" />
                   <span>View Side-by-Side</span>
@@ -766,6 +739,16 @@ const ReviewFindingsContent: React.FC = () => {
                 targetMode="review"
               />
 
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSearchParams(isSummaryView ? {} : { view: 'summary' })}
+                className="h-8 gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#21476D] hover:bg-[#F8FAFC] shadow-none"
+              >
+                <ListChecks className="h-3.5 w-3.5 text-[#21476D]" aria-hidden="true" />
+                <span>{isSummaryView ? `Back to ${screen?.name || 'Program'}` : 'Validation Summary'}</span>
+              </Button>
+
 
             </div>
             <p className="mt-2 text-sm text-slate-600">
@@ -790,7 +773,7 @@ const ReviewFindingsContent: React.FC = () => {
                 type="button"
                 onClick={() => triggerValidation.mutate()}
                 disabled={validationActive || triggerValidation.isPending}
-                className="h-9 gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-xs font-medium text-[#21476D] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] active:bg-[#EEF1F6] shadow-none disabled:bg-slate-50 disabled:border-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+                className="h-9 gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-xs font-medium text-[#21476D] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] active:bg-brand-subtle shadow-none disabled:bg-slate-50 disabled:border-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
               >
                 {validationActive || triggerValidation.isPending ? (
                   <LoaderCircle className="h-4 w-4 animate-spin text-current" strokeWidth={1.75} aria-hidden="true" />
@@ -824,7 +807,15 @@ const ReviewFindingsContent: React.FC = () => {
         </div>
       </header>
 
-      {renderState()}
+      {isSummaryView ? (
+        <ProjectValidationSummary
+          projectId={projectId}
+          isCobol={isCobol}
+          onSelectProgram={(targetScreenId) => navigate(ROUTES.PROJECTS.REVIEW(projectId, targetScreenId))}
+        />
+      ) : (
+        renderState()
+      )}
 
       {notApplicableFinding && (
         <NotApplicableModal
@@ -867,8 +858,8 @@ const ReviewFindingsContent: React.FC = () => {
         }}
       />
 
-      <div className="fixed bottom-0 left-0 lg:left-[var(--sidebar-width,15rem)] right-0 z-40 border-t border-[#E2E8F0] bg-white/95 backdrop-blur px-4 sm:px-6 lg:px-8 py-3.5 shadow-sm transition-[left] duration-300">
-        <div className="mx-auto flex max-w-7xl flex-col items-stretch justify-between gap-3 md:flex-row md:items-center">
+      <div className="sticky bottom-3 z-30 mt-6 rounded-2xl border border-[#DCE3EC] bg-white/95 backdrop-blur px-4 sm:px-6 py-3.5 shadow-sm">
+        <div className="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-1 text-xs font-semibold text-[#0F172A]">
             <CircleCheck className="h-4 w-4 text-[#059669] shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{reviewedCount} of {findings.length} findings reviewed</span>
@@ -878,7 +869,7 @@ const ReviewFindingsContent: React.FC = () => {
             <Button
               variant="outline"
               onClick={() => navigate(ROUTES.PROJECTS.HISTORY(projectId, screenId))}
-              className="h-9 gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] shadow-none"
+              className="h-9 gap-2 rounded-lg border border-[#DCE3EC] bg-white px-3.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] shadow-none"
             >
               <History className="h-4 w-4 text-[#64748B]" strokeWidth={1.75} aria-hidden="true" />
               <span>Version History</span>
@@ -886,15 +877,15 @@ const ReviewFindingsContent: React.FC = () => {
             <Button
               variant="outline"
               onClick={() => navigate(mappingRoute)}
-              className="h-9 gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] shadow-none"
+              className="h-9 gap-2 rounded-lg border border-[#DCE3EC] bg-white px-3.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] shadow-none"
             >
-              <GitMerge className="h-4 w-4 text-[#21476D]" strokeWidth={1.75} aria-hidden="true" />
+              <GitMerge className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
               <span>{isCobol ? 'Edit Method Mapping' : 'Correct Mapping & Re-convert'}</span>
             </Button>
             <Button
               onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
               disabled={continueDisabled}
-              className="h-9 gap-2 rounded-lg bg-[#21476D] px-4 text-xs font-semibold text-white hover:bg-[#193B5E] active:bg-[#132E4A] shadow-none disabled:bg-slate-200 disabled:text-slate-400"
+              className="h-9 gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-hover active:bg-primary-active shadow-none disabled:bg-slate-200 disabled:text-slate-400"
             >
               <Download className="h-4 w-4 text-current" strokeWidth={1.75} aria-hidden="true" />
               <span>Finalize &amp; Export</span>

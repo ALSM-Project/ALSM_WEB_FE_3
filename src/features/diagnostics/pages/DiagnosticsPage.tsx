@@ -187,15 +187,10 @@ export const DiagnosticsPage: React.FC = () => {
       {/* Standard Reusable PageHeader */}
       <PageHeader
         title={isCobol ? 'COBOL Diagnostics & AI Error Resolution' : 'Diagnostics & Error Logs'}
-        subtitle={
-          isCobol
-            ? 'Analyze COBOL transpilation syntax errors and apply AI-suggested code patches across workspace programs.'
-            : 'Analyze parsing failures, syntax diagnostics, and rule-based validation findings across workspace assets.'
-        }
         actions={
           <Button
             onClick={handleDownloadFullLog}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-1.5 text-xs font-bold shadow-xs shrink-0 cursor-pointer"
+            className="bg-primary hover:bg-primary-hover text-white space-x-1.5 text-xs font-bold shadow-xs shrink-0 cursor-pointer"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
             <span>Download Full Log</span>
@@ -265,7 +260,7 @@ export const DiagnosticsPage: React.FC = () => {
               aria-label="Filter by Severity"
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
-              className="h-8 pl-8 pr-8 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0652CC] cursor-pointer"
+              className="h-8 pl-8 pr-8 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-focus cursor-pointer"
             >
               <option value="ALL">All Severities</option>
               <option value="FATAL">Fatal</option>
@@ -280,7 +275,7 @@ export const DiagnosticsPage: React.FC = () => {
               aria-label="Filter by Time Range"
               value={timeFilter}
               onChange={(e) => setTimeFilter(e.target.value)}
-              className="h-8 pl-8 pr-8 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0652CC] cursor-pointer"
+              className="h-8 pl-8 pr-8 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-focus cursor-pointer"
             >
               <option value="24h">Last 24 Hours</option>
               <option value="7d">Last 7 Days</option>
@@ -296,7 +291,7 @@ export const DiagnosticsPage: React.FC = () => {
             placeholder="Search error codes, screens..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-8 pl-9 pr-4 py-0 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:outline-none focus:ring-2 focus:ring-[#0652CC] placeholder-[#6B778C]"
+            className="w-full h-8 pl-9 pr-4 py-0 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:outline-none focus:ring-2 focus:ring-focus placeholder-[#6B778C]"
           />
         </div>
       </div>
@@ -316,7 +311,7 @@ export const DiagnosticsPage: React.FC = () => {
               setSearch('');
               setSearchParams({});
             }}
-            className="text-xs font-semibold text-blue-700 hover:text-blue-900 underline cursor-pointer"
+            className="text-xs font-semibold text-link hover:text-link-hover underline cursor-pointer"
           >
             Show All Program Errors
           </button>
@@ -365,7 +360,7 @@ export const DiagnosticsPage: React.FC = () => {
                       onClick={() => setSelectedId(log.id)}
                       className={`cursor-pointer transition-colors group ${
                         isSelected
-                          ? 'bg-blue-50/80 text-[#091E42] font-semibold'
+                          ? 'bg-brand-surface/80 text-text-primary font-semibold'
                           : 'hover:bg-slate-50/80 text-[#42526E]'
                       }`}
                     >
@@ -404,7 +399,7 @@ export const DiagnosticsPage: React.FC = () => {
                         <ChevronRight
                           className={`w-4 h-4 transition-transform ${
                             isSelected
-                              ? 'text-[#0652CC] translate-x-0.5'
+                              ? 'text-link translate-x-0.5'
                               : 'text-slate-300 opacity-0 group-hover:opacity-100'
                           }`}
                           aria-hidden="true"
@@ -542,7 +537,7 @@ export const DiagnosticsPage: React.FC = () => {
                         selectedLog.suggestedPatch.patchSnippet || selectedLog.suggestedPatch.suggestedLine
                       )
                     }
-                    className="flex items-center space-x-1.5 text-xs text-[#0652CC] hover:underline font-bold transition-colors cursor-pointer"
+                    className="flex items-center space-x-1.5 text-xs text-link hover:underline font-bold transition-colors cursor-pointer"
                     aria-label="Copy patch source code"
                   >
                     {copied ? (
@@ -574,7 +569,7 @@ export const DiagnosticsPage: React.FC = () => {
                 onClick={handleApplyPatch}
                 isLoading={patching}
                 disabled={selectedLog.resolved}
-                className="w-full sm:w-auto space-x-1.5 text-xs font-bold bg-[#244A70] hover:bg-[#1B3856] text-white px-4 py-2 rounded-xl shadow-xs cursor-pointer"
+                className="w-full sm:w-auto space-x-1.5 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-xl shadow-xs cursor-pointer"
               >
                 <Wrench className="w-4 h-4" aria-hidden="true" />
                 <span>{selectedLog.resolved ? 'Patch Applied & Retried' : 'Apply Patch & Retry'}</span>
@@ -609,7 +604,7 @@ export const DiagnosticsPage: React.FC = () => {
         <Button
           variant="primary"
           onClick={handleDownloadFullLog}
-          className="w-full sm:w-auto space-x-1.5 text-xs font-bold bg-[#244A70] hover:bg-[#1B3856] text-white px-5 py-2 rounded-xl shadow-xs cursor-pointer"
+          className="w-full sm:w-auto space-x-1.5 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-5 py-2 rounded-xl shadow-xs cursor-pointer"
         >
           <Download className="w-4 h-4" aria-hidden="true" />
           <span>Download Log Archive</span>

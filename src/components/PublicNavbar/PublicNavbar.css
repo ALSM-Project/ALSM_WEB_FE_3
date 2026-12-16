@@ -227,8 +227,8 @@
 
 .alsm-login-link:hover,
 .alsm-login-link.active {
-  background: rgba(6, 82, 204, 0.08);
-  color: #0652CC;
+  background: rgb(var(--color-primary-rgb)/0.08);
+  color: var(--color-link);
 }
 
 .alsm-login-link.active {
@@ -265,7 +265,7 @@
   font-size: 14px;
   font-weight: 700;
   color: #ffffff;
-  background: #091E42;
+  background: var(--color-primary);
   border-radius: 999px;
   text-decoration: none;
   border: none;
@@ -277,7 +277,7 @@
 }
 
 .alsm-cta-btn:hover {
-  background: #0652CC;
+  background: var(--color-primary-hover);
   transform: scale(1.02);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
@@ -406,7 +406,7 @@
   height: 36px;
   border-radius: 10px;
   background: #E8F1FF;
-  color: #0652CC;
+  color: var(--color-link);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -415,7 +415,7 @@
 }
 
 .alsm-dropdown-link:hover .alsm-dropdown-link-icon {
-  background: #0652CC;
+  background: var(--color-primary);
   color: #ffffff;
   transform: scale(1.04);
 }
@@ -435,7 +435,7 @@
 }
 
 .alsm-dropdown-link:hover .alsm-dropdown-link-title {
-  color: #0652CC;
+  color: var(--color-link);
 }
 
 .alsm-dropdown-link-desc {
@@ -460,7 +460,7 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #0652CC;
+  color: var(--color-link);
   text-decoration: none;
   padding: 6px 12px;
   border-radius: 8px;
@@ -469,7 +469,7 @@
 
 .alsm-dropdown-footer-link:hover {
   background: #E8F1FF;
-  color: #0655FF;
+  color: var(--color-link);
 }
 
 .alsm-dropdown-footer-arrow {
@@ -500,7 +500,7 @@
   font-size: 13px;
   font-weight: 700;
   color: #ffffff;
-  background: #091E42;
+  background: var(--color-primary);
   border-radius: 999px;
   text-decoration: none;
   white-space: nowrap;
@@ -614,7 +614,7 @@
 
 .alsm-mobile-sub-link:hover {
   background: #E8F1FF;
-  color: #0652CC;
+  color: var(--color-link);
 }
 
 .alsm-mobile-sub-section-title {
@@ -684,7 +684,7 @@
 .alsm-dropdown-link:focus-visible,
 .alsm-mobile-nav-link:focus-visible,
 .alsm-mobile-sub-link:focus-visible {
-  outline: 2px solid #0652CC;
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

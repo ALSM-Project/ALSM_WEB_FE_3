@@ -126,7 +126,7 @@ describe('ConversationsPage', () => {
     renderComponent();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Conversations' })).toBeInTheDocument();
-    expect(screen.getByText('Communicate with your assigned ALSM service team.')).toBeInTheDocument();
+    expect(screen.queryByText('Communicate with your assigned ALSM service team.')).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Search conversations/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Service' })).toBeInTheDocument();
 

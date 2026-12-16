@@ -133,7 +133,7 @@ export const DocumentationPortal: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-            className="flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-blue-600 transition-colors"
+            className="flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-link-hover transition-colors"
           >
             <Menu className="w-4 h-4 text-slate-500" />
             <span>Documentation Navigation</span>
@@ -553,7 +553,7 @@ export const DocumentationPortal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setOpenFaqIndex(isOpen ? null : index)}
-                        className="w-full flex items-center justify-between p-4 text-left font-bold text-xs sm:text-sm text-slate-900 hover:text-blue-600 transition-colors"
+                        className="w-full flex items-center justify-between p-4 text-left font-bold text-xs sm:text-sm text-slate-900 hover:text-link-hover transition-colors"
                       >
                         <span>{faq.q}</span>
                         {isOpen ? (

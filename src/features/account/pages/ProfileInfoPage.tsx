@@ -40,9 +40,6 @@ export const ProfileInfoPage: React.FC = () => {
         <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6 shadow-xs min-w-0">
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Profile Information</h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-[65ch] [text-wrap:pretty]">
-              Update your personal credentials, contact email, and workspace organization details.
-            </p>
           </div>
 
           {isSaved && (
@@ -184,7 +181,7 @@ export const ProfileInfoPage: React.FC = () => {
               <select
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 pr-3 text-sm focus:outline-none focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 transition-all shadow-xs"
+                className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 pr-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
               >
                 <option value="Asia/Ho_Chi_Minh">UTC+07:00 (Bangkok, Hanoi, Jakarta)</option>
                 <option value="Asia/Tokyo">UTC+09:00 (Tokyo, Seoul)</option>
@@ -207,7 +204,7 @@ export const ProfileInfoPage: React.FC = () => {
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 pr-3 text-sm focus:outline-none focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 transition-all shadow-xs"
+                className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 pr-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
               >
                 <option value="en">English (United States)</option>
                 <option value="vi">Vietnamese</option>

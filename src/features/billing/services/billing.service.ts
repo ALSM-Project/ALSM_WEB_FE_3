@@ -2,14 +2,12 @@ import { contractPdf } from '@/shared/utils/documentBlob';
 import { apiClient } from '@/services/api/apiClient';
 import {
   mockCurrentSubscription,
-  mockQRDetails,
   mockSubscriptionPlans,
   mockUsageStats,
 } from '@/mocks/billing.mock';
 import type {
   Invoice,
   PaymentStatusResponse,
-  QRDetails,
   QRPaymentOrder,
   LegacySubscription,
   Subscription,
@@ -23,8 +21,7 @@ import type {
 } from '../types/billing';
 
 /**
- * BillingService – calls real BE APIs with mock fallback for development.
- * Set `USE_MOCK = false` when the BE is fully running.
+ * Billing API client. Fixtures are available only to Vitest.
  */
 export class BillingService {
   // ─── Plans ───────────────────────────────────────────────
@@ -71,14 +68,8 @@ export class BillingService {
   }
 
   async upgradePlan(targetPlanTier: string): Promise<boolean> {
-    try {
-      await apiClient.put('/billing/subscription/upgrade', { targetPlanTier });
-      return true;
-    } catch (err) {
-      console.warn('[BillingService] API PUT /billing/subscription/upgrade failed, fallback simulation:', err);
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      return true;
-    }
+    await apiClient.put('/billing/subscription/upgrade', { targetPlanTier });
+    return true;
   }
 
   async requestEnterpriseQuote(data: EnterpriseQuoteRequest): Promise<QuoteRequestResponse> {
@@ -96,14 +87,8 @@ export class BillingService {
   // ─── Cancel ──────────────────────────────────────────────
 
   async cancelSubscription(reason: string, feedback?: string): Promise<boolean> {
-    try {
-      await apiClient.post('/billing/subscription/cancel', { reason, feedback });
-      return true;
-    } catch (err) {
-      console.warn('[BillingService] API POST /billing/subscription/cancel failed, fallback simulation:', err);
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      return true;
-    }
+    await apiClient.post('/billing/subscription/cancel', { reason, feedback });
+    return true;
   }
 
   // ─── Invoices (View Invoices Workflow) ────────────────────
@@ -135,11 +120,6 @@ export class BillingService {
 
   async getPaymentStatus(paymentId: string): Promise<PaymentStatusResponse> {
     return apiClient.get<PaymentStatusResponse>(`/billing/payment/${paymentId}/status`);
-  }
-
-  /** @deprecated Use createPaymentOrder for real API calls */
-  async getQRDetails(): Promise<QRDetails> {
-    return mockQRDetails;
   }
 
   // ─── Usage ───────────────────────────────────────────────

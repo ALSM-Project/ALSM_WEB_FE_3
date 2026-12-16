@@ -206,7 +206,7 @@ export const NotificationsPage: React.FC = () => {
               onClick={() => setReadFilter(tab)}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 readFilter === tab
-                  ? 'bg-white text-[#244A70] shadow-2xs'
+                  ? 'bg-white text-link shadow-2xs'
                   : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
@@ -219,7 +219,7 @@ export const NotificationsPage: React.FC = () => {
           aria-label="Category filter"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | NotificationCategory)}
-          className="h-8 px-2.5 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] outline-none focus:border-[#244A70]"
+          className="h-8 px-2.5 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] outline-none focus:border-focus"
         >
           {CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>

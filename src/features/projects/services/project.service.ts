@@ -1,6 +1,5 @@
 import { apiClient } from '@/services/api/apiClient';
-import { mockQuota } from '@/mocks/projects.mock';
-import type { CreateProjectPayload, Project, UpdateProjectPayload, WorkspaceQuota } from '../types/project';
+import type { CreateProjectPayload, Project, UpdateProjectPayload } from '../types/project';
 import { cacheProjectName, cacheProjectConversionType } from '@/shared/utils/projectCache';
 
 /** Real, backend-backed project CRUD. No mock fallback on failure — a failed request
@@ -72,9 +71,6 @@ export class ProjectService {
     return accepted;
   }
 
-  async getWorkspaceQuota(): Promise<WorkspaceQuota> {
-    return mockQuota;
-  }
 }
 
 export const projectService = new ProjectService();

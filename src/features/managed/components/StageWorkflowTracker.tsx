@@ -89,7 +89,7 @@ export const StageWorkflowTracker: React.FC<StageWorkflowTrackerProps> = ({
                     isCompleted
                       ? 'bg-emerald-600 text-white shadow-2xs'
                       : isCurrent
-                      ? 'bg-[#2563EB] text-white ring-4 ring-[#2563EB]/20 shadow-xs'
+                      ? 'bg-primary text-primary-foreground ring-4 ring-primary/20 shadow-xs'
                       : 'bg-white border-2 border-[#CBD5E1] text-[#94A3B8]'
                   }`}
                 >
@@ -106,7 +106,7 @@ export const StageWorkflowTracker: React.FC<StageWorkflowTrackerProps> = ({
                 <span
                   className={`mt-2 text-[11px] font-semibold leading-tight line-clamp-2 max-w-[90px] transition-colors ${
                     isCurrent
-                      ? 'text-[#2563EB] font-bold'
+                      ? 'text-link font-bold'
                       : isCompleted
                       ? 'text-[#0F172A]'
                       : 'text-[#94A3B8]'

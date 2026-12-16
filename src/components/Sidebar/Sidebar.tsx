@@ -191,7 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return (
       <div key={title || 'top'} className="mb-5 last:mb-0">
         {showHeader && (
-          <div className="px-2.5 text-xs font-bold uppercase tracking-wider text-[#475569] mb-2 select-none">
+          <div className="px-2.5 text-xs font-bold uppercase tracking-wider text-text-secondary mb-2 select-none">
             {title}
           </div>
         )}
@@ -206,13 +206,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const renderSidebarBody = (collapsed: boolean, isDrawer = false) => (
     <aside
-      className={`bg-white text-[#0F172A] flex flex-col h-screen sticky top-0 border-r border-[#E2E8F0] z-30 shrink-0 font-heading transition-all duration-200 ${
+      className={`alsm-sidebar bg-sidebar text-sidebar-foreground flex flex-col h-screen sticky top-0 border-r border-sidebar-border z-30 shrink-0 font-heading transition-all duration-200 ${
         collapsed ? 'w-16' : 'w-60'
       }`}
     >
       {/* Sidebar Top Header Logo */}
       <div
-        className={`border-b border-[#E2E8F0] flex items-center box-border h-[var(--app-header-height,64px)] min-h-[var(--app-header-height,64px)] ${
+        className={`border-b border-sidebar-border flex items-center box-border h-[var(--app-header-height,64px)] min-h-[var(--app-header-height,64px)] ${
           collapsed ? 'justify-center px-0' : 'justify-between px-5'
         }`}
         style={{
@@ -235,7 +235,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-[#64748B] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-text-secondary hover:text-sidebar-active-foreground hover:bg-sidebar-hover transition-colors cursor-pointer"
             title="Close Menu"
             aria-label="Close navigation menu"
           >
@@ -246,9 +246,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onToggle}
             className="w-8 h-8 flex items-center justify-center rounded-lg
-                 text-[#64748B]
-                 hover:text-[#2563EB]
-                 hover:bg-[#EFF6FF]
+                 text-text-secondary
+                 hover:text-sidebar-active-foreground
+                 hover:bg-sidebar-hover
                  transition-colors cursor-pointer"
             title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             aria-label={collapsed ? 'Expand navigation sidebar' : 'Collapse navigation sidebar'}
@@ -281,14 +281,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Navigation Content Area */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 text-sm font-heading">
         {loading ? (
-          <div className="p-4 text-xs text-[#64748B] text-center">Loading Menu...</div>
+          <div className="p-4 text-xs text-text-secondary text-center">Loading Menu...</div>
         ) : (
           sections.map((section) => renderSection(section.title, section.items, collapsed))
         )}
       </nav>
 
       {/* Bottom Sidebar Footer: Sign Out */}
-      <footer className="p-3 border-t border-[#E2E8F0] shrink-0">
+      <footer className="p-3 border-t border-sidebar-border shrink-0">
         <button
           type="button"
           onClick={onLogout}
@@ -318,11 +318,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-label="Navigation menu"
         >
           <div
-            className="fixed inset-0 bg-[#14263F]/75 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-primary/75 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative flex-1 flex flex-col max-w-[260px] w-full bg-white shadow-xl z-50">
+          <div className="relative flex-1 flex flex-col max-w-[260px] w-full alsm-sidebar bg-sidebar shadow-xl z-50">
             {renderSidebarBody(false, true)}
           </div>
         </div>

@@ -163,6 +163,7 @@ function getStepIndex(stepId: WorkflowStepId, isCobol = false): number {
 export interface ModernizationWorkflowProps {
   currentStep: WorkflowStepId;
   completedSteps?: WorkflowStepId[];
+  skippableSteps?: WorkflowStepId[];
   workflowType?: 'SCREENS' | 'PROGRAMS' | 'BMS_DSPF_TO_REACT' | 'BMS_DSPF_TO_FRONTEND' | 'COBOL_TO_JAVA';
   onStepClick?: (stepId: WorkflowStepId) => void;
   onActionClick?: () => void;
@@ -173,6 +174,7 @@ export interface ModernizationWorkflowProps {
 export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
   currentStep,
   completedSteps = [],
+  skippableSteps = [],
   workflowType,
   onStepClick,
   onActionClick,
@@ -214,13 +216,15 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
           {steps.map((step, idx) => {
             const isStepCompleted = (i: number) =>
               i < currentIndex || completedSteps.includes(steps[i].id as WorkflowStepId);
+            const isStepCompletedOrSkipped = (i: number) =>
+              isStepCompleted(i) || skippableSteps.includes(steps[i].id as WorkflowStepId);
             const isCompleted = isStepCompleted(idx);
             const isCurrent = idx === currentIndex;
             const isReachable =
               idx === 0 ||
               idx <= currentIndex ||
               isCompleted ||
-              steps.slice(0, idx).every((_, prevIdx) => isStepCompleted(prevIdx));
+              steps.slice(0, idx).every((_, prevIdx) => isStepCompletedOrSkipped(prevIdx));
 
             return (
               <React.Fragment key={step.id}>
@@ -293,13 +297,15 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
           {steps.map((step, idx) => {
             const isStepCompleted = (i: number) =>
               i < currentIndex || completedSteps.includes(steps[i].id as WorkflowStepId);
+            const isStepCompletedOrSkipped = (i: number) =>
+              isStepCompleted(i) || skippableSteps.includes(steps[i].id as WorkflowStepId);
             const isCompleted = isStepCompleted(idx);
             const isCurrent = idx === currentIndex;
             const isReachable =
               idx === 0 ||
               idx <= currentIndex ||
               isCompleted ||
-              steps.slice(0, idx).every((_, prevIdx) => isStepCompleted(prevIdx));
+              steps.slice(0, idx).every((_, prevIdx) => isStepCompletedOrSkipped(prevIdx));
 
             return (
               <button
@@ -349,14 +355,14 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
           <p className="text-[#0F172A] font-semibold text-sm">
             Current stage: <span className="text-[#244A70] font-bold">{currentStepInfo.label}</span>
           </p>
-          <p className="text-[#475569] text-xs sm:text-sm leading-normal max-w-xl font-normal">{currentStepInfo.description}</p>
+          <p className="text-[#475569] text-xs sm:text-sm leading-normal max-w-2xl text-pretty font-normal">{currentStepInfo.description}</p>
         </div>
 
         {(onActionClick || actionLabel) && (
           <button
             type="button"
             onClick={onActionClick}
-            className="inline-flex items-center space-x-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs sm:text-sm font-semibold h-9 px-4 rounded-lg shadow-xs hover:shadow-sm shrink-0 cursor-pointer transition-all active:scale-[0.98] group"
+            className="inline-flex items-center space-x-1.5 bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold h-9 px-4 rounded-lg shadow-xs hover:shadow-sm shrink-0 cursor-pointer transition-all active:scale-[0.98] group"
           >
             <span>{actionLabel ?? 'Open Project'}</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />

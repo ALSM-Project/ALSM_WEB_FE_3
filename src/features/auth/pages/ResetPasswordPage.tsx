@@ -72,7 +72,7 @@ export const ResetPasswordPage: React.FC = () => {
             <p className="text-slate-500 text-sm mt-1">You can now sign in with your new password.</p>
           </div>
           <Link to={ROUTES.PUBLIC.LOGIN}>
-            <Button className="w-full py-3 bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold rounded-xl text-sm transition-colors shadow-xs">
+            <Button className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition-colors shadow-xs">
               Sign In Now
             </Button>
           </Link>
@@ -86,10 +86,10 @@ export const ResetPasswordPage: React.FC = () => {
       variant="recovery"
       eyebrow="ACCOUNT RECOVERY"
       headline="Set Your New Password"
-      description="Update your credentials with strong password protection to access your ALSM enterprise workspace."
+      description="Choose a new password for your account."
     >
       <div className="space-y-6">
-        <Link to={ROUTES.PUBLIC.LOGIN} className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-500 hover:text-[#0652CC] transition-colors">
+        <Link to={ROUTES.PUBLIC.LOGIN} className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-500 hover:text-link-hover transition-colors">
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Sign In</span>
         </Link>
@@ -164,7 +164,7 @@ export const ResetPasswordPage: React.FC = () => {
 
           <Button 
             type="submit" 
-            className="w-full py-3 bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold rounded-xl text-sm transition-colors shadow-xs" 
+            className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition-colors shadow-xs"
             isLoading={loading}
           >
             Update Password

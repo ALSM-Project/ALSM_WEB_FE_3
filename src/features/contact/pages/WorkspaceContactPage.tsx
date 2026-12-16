@@ -137,7 +137,7 @@ export const WorkspaceContactPage: React.FC = () => {
               <div className="pt-4">
                 <Button
                   onClick={() => appeal ? navigate('/billing/upgrade') : setSubmitted(false)}
-                  className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs px-6 py-2.5 rounded-xl font-semibold shadow-xs"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs px-6 py-2.5 rounded-xl font-semibold shadow-xs"
                 >
                   {appeal ? 'Back to Enterprise Status' : 'Submit Another Request'}
                 </Button>
@@ -164,7 +164,7 @@ export const WorkspaceContactPage: React.FC = () => {
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="Alex Vance"
-                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20 outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all"
                   />
                 </div>
 
@@ -179,7 +179,7 @@ export const WorkspaceContactPage: React.FC = () => {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="alex.vance@company.com"
-                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20 outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all"
                   />
                 </div>
               </div>
@@ -195,7 +195,7 @@ export const WorkspaceContactPage: React.FC = () => {
                     value={formData.company}
                     onChange={handleChange}
                     placeholder="Acme Financial Services"
-                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20 outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all"
                   />
                 </div>
 
@@ -207,7 +207,7 @@ export const WorkspaceContactPage: React.FC = () => {
                     name="requestType"
                     value={formData.requestType}
                     onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20 outline-none transition-all cursor-pointer"
+                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all cursor-pointer"
                   >
                     <option value="LIMIT_UPGRADE">Capacity & Screen Limit Upgrade</option>
                     <option value="CUSTOM_PARSER">Custom BMS / COBOL Parser</option>
@@ -226,7 +226,7 @@ export const WorkspaceContactPage: React.FC = () => {
                   name="targetLimit"
                   value={formData.targetLimit}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20 outline-none transition-all cursor-pointer"
+                  className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all cursor-pointer"
                 >
                   <option value="50_SCREENS">50 Screens / Programs</option>
                   <option value="100_SCREENS">100+ Screens / Programs</option>
@@ -248,7 +248,7 @@ export const WorkspaceContactPage: React.FC = () => {
                   minLength={appeal ? 10 : undefined}
                   maxLength={2000}
                   placeholder="Describe your legacy codebase (BMS mapsets, COBOL programs, target React/Java requirements)..."
-                  className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20 outline-none transition-all"
+                  className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all"
                 />
               </div>
 
@@ -257,7 +257,7 @@ export const WorkspaceContactPage: React.FC = () => {
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="w-full sm:w-auto px-8 py-3 bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold rounded-xl text-xs transition-colors shadow-sm flex items-center justify-center space-x-2"
+                  className="w-full sm:w-auto px-8 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-xs transition-colors shadow-sm flex items-center justify-center space-x-2"
                 >
                   <Send className="w-4 h-4" />
                   <span>{submitting ? 'Sending…' : appeal ? 'Submit Appeal to Admin' : 'Send Upgrade Request'}</span>
@@ -316,7 +316,7 @@ export const WorkspaceContactPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/workspace/docs')}
-              className="inline-flex items-center space-x-1.5 text-xs font-bold text-[#244A70] hover:underline"
+              className="inline-flex items-center space-x-1.5 text-xs font-bold text-link hover:underline"
             >
               <span>View Workspace Documentation</span>
               <ArrowRight className="w-4 h-4" />

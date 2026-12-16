@@ -18,7 +18,7 @@ export interface CodeViewerProps {
 }
 
 const SYNTAX_TOKEN_CLASSES: Record<SyntaxTokenKind, string> = {
-  comment: 'text-slate-500 italic',
+  comment: 'text-slate-400 italic',
   string: 'text-emerald-300',
   keyword: 'text-sky-300 font-semibold',
   type: 'text-amber-200',
@@ -82,7 +82,11 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   const displayName = filename || `generated-screen.${language}`;
 
   return (
-    <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden font-mono text-xs flex flex-col h-full min-w-0 min-h-0 w-full">
+    <div
+      className={`bg-slate-950 overflow-hidden font-mono text-xs flex flex-col h-full min-w-0 min-h-0 w-full ${
+        fillHeight ? '' : 'border border-slate-800 rounded-xl'
+      }`}
+    >
       <div className="h-10 min-h-[40px] shrink-0 bg-slate-900 px-3.5 border-b border-slate-800 flex justify-between items-center gap-3 text-slate-400 min-w-0">
         <span className="font-semibold text-slate-300 flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-[#3B82F6] shrink-0"></span>
@@ -141,7 +145,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                 >
                   <td
                     className={`w-12 min-w-[3rem] select-none pr-3 pl-2 text-right align-top border-r border-slate-800/80 ${
-                      highlighted ? 'text-amber-300 font-semibold' : 'text-slate-600'
+                      highlighted ? 'text-amber-300 font-semibold' : 'text-slate-400'
                     }`}
                   >
                     {lineNumber}

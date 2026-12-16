@@ -310,15 +310,15 @@ describe('ALSM_WEB_FE_3 End-to-End Workflow Integration', () => {
   it('6. Step: Export Code Package previews and streams complete ZIP bundle', async () => {
     renderAppWithRoute('/projects/proj-e2e/export');
 
-    expect(await screen.findByRole('heading', { name: /Export Code Package/i })).toBeInTheDocument();
-    expect(screen.getByText(/Ready to Export/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Export$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Ready to Export|Eligibility Verified/i)).not.toBeInTheDocument();
 
     const javaSelect = screen.queryByDisplayValue('-- Select Java Version --');
     if (javaSelect) {
       fireEvent.change(javaSelect, { target: { value: 'java-17' } });
     }
 
-    const downloadBtn = screen.getAllByRole('button', { name: /Generate & Download Bundle/i })[0];
+    const downloadBtn = screen.getAllByRole('button', { name: /Download ZIP/i })[0];
     fireEvent.click(downloadBtn);
 
     await waitFor(() => {

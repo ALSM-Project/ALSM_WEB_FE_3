@@ -40,7 +40,7 @@ export const ModernizationPipelineFlow: React.FC<ModernizationPipelineFlowProps>
             <div
               key={stage.step}
               onClick={() => onSelectStage?.(stage.targetId)}
-              className="group relative flex flex-col justify-between rounded-xl border border-slate-200 bg-white hover:border-blue-400 hover:shadow-xs p-4 transition-all duration-150 cursor-pointer text-left shadow-2xs"
+              className="group relative flex flex-col justify-between rounded-xl border border-slate-200 bg-white hover:border-brand-muted hover:shadow-xs p-4 transition-all duration-150 cursor-pointer text-left shadow-2xs"
             >
               <div>
                 <div className="flex items-center justify-between mb-2.5">

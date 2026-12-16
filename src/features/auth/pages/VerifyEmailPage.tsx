@@ -136,7 +136,7 @@ export const VerifyEmailPage: React.FC = () => {
 
           <Button
             type="submit"
-            className="w-full py-2.5 bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold rounded-xl text-sm transition-colors shadow-xs mt-2"
+            className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition-colors shadow-xs mt-2"
             isLoading={loading}
           >
             Verify Email & Continue
@@ -150,7 +150,7 @@ export const VerifyEmailPage: React.FC = () => {
               type="button"
               onClick={handleResend}
               disabled={cooldown > 0 || resending}
-              className="text-[#0652CC] font-semibold hover:underline disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+              className="text-link font-semibold hover:underline disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
             >
               <RefreshCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} />
               {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}

@@ -61,7 +61,7 @@ export const TableActions: React.FC<TableActionsProps> = ({
 
   return (
     <div
-      className={`inline-flex items-center justify-end gap-1.5 whitespace-nowrap ${className}`}
+      className={`flex w-full items-center justify-center gap-2 whitespace-nowrap ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
       {effectiveVisible.map((action) =>
@@ -70,9 +70,9 @@ export const TableActions: React.FC<TableActionsProps> = ({
             key={action.key}
             to={action.to}
             title={action.title || action.label}
-            className={`h-8 px-2.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md transition-colors shadow-xs ${
+            className={`h-8 px-2.5 text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-md transition-colors shadow-xs ${
               action.variant === 'primary'
-                ? 'bg-[#244A70] text-white hover:bg-[#1B3856]'
+                ? 'bg-primary text-white hover:bg-primary-hover'
                 : action.variant === 'danger'
                 ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
                 : 'border border-[#DCE3EC] bg-white text-[#17263A] hover:bg-slate-50'

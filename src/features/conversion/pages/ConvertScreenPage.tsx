@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Play,
   Download,
-  RefreshCw,
   Sliders,
   XCircle,
   Save,
@@ -727,19 +726,19 @@ export const ConvertScreenPage: React.FC = () => {
           </div>
           <p className="text-xs text-slate-500 mt-1">
             {isCobol
-              ? 'Deterministic Conversion Engine: Compiles COBOL programs into Java classes & methods via tool2java.'
-              : 'Deterministic Conversion Engine: Parses BMS AST and converts into React TypeScript components & DTOs.'}
+              ? 'COBOL → Java'
+              : 'BMS/DSPF → React'}
           </p>
         </div>
 
         <div className="flex items-center space-x-3">
-          <Button variant="outline" onClick={() => navigate(mappingRoute)} className="space-x-1.5 text-xs font-semibold">
+          {activeTab !== 'mapping' && <Button variant="outline" onClick={() => navigate(mappingRoute)} className="space-x-1.5 text-xs font-semibold">
             <Sliders className="w-4 h-4 text-brand-600" />
-            <span>{isCobol ? 'Edit Method Mapping' : 'Edit Mapping & Correct'}</span>
-          </Button>
-          <Button onClick={handleRunConverter} isLoading={isRunning} className="space-x-2 text-xs font-semibold bg-[#244A70] hover:bg-[#1B3856]">
+            <span>{isCobol ? 'Edit methods' : 'Edit fields'}</span>
+          </Button>}
+          <Button onClick={handleRunConverter} isLoading={isRunning} className="space-x-2 text-xs font-semibold bg-primary hover:bg-primary-hover">
             <Play className="w-4 h-4" />
-            <span>Run Conversion Algorithm</span>
+            <span>Run conversion</span>
           </Button>
         </div>
       </div>
@@ -769,7 +768,7 @@ export const ConvertScreenPage: React.FC = () => {
                 size="sm"
                 onClick={handleApplyAiRemediation}
                 isLoading={isRemediating}
-                className="space-x-1.5 text-xs font-bold px-3 py-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white shadow-xs"
+                className="space-x-1.5 text-xs font-bold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white shadow-xs"
               >
                 <Wrench className="w-3.5 h-3.5" />
                 <span>AI Fix & Convert</span>
@@ -802,7 +801,7 @@ export const ConvertScreenPage: React.FC = () => {
               </Button>
               <Button
                 onClick={() => navigate(ROUTES.PROJECTS.RESULT(projectId, screenId))}
-                className="text-xs font-semibold px-3.5 py-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white"
+                className="text-xs font-semibold px-3.5 py-1.5 bg-primary hover:bg-primary-hover text-white"
               >
                 Inspect Results &rarr;
               </Button>
@@ -955,7 +954,7 @@ export const ConvertScreenPage: React.FC = () => {
                             onClick={() => handleSaveCode(true)}
                             isLoading={saveLoading || isValidationActive}
                             disabled={saveLoading || isValidationActive}
-                            className="text-[11px] font-semibold px-2.5 h-7 bg-[#244A70] hover:bg-[#1B3856] text-white"
+                            className="text-[11px] font-semibold px-2.5 h-7 bg-primary hover:bg-primary-hover text-white"
                           >
                             Save &amp; Validate
                           </Button>
@@ -1017,7 +1016,7 @@ export const ConvertScreenPage: React.FC = () => {
                   <div className="flex justify-end">
                     <button
                       onClick={() => setPreviewLayout('split')}
-                      className="text-xs text-[#0652CC] hover:text-[#0655FF] font-semibold bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm transition-colors"
+                      className="text-xs text-link hover:text-[#0655FF] font-semibold bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm transition-colors"
                     >
                       Open Split Code Editor &rarr;
                     </button>
@@ -1031,25 +1030,17 @@ export const ConvertScreenPage: React.FC = () => {
                 </div>
               )
             ) : (
-              /* Pending State before user clicks Run Conversion Algorithm */
+              /* Preview before conversion */
               <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm my-auto mx-auto">
                 <div className="w-14 h-14 rounded-2xl bg-[#E8F1FF] text-[#0652CC] mx-auto flex items-center justify-center">
                   <Play className="w-7 h-7 ml-1" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Conversion Algorithm Pending</h3>
+                  <h3 className="text-base font-bold text-slate-900">{isRunning ? 'Conversion in progress' : 'Preview unavailable'}</h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Source file uploaded & screen registered. Click <strong>"Run Conversion Algorithm"</strong> to parse legacy AST, apply mapping rules, and render the UI Preview & generated React code.
+                    {isRunning ? 'The preview appears when conversion finishes.' : 'Run conversion to generate the preview and React code.'}
                   </p>
                 </div>
-                <Button
-                  onClick={handleRunConverter}
-                  isLoading={isRunning}
-                  className="w-full bg-[#244A70] hover:bg-[#1B3856] text-white font-bold text-xs py-2.5 space-x-2 shadow-sm"
-                >
-                  <Play className="w-4 h-4" />
-                  <span>Run Conversion Algorithm Now</span>
-                </Button>
               </div>
             )}
           </div>
@@ -1089,7 +1080,7 @@ export const ConvertScreenPage: React.FC = () => {
                   onClick={() => handleSaveCode(true)}
                   isLoading={saveLoading || isValidationActive}
                   disabled={saveLoading || isValidationActive}
-                  className="text-xs font-semibold px-3 py-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white"
+                  className="text-xs font-semibold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white"
                 >
                   Save & Run AI Validation &rarr;
                 </Button>
@@ -1270,17 +1261,13 @@ export const ConvertScreenPage: React.FC = () => {
       {activeTab === 'mapping' && isCobol && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-sm">
           <div className="flex justify-between items-center">
-            <h3 className="text-sm font-bold text-slate-900">Method Mapping</h3>
+            <h3 className="text-sm font-bold text-slate-900">{isCompleted ? 'Generated Java names' : 'Method mapping'}</h3>
             <Link to={mappingRoute} className="text-xs text-brand-600 hover:underline flex items-center space-x-1 font-semibold">
               <Sliders className="w-4 h-4" />
-              <span>Open Method Editor</span>
+              <span>Edit methods</span>
             </Link>
           </div>
-          <p className="text-xs text-slate-500">
-            {isCompleted
-              ? 'This COBOL program has real generated Java class/method names. Open the Method Editor to rename them.'
-              : 'Run the converter first to detect the real Java class/method names generated from this program.'}
-          </p>
+          {!isCompleted && <p className="text-xs text-slate-500">Run conversion to detect Java names.</p>}
         </div>
       )}
 
@@ -1288,11 +1275,11 @@ export const ConvertScreenPage: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-sm">
           <div className="flex justify-between items-center">
             <h3 className="text-sm font-bold text-slate-900">
-              {savedMappings.length > 0 ? 'Saved Field Mappings' : 'Auto-Detected Field Mappings'}
+              {!mappingsLoaded ? 'Field mappings' : savedMappings.length > 0 ? 'Saved field mappings' : 'Detected fields'}
             </h3>
             <Link to={ROUTES.PROJECTS.MAPPING(projectId, screenId)} className="text-xs text-brand-600 hover:underline flex items-center space-x-1 font-semibold">
               <Sliders className="w-4 h-4" />
-              <span>Open Field Editor</span>
+              <span>Edit fields</span>
             </Link>
           </div>
 
@@ -1314,8 +1301,7 @@ export const ConvertScreenPage: React.FC = () => {
           ) : detectedFields.length > 0 ? (
             <>
               <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                No mapping has been saved for this screen yet — these fields were detected directly from the
-                generated code. Open the Field Editor to review and save them.
+                Detected from generated code. Save a mapping to keep your edits.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
                 {detectedFields.map((f) => (
@@ -1331,8 +1317,8 @@ export const ConvertScreenPage: React.FC = () => {
           ) : (
             <p className="text-xs text-slate-500">
               {isCompleted
-                ? 'No input fields were detected in the generated code for this screen.'
-                : 'Run the converter first to see field mappings.'}
+                ? 'No input fields detected.'
+                : 'Run conversion to detect fields.'}
             </p>
           )}
         </div>
@@ -1356,7 +1342,7 @@ export const ConvertScreenPage: React.FC = () => {
                   onClick={handleAcceptAllAiFixes}
                   isLoading={applyingFixId === 'ALL'}
                   disabled={Boolean(applyingFixId) || reviewFinding.isPending}
-                  className="text-xs font-semibold px-3 py-1.5 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white space-x-1.5"
+                  className="text-xs font-semibold px-3 py-1.5 bg-primary hover:bg-primary-hover active:bg-primary-active text-white space-x-1.5"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>Accept All AI Fixes ({findings.filter((f) => f.suggestion && f.status !== ValidationFindingStatus.RESOLVED).length})</span>
@@ -1374,7 +1360,7 @@ export const ConvertScreenPage: React.FC = () => {
               </Button>
               <Link
                 to={ROUTES.PROJECTS.REVIEW(projectId, screenId)}
-                className="text-xs font-medium text-[#0652CC] hover:underline px-3 py-1.5 bg-blue-50/60 rounded-md border border-blue-200"
+                className="text-xs font-medium text-link hover:underline px-3 py-1.5 bg-blue-50/60 rounded-md border border-blue-200"
               >
                 Open Review Studio &rarr;
               </Link>
@@ -1451,7 +1437,7 @@ export const ConvertScreenPage: React.FC = () => {
                   <Button
                     size="sm"
                     onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
-                    className="text-xs font-bold px-4 py-2 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white shadow-sm space-x-1.5"
+                    className="text-xs font-bold px-4 py-2 bg-primary hover:bg-primary-hover active:bg-primary-active text-white shadow-sm space-x-1.5"
                   >
                     <span>Proceed to Export Code &rarr;</span>
                   </Button>
@@ -1506,7 +1492,7 @@ export const ConvertScreenPage: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
-                  className="text-xs font-bold px-3 py-1.5 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white"
+                  className="text-xs font-bold px-3 py-1.5 bg-primary hover:bg-primary-hover active:bg-primary-active text-white"
                 >
                   Proceed to Export &rarr;
                 </Button>
@@ -1612,7 +1598,7 @@ export const ConvertScreenPage: React.FC = () => {
                             type="button"
                             disabled={Boolean(applyingFixId) || reviewFinding.isPending}
                             onClick={() => handleAcceptAiFix(f)}
-                            className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white shadow-sm transition-all disabled:opacity-50"
+                            className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-primary hover:bg-primary-hover active:bg-primary-active text-white shadow-sm transition-all disabled:opacity-50"
                           >
                             <Sparkles className="w-4 h-4" />
                             <span>{applyingFixId === f.id ? 'Applying Fix...' : 'Accept AI Fix'}</span>
@@ -1624,7 +1610,7 @@ export const ConvertScreenPage: React.FC = () => {
                             setActiveTab('preview');
                             setPreviewLayout('split');
                           }}
-                          className="font-medium text-[#0652CC] hover:text-[#0655FF] hover:underline"
+                          className="font-medium text-link hover:text-[#0655FF] hover:underline"
                         >
                           Fix in Code Editor &rarr;
                         </button>
@@ -1678,17 +1664,13 @@ export const ConvertScreenPage: React.FC = () => {
           Save as Template
         </Button>
         <div className="flex space-x-3">
-          <Button variant="outline" onClick={() => navigate(mappingRoute)} className="space-x-1.5 text-xs font-semibold">
-            <RefreshCw className="w-4 h-4 text-slate-600" />
-            <span>{isCobol ? 'Edit Method Mapping' : 'Edit & Re-convert'}</span>
-          </Button>
           <Button
             onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
             disabled={!isCompleted}
             className="space-x-1.5 text-xs font-semibold"
           >
             <Download className="w-4 h-4" />
-            <span>Download Code (.zip)</span>
+            <span>Open export</span>
           </Button>
         </div>
       </div>

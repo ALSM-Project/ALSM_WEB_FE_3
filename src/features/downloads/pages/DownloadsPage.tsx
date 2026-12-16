@@ -46,20 +46,7 @@ export const DownloadsPage: React.FC = () => {
     <div className="w-full space-y-6 min-w-0">
       {/* ── Page Header ────────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E2E8F0] pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]">
-              Code Artifacts & Exports
-            </span>
-            <span className="text-xs text-[#64748B]">Central Download Distribution Center</span>
-          </div>
-          <h1 className="text-2xl font-bold text-[#0F172A] mt-2">
-            Downloads & Export Packages
-          </h1>
-          <p className="text-xs text-[#64748B] mt-1 max-w-2xl">
-            Retrieve modernized application packages, generated React 19 component archives, Spring Boot 3 services, and deterministic AST validation compliance dossiers.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-[#0F172A]">Downloads</h1>
 
         <button
           type="button"
@@ -81,14 +68,14 @@ export const DownloadsPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search packages, versions, projects..."
-            className="w-full h-8 pl-8 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#2563EB] focus:bg-white"
+            className="w-full h-8 pl-8 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
           />
         </div>
 
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+          className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-focus"
         >
           <option value="ALL">All Package Types</option>
           <option value="FULL_MODERNIZATION_PACKAGE">Full Modernization Packages</option>
@@ -164,7 +151,7 @@ export const DownloadsPage: React.FC = () => {
                         <a
                           href={item.downloadUrl}
                           download
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] rounded-lg transition-colors cursor-pointer shadow-2xs"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors cursor-pointer shadow-2xs"
                         >
                           <Download className="w-3.5 h-3.5" />
                           Download Bundle

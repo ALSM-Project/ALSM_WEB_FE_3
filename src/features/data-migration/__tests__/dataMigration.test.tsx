@@ -46,7 +46,7 @@ describe('VSAM Data Migration UI Components', () => {
     vi.clearAllMocks();
   });
 
-  it('renders NO_DATA state in Step 5 card and allows explicit Skip Data Migration', async () => {
+  it('renders NO_DATA state in Step 5 card and allows explicit Skip data migration', async () => {
     mocks.getOverview.mockResolvedValue({
       projectId: 'proj-1',
       conversionType: 'COBOL_TO_JAVA',
@@ -70,15 +70,15 @@ describe('VSAM Data Migration UI Components', () => {
     render(<VsamDataMigrationCard projectId="proj-1" onOpenWorkspace={onOpen} />);
 
     await waitFor(() => {
-      expect(screen.getByText(/NO DATA/i)).toBeInTheDocument();
+      expect(screen.getByText('No datasets')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Skip Data Migration'));
+    fireEvent.click(screen.getByText('Skip data migration'));
     await waitFor(() => {
       expect(mocks.skipMigration).toHaveBeenCalledWith('proj-1');
     });
 
-    fireEvent.click(screen.getByText('Configure Data Migration'));
+    fireEvent.click(screen.getByText('Open data migration'));
     expect(onOpen).toHaveBeenCalled();
   });
 
@@ -183,9 +183,9 @@ describe('VSAM Data Migration UI Components', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Free \/ Trial Plan Restriction/i)).toBeInTheDocument();
+      expect(screen.getByText(/^Trial:$/i)).toBeInTheDocument();
       expect(screen.getAllByText('acctdata.txt').length).toBeGreaterThan(0);
-      expect(screen.getByRole('button', { name: /Transform Datasets/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /^Prepare all datasets$/i })).toBeDisabled();
     });
   });
 
@@ -272,7 +272,7 @@ describe('VSAM Data Migration UI Components', () => {
       </MemoryRouter>,
     );
 
-    const transformBtn = await screen.findByRole('button', { name: /Transform Datasets \(All\)/i });
+    const transformBtn = await screen.findByRole('button', { name: /^Prepare all datasets$/i });
     fireEvent.click(transformBtn);
 
     await waitFor(() => {
@@ -283,5 +283,37 @@ describe('VSAM Data Migration UI Components', () => {
         duplicatePolicy: 'SKIP_DUPLICATES',
       });
     });
+  });
+
+  it('groups pending datasets and points a missing copybook at the project upload', async () => {
+    const dataset = {
+      id: 'first', fileName: 'accounts.txt', status: 'PENDING_MAPPING',
+      detectedFormat: 'FIXED_WIDTH_LINE', estimatedRecordCount: 10,
+    };
+    mocks.getOverview.mockResolvedValue({
+      projectId: 'proj-1', isTrial: false, copybooks: [], jobs: [],
+      targetTables: [{ tableName: 'accounts', primaryKeyColumns: ['id'] }],
+      datasets: [dataset, { ...dataset, id: 'second', fileName: 'balances.txt' }],
+    });
+    render(
+      <MemoryRouter initialEntries={['/projects/proj-1/data-migration?stage=convert']}>
+        <Routes>
+          <Route path="/projects/:projectId/data-migration" element={<DataMigrationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('2 datasets · 2 need mapping · Fixed-width lines')).toBeInTheDocument();
+    expect(screen.queryByText(/Active Conversion Stage/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Upload copybook' })).toHaveAttribute('href', '/projects/proj-1/upload');
+    expect(screen.getByRole('link', { name: 'Back to Workspace' })).toHaveAttribute('href', '/projects/proj-1/screens');
+    expect(screen.getByRole('combobox', { name: 'Copybook' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'Save mapping' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Validate dataset' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Prepare all datasets' })).toBeDisabled();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Record format' }), { target: { value: 'CSV' } });
+    expect(screen.getByRole('combobox', { name: 'Copybook' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save mapping' })).toBeEnabled();
   });
 });

@@ -230,7 +230,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 placeholder="e.g. COBOL-to-Java Architecture & AST Transform Strategy"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               />
             </div>
 
@@ -242,7 +242,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 <select
                   value={consultationType}
                   onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
-                  className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                  className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
                 >
                   {consultationTypes.length > 0 ? (
                     consultationTypes.map((t) => (
@@ -270,7 +270,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 <select
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                  className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
                 >
                   <option value="">Select project (optional)</option>
                   {projects.map((p) => (
@@ -291,7 +291,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 placeholder="Briefly outline topics, code blocks, or architectural questions to cover during the consultation..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               />
             </div>
           </div>
@@ -316,7 +316,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 required
                 value={requestedDate || minDateStr}
                 onChange={(e) => setRequestedDate(e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               />
             </div>
 
@@ -329,7 +329,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 required
                 value={requestedTime}
                 onChange={(e) => setRequestedTime(e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               />
             </div>
 
@@ -340,7 +340,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
               <select
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value={30}>30 minutes</option>
                 <option value={45}>45 minutes (Recommended)</option>
@@ -383,7 +383,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     type="checkbox"
                     checked
                     disabled
-                    className="w-4 h-4 text-[#0652CC] rounded accent-[#0652CC]"
+                    className="w-4 h-4 text-[#0652CC] rounded accent-primary"
                   />
                   <div className="flex-1 min-w-0">
                     <span className="font-bold text-[#0652CC]">
@@ -414,7 +414,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => handleMemberToggle(member.email)}
-                            className="w-4 h-4 text-[#0652CC] rounded accent-[#0652CC]"
+                            className="w-4 h-4 text-[#0652CC] rounded accent-primary"
                           />
                           <div className="flex-1 min-w-0">
                             <span className="font-semibold text-[#091E42]">{member.name}</span>
@@ -468,7 +468,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 value={legacySystemType}
                 onChange={(e) => setLegacySystemType(e.target.value)}
                 placeholder="e.g. IBM 3270 BMS / COBOL, CICS, DSPF"
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               />
             </div>
 
@@ -479,7 +479,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
               <select
                 value={projectScale}
                 onChange={(e) => setProjectScale(e.target.value as any)}
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value="SMALL">Small (1 - 20 screens)</option>
                 <option value="MEDIUM">Medium (21 - 100 screens)</option>
@@ -495,7 +495,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as MeetingPriority)}
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-[#0652CC] text-[#091E42] text-xs"
+                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium (Standard)</option>

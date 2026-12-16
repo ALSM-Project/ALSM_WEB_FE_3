@@ -70,8 +70,8 @@ describe('ProjectsListPage', () => {
     expect(screen.getByText('Beta COBOL Core')).toBeInTheDocument();
 
     // Type filter
-    const cobolBtn = screen.getByRole('button', { name: 'COBOL' });
-    fireEvent.click(cobolBtn);
+    const typeSelect = screen.getByLabelText('Project legacy type filter');
+    fireEvent.change(typeSelect, { target: { value: 'COBOL' } });
 
     expect(screen.queryByText('Alpha BMS Portal')).not.toBeInTheDocument();
     expect(screen.getByText('Beta COBOL Core')).toBeInTheDocument();

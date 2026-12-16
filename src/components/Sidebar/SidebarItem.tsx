@@ -98,17 +98,17 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
             onClick={() => setIsExpanded(!isExpanded)}
             className={`w-full h-10 flex items-center text-sm font-medium rounded-lg transition-colors cursor-pointer ${paddingClass} ${
               isActive
-                ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold shadow-2xs'
-                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                ? 'bg-sidebar-active text-sidebar-active-foreground font-semibold shadow-2xs'
+                : 'text-text-secondary hover:bg-sidebar-hover hover:text-text-primary'
             }`}
             title={isCollapsed ? item.label : undefined}
           >
             <div className="flex items-center space-x-3 truncate min-w-0">
-              <DynamicIcon name={item.icon} className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-[#2563EB]' : 'text-[#64748B]'}`} />
+              <DynamicIcon name={item.icon} className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-sidebar-active-foreground' : 'text-sidebar-icon'}`} />
               {!isCollapsed && <span className="truncate">{item.label}</span>}
             </div>
             {!isCollapsed && (
-              <span className="text-[#64748B] shrink-0 ml-1">
+              <span className="text-sidebar-icon shrink-0 ml-1">
                 {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
               </span>
             )}
@@ -136,20 +136,20 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
           className={() =>
             `w-full h-10 flex items-center text-sm font-medium rounded-lg transition-colors ${paddingClass} ${
               isActive
-                ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold shadow-2xs'
-                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                ? 'bg-sidebar-active text-sidebar-active-foreground font-semibold shadow-2xs'
+                : 'text-text-secondary hover:bg-sidebar-hover hover:text-text-primary'
             }`
           }
           title={isCollapsed ? item.label : undefined}
         >
           <div className="flex items-center space-x-3 truncate min-w-0">
-            <DynamicIcon name={item.icon} className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-[#2563EB]' : 'text-[#64748B]'}`} />
+            <DynamicIcon name={item.icon} className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-sidebar-active-foreground' : 'text-sidebar-icon'}`} />
             {!isCollapsed && <span className="truncate">{item.label}</span>}
           </div>
           {!isCollapsed && item.badge && (
             <span
               className="text-xs px-2 py-0.5 rounded-full text-white font-bold shrink-0 ml-1.5"
-              style={{ backgroundColor: item.badgeColor || '#2563EB' }}
+              style={{ backgroundColor: item.badgeColor || 'var(--brand-accent)' }}
             >
               {item.badge}
             </span>

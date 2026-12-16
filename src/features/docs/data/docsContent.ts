@@ -319,7 +319,7 @@ export const AccountManagementScreen: React.FC = () => {
             maxLength={10}
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value)}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus focus:border-focus"
           />
         </div>
 
@@ -332,7 +332,7 @@ export const AccountManagementScreen: React.FC = () => {
             maxLength={35}
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 
@@ -352,7 +352,7 @@ export const AccountManagementScreen: React.FC = () => {
           <button
             type="submit"
             disabled={isPending}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-2xs transition-colors"
+            className="px-4 py-2 bg-primary hover:bg-primary-hover text-white font-semibold rounded-lg shadow-2xs transition-colors"
           >
             {isPending ? 'Verifying...' : 'Submit Inquiry (Enter)'}
           </button>

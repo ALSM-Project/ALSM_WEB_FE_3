@@ -21,6 +21,8 @@ import {
   ShieldCheck,
   Ban,
   Calendar,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 import { PageContainer, StatCard, Button, Modal } from '@/shared/ui';
 import { contractsApi } from '../api/contracts.api';
@@ -33,6 +35,22 @@ export const ContractsDashboardPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<string>('ALL');
   const [serviceFilter, setServiceFilter] = useState<string>('ALL');
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [isMobileView, setIsMobileView] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767px)').matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobileView(e.matches);
+    setIsMobileView(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  const toggleExpanded = (contractId: string) =>
+    setExpandedIds((prev) => ({ ...prev, [contractId]: !prev[contractId] }));
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [pdfContract, setPdfContract] = useState<EnterpriseContract | null>(null);
@@ -103,8 +121,15 @@ export const ContractsDashboardPage: React.FC = () => {
     return `${val.toLocaleString('vi-VN')} VND`;
   };
 
-  const getStatusBadge = (status: string, lifecycle?: string) => {
+  const getStatusBadge = (status: string, lifecycle?: string, contractStatus?: string) => {
     const eff = (lifecycle || status || '').toUpperCase();
+    if (contractStatus && ['Expired', 'Suspended', 'Terminated'].includes(contractStatus)) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+          <Ban className="w-3 h-3 text-rose-600" /> {contractStatus}
+        </span>
+      );
+    }
     if (['ACTIVE', 'COMPLETED'].includes(eff)) {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -151,21 +176,23 @@ export const ContractsDashboardPage: React.FC = () => {
     switch (mode) {
       case 'SELF_SERVICE':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]">
             <Zap className="w-3 h-3" /> Platform-Based Modernization
           </span>
         );
       case 'WE_CONVERT_FOR_YOU':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-            <Building2 className="w-3 h-3" /> Managed Modernization Services
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#13263F] whitespace-nowrap">
+            <Building2 className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
+            <span>Managed Modernization Services</span>
           </span>
         );
       case 'SELF_SERVICE':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-            <Zap className="w-3 h-3" /> Platform-Based Modernization
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#13263F] whitespace-nowrap">
+            <Zap className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
+            <span>Platform-Based Modernization</span>
           </span>
         );
     }
@@ -175,12 +202,7 @@ export const ContractsDashboardPage: React.FC = () => {
     <PageContainer variant="full">
       {/* ── Page Header ────────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E2E8F0] pb-5">
-        <div>
-
-          <h1 className="text-2xl font-bold text-[#0F172A] mt-2 tracking-tight">
-            Enterprise Contract Management
-          </h1>
-        </div>
+        <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">Contracts</h1>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
@@ -196,7 +218,7 @@ export const ContractsDashboardPage: React.FC = () => {
           <Button
             variant="primary"
             onClick={() => navigate('/billing/contracts/new')}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs h-9 cursor-pointer"
+            className="bg-primary hover:bg-primary-hover text-white text-xs h-9 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Create Contract</span>
@@ -284,7 +306,7 @@ export const ContractsDashboardPage: React.FC = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all shrink-0 cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-[#244A70] text-white shadow-2xs'
+                  ? 'bg-primary text-white shadow-2xs'
                   : 'text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
               }`}
             >
@@ -302,7 +324,7 @@ export const ContractsDashboardPage: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search contract number, title, customer..."
-              className="w-full h-8 pl-8 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:bg-white transition-all"
+              className="w-full h-8 pl-8 pr-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-focus/20 focus:bg-white transition-all"
             />
           </form>
 
@@ -314,7 +336,7 @@ export const ContractsDashboardPage: React.FC = () => {
             <select
               value={serviceFilter}
               onChange={(e) => setServiceFilter(e.target.value)}
-              className="h-8 px-2.5 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+              className="h-8 px-2.5 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-focus/20"
             >
               <option value="ALL">All Service Modes</option>
               <option value="SELF_SERVICE">Platform-Based Modernization</option>
@@ -324,26 +346,102 @@ export const ContractsDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Enterprise Contracts Table ───────────────────────────────────────── */}
+      {/* ── Enterprise Contracts Table (Responsive Priority + Mobile Cards) ─── */}
       <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-2xs overflow-hidden">
+        {isMobileView ? (
+        /* Mobile Card View (< md) */
+        <div className="divide-y divide-[#E2E8F0]">
+          {loading ? (
+            <div className="px-4 py-10 text-center text-[#64748B] text-xs flex flex-col items-center gap-2">
+              <RefreshCw className="w-5 h-5 text-[#2563EB] animate-spin" />
+              <span>Loading enterprise contracts...</span>
+            </div>
+          ) : contracts.length === 0 ? (
+            <div className="px-4 py-10 text-center text-[#64748B] text-xs flex flex-col items-center gap-2">
+              <FileText className="w-8 h-8 text-[#94A3B8]" />
+              <p className="font-semibold text-[#0F172A]">No contracts found in this view</p>
+              <Button
+                variant="primary"
+                onClick={() => navigate('/billing/contracts/new')}
+                className="mt-2 text-xs bg-primary hover:bg-primary-hover text-white"
+              >
+                Create Contract Draft
+              </Button>
+            </div>
+          ) : (
+            contracts.map((c) => (
+              <div key={c.id} className="p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[#0F172A] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0] inline-block">
+                      {c.contractNumber}
+                    </span>
+                    <p className="font-semibold text-[#0F172A] mt-1 truncate">{c.organizationName || c.customer?.companyName || 'Enterprise Customer'}</p>
+                  </div>
+                  <div className="shrink-0">{getStatusBadge(c.status, c.lifecycleStatus, c.contractStatus)}</div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                  <div>{getServiceModeBadge(c.serviceMode)}</div>
+                  <span className="font-bold text-[#0F172A] tabular-nums">{formatCurrency(c.totalValue, c.currency)}</span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                  <span className="text-[11px] text-[#64748B] tabular-nums">
+                    {c.effectiveDate} → {c.endDate}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/billing/contracts/${c.id}`)}
+                      className="px-2.5 py-1.5 bg-[#EFF6FF] hover:bg-[#DBEAFE] text-link rounded-lg font-semibold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <Eye className="w-3 h-3" />
+                      <span>View</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPdfContract(c)}
+                      className="p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg"
+                      aria-label="Preview or download PDF"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </button>
+                    {!c.signingStatus?.customer && c.status !== 'ACTIVE' && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/billing/contracts/${c.id}`)}
+                        className="px-2.5 py-1.5 bg-primary hover:bg-primary-hover text-white rounded-lg font-semibold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <PenTool className="w-3 h-3" />
+                        <span>Sign</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        ) : (
+        /* Tablet / Laptop / Desktop Table View (>= md) */
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
-                <th className="px-4 py-3 text-left whitespace-nowrap">Contract Number</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Customer / Organization</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Service Scope</th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">Contract Value</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Effective Term</th>
-                <th className="px-4 py-3 text-center whitespace-nowrap">E-Signing</th>
-                <th className="px-4 py-3 text-center whitespace-nowrap">Status</th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">Actions</th>
+                <th className="w-8 px-2 py-3 2xl:hidden" aria-label="Expand row" />
+                <th className="px-3 xl:px-4 py-3 text-left whitespace-nowrap">Contract Number</th>
+                <th className="hidden 2xl:table-cell px-4 py-3 text-left whitespace-nowrap">Customer / Organization</th>
+                <th className="px-3 xl:px-4 py-3 text-left whitespace-nowrap">Service Scope</th>
+                <th className="px-3 xl:px-4 py-3 text-right whitespace-nowrap">Contract Value</th>
+                <th className="hidden xl:table-cell px-3 xl:px-4 py-3 text-left whitespace-nowrap">Effective Term</th>
+                <th className="hidden 2xl:table-cell px-4 py-3 text-center whitespace-nowrap">E-Signing</th>
+                <th className="px-3 xl:px-4 py-3 text-center whitespace-nowrap">Status</th>
+                <th className="px-3 xl:px-4 py-3 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-[#64748B]">
+                  <td colSpan={9} className="align-middle px-4 py-12 text-center text-[#64748B]">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <RefreshCw className="w-5 h-5 text-[#2563EB] animate-spin" />
                       <span>Loading enterprise contracts...</span>
@@ -352,7 +450,7 @@ export const ContractsDashboardPage: React.FC = () => {
                 </tr>
               ) : contracts.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-[#64748B]">
+                  <td colSpan={9} className="align-middle px-4 py-12 text-center text-[#64748B]">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <FileText className="w-8 h-8 text-[#94A3B8]" />
                       <p className="font-semibold text-[#0F172A]">No contracts found in this view</p>
@@ -360,7 +458,7 @@ export const ContractsDashboardPage: React.FC = () => {
                       <Button
                         variant="primary"
                         onClick={() => navigate('/billing/contracts/new')}
-                        className="mt-2 text-xs bg-[#244A70] hover:bg-[#1B3856] text-white"
+                        className="mt-2 text-xs bg-primary hover:bg-primary-hover text-white"
                       >
                         Create Contract Draft
                       </Button>
@@ -368,139 +466,196 @@ export const ContractsDashboardPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                contracts.map((c) => (
-                  <tr
-                    key={c.id}
-                    className="hover:bg-[#F8FAFC]/80 transition-colors group"
-                  >
-                    {/* Contract Number */}
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-[#0F172A] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]">
-                          {c.contractNumber}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[#64748B] mt-0.5 truncate max-w-[220px]" title={c.title}>
-                        {c.title}
-                      </p>
-                    </td>
-
-                    {/* Customer & Organization */}
-                    <td className="px-4 py-3.5">
-                      <p className="font-bold text-[#0F172A]">
-                        {c.organizationName || c.customer?.companyName || 'Enterprise Customer'}
-                      </p>
-                      <p className="text-[11px] text-[#64748B] truncate max-w-[180px]">
-                        {c.customer?.contactEmail || 'partner@alsm.io'}
-                      </p>
-                    </td>
-
-                    {/* Service Mode & Quota */}
-                    <td className="px-4 py-3.5 space-y-1">
-                      <div>{getServiceModeBadge(c.serviceMode)}</div>
-                      <p className="text-[11px] text-[#64748B]">
-                        Capacity: <strong className="text-[#0F172A]">{c.screensQuota || c.scope?.screensQuota} screens</strong>
-                      </p>
-                    </td>
-
-                    {/* Total Value */}
-                    <td className="px-4 py-3 align-middle text-right tabular-nums whitespace-nowrap">
-                      <span className="font-bold text-[#0F172A]">
-                        {formatCurrency(c.totalValue, c.currency)}
-                      </span>
-                      <p className="text-[10px] text-[#64748B]">
-                        VAT 10% included
-                      </p>
-                    </td>
-
-                    {/* Term / Duration */}
-                    <td className="px-4 py-3 align-middle text-left text-[11px] text-[#475569] tabular-nums whitespace-nowrap">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                        <span>{c.effectiveDate}</span>
-                      </div>
-                      <span className="text-[#94A3B8]">&darr;</span>
-                      <div>{c.endDate}</div>
-                    </td>
-
-                    {/* E-Signing Progress */}
-                    <td className="px-4 py-3 align-middle text-center whitespace-nowrap">
-                      <div className="inline-flex flex-col items-start gap-1 text-[11px]">
-                        <span
-                          className={`inline-flex items-center gap-1 ${
-                            c.signingStatus?.alsm ? 'text-emerald-700 font-semibold' : 'text-slate-400'
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              c.signingStatus?.alsm ? 'bg-emerald-500' : 'bg-slate-300'
-                            }`}
-                          />
-                          ALSM: {c.signingStatus?.alsm ? 'Signed' : 'Pending'}
-                        </span>
-                        <span
-                          className={`inline-flex items-center gap-1 ${
-                            c.signingStatus?.customer ? 'text-emerald-700 font-semibold' : 'text-slate-400'
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              c.signingStatus?.customer ? 'bg-emerald-500' : 'bg-slate-300'
-                            }`}
-                          />
-                          Partner: {c.signingStatus?.customer ? 'Signed' : 'Pending'}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-4 py-3.5">
-                      {getStatusBadge(c.status, c.lifecycleStatus)}
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/billing/contracts/${c.id}`)}
-                          className="px-2.5 py-1.5 bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#2563EB] rounded-lg font-semibold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1"
-                          title="View complete contract details"
-                        >
-                          <Eye className="w-3 h-3" />
-                          <span>View</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setPdfContract(c)}
-                          className="p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg transition-colors inline-block"
-                          aria-label="Preview or download PDF"
-                          title="Preview or download PDF"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </button>
-
-                        {/* Sign Action: Navigate to full-page formal contract document */}
-                        {!c.signingStatus?.customer && c.status !== 'ACTIVE' && (
+                contracts.map((c) => {
+                  const isExpanded = Boolean(expandedIds[c.id]);
+                  return (
+                    <React.Fragment key={c.id}>
+                      <tr className="hover:bg-[#F8FAFC]/80 transition-colors group">
+                        {/* Expand toggle on < 2xl */}
+                        <td className="px-2 py-3 align-middle 2xl:hidden">
                           <button
                             type="button"
-                            onClick={() => navigate(`/billing/contracts/${c.id}`)}
-                            className="px-2.5 py-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white rounded-lg font-semibold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 shadow-xs"
-                            title="Open full contract document to sign electronically"
+                            onClick={() => toggleExpanded(c.id)}
+                            aria-expanded={isExpanded}
+                            aria-label={`Toggle details for ${c.contractNumber}`}
+                            className="p-1 rounded hover:bg-slate-200/70 text-slate-500 cursor-pointer"
                           >
-                            <PenTool className="w-3 h-3" />
-                            <span>Sign Contract</span>
+                            {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                        </td>
+
+                        {/* Contract Number */}
+                        <td className="px-3 xl:px-4 py-3 align-middle">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-[#0F172A] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0] whitespace-nowrap">
+                              {c.contractNumber}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#475569] mt-0.5 truncate max-w-[180px] xl:max-w-[220px]" title={c.title}>
+                            {c.title}
+                          </p>
+                        </td>
+
+                        {/* Customer & Organization (2xl+) */}
+                        <td className="hidden 2xl:table-cell px-4 py-3 align-middle">
+                          <p className="font-bold text-[#0F172A]">
+                            {c.organizationName || c.customer?.companyName || 'Enterprise Customer'}
+                          </p>
+                          <p className="text-[11px] text-[#64748B] truncate max-w-[180px]">
+                            {c.customer?.contactEmail || 'partner@alsm.io'}
+                          </p>
+                        </td>
+
+                        {/* Service Mode & Quota */}
+                        <td className="px-3 xl:px-4 py-3 align-middle space-y-0.5">
+                          <div>{getServiceModeBadge(c.serviceMode)}</div>
+                          <p className="text-[11px] text-[#64748B] whitespace-nowrap">
+                            Capacity: <strong className="text-[#0F172A]">{c.screensQuota || c.scope?.screensQuota} screens</strong>
+                          </p>
+                        </td>
+
+                        {/* Total Value */}
+                        <td className="px-3 xl:px-4 py-3 align-middle text-right tabular-nums whitespace-nowrap">
+                          <span className="font-bold text-[#0F172A]">
+                            {formatCurrency(c.totalValue, c.currency)}
+                          </span>
+                          <p className="text-[11px] text-[#475569]">
+                            VAT 10% included
+                          </p>
+                        </td>
+
+                        {/* Term / Duration (xl+) */}
+                        <td className="hidden xl:table-cell px-3 xl:px-4 py-3 align-middle text-left text-[11px] text-[#475569] tabular-nums whitespace-nowrap">
+                          <div className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                            <span>{c.effectiveDate}</span>
+                          </div>
+                          <span className="text-[#94A3B8]">&darr;</span>
+                          <div>{c.endDate}</div>
+                        </td>
+
+                        {/* E-Signing Progress (2xl+) */}
+                        <td className="hidden 2xl:table-cell px-4 py-3 align-middle text-center whitespace-nowrap">
+                          <div className="inline-flex flex-col items-start gap-1 text-[11px]">
+                            <span
+                              className={`inline-flex items-center gap-1 ${
+                                c.signingStatus?.alsm ? 'text-emerald-700 font-semibold' : 'text-slate-400'
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  c.signingStatus?.alsm ? 'bg-emerald-500' : 'bg-slate-300'
+                                }`}
+                              />
+                              ALSM: {c.signingStatus?.alsm ? 'Signed' : 'Pending'}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 ${
+                                c.signingStatus?.customer ? 'text-emerald-700 font-semibold' : 'text-slate-400'
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  c.signingStatus?.customer ? 'bg-emerald-500' : 'bg-slate-300'
+                                }`}
+                              />
+                              Partner: {c.signingStatus?.customer ? 'Signed' : 'Pending'}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Status */}
+                        <td className="px-3 xl:px-4 py-3 align-middle text-center whitespace-nowrap">
+                          <div className="inline-flex flex-col items-center gap-1">
+                            {getStatusBadge(c.status, c.lifecycleStatus, c.contractStatus)}
+                            {!c.signingStatus?.customer && c.status !== 'ACTIVE' && (
+                              <span className="2xl:hidden text-[10px] font-semibold text-amber-700">
+                                Partner signature pending
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Actions */}
+                        <td className="px-3 xl:px-4 py-3 align-middle text-center whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/billing/contracts/${c.id}`)}
+                              className="px-2.5 py-1.5 bg-[#EFF6FF] hover:bg-[#DBEAFE] text-link rounded-lg font-semibold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1"
+                              title="View complete contract details"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>View</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setPdfContract(c)}
+                              className="p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg transition-colors inline-block"
+                              aria-label="Preview or download PDF"
+                              title="Preview or download PDF"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* Sign Action: Navigate to full-page formal contract document */}
+                            {!c.signingStatus?.customer && c.status !== 'ACTIVE' && (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/billing/contracts/${c.id}`)}
+                                className="px-2.5 py-1.5 bg-primary hover:bg-primary-hover text-white rounded-lg font-semibold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 shadow-xs"
+                                title="Open full contract document to sign electronically"
+                              >
+                                <PenTool className="w-3 h-3" />
+                                <span>Sign Contract</span>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* Expanded Details Row for Laptop / Tablet (< 2xl) */}
+                      {isExpanded && (
+                        <tr className="2xl:hidden bg-[#F8FAFC]/70">
+                          <td colSpan={9} className="align-middle px-6 py-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                              <div>
+                                <span className="text-[11px] font-semibold text-[#64748B] block">Customer / Organization</span>
+                                <span className="font-semibold text-[#0F172A] block">
+                                  {c.organizationName || c.customer?.companyName || 'Enterprise Customer'}
+                                </span>
+                                <span className="text-[11px] text-[#64748B]">{c.customer?.contactEmail || 'partner@alsm.io'}</span>
+                              </div>
+                              <div>
+                                <span className="text-[11px] font-semibold text-[#64748B] block">Effective Term</span>
+                                <span className="text-[#0F172A] tabular-nums">
+                                  {c.effectiveDate} → {c.endDate}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[11px] font-semibold text-[#64748B] block">E-Signing Status</span>
+                                <div className="flex flex-wrap gap-3 mt-0.5 text-[11px]">
+                                  <span className={c.signingStatus?.alsm ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
+                                    ALSM: {c.signingStatus?.alsm ? 'Signed' : 'Pending'}
+                                  </span>
+                                  <span className={c.signingStatus?.customer ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
+                                    Partner: {c.signingStatus?.customer ? 'Signed' : 'Pending'}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {/* ── Electronic Signing Quick Modal ───────────────────────────────────── */}
@@ -571,7 +726,7 @@ export const ContractsDashboardPage: React.FC = () => {
                 size="sm"
                 onClick={handleQuickSignSubmit}
                 disabled={isSigningSubmitting}
-                className="bg-[#244A70] hover:bg-[#1B3856] text-white"
+                className="bg-primary hover:bg-primary-hover text-white"
               >
                 {isSigningSubmitting ? (
                   <>
@@ -593,7 +748,7 @@ export const ContractsDashboardPage: React.FC = () => {
         {pdf?.url ? (
           <>
             <iframe src={pdf.url} title="Contract PDF" className="w-full h-[55vh] border-none" />
-            <a className="mt-3 inline-block font-semibold text-[#244A70] underline" href={pdf.url} download={`ALSM-Contract-${pdfContract?.contractNumber}.pdf`}>
+            <a className="mt-3 inline-block font-semibold text-link underline" href={pdf.url} download={`ALSM-Contract-${pdfContract?.contractNumber}.pdf`}>
               Download PDF
             </a>
           </>

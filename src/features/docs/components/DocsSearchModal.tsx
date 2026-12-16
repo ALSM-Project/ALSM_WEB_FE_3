@@ -133,13 +133,13 @@ export const DocsSearchModal: React.FC<DocsSearchModalProps> = ({
                   }}
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`flex items-start justify-between gap-3 p-3 rounded-xl cursor-pointer transition-colors ${
-                    isSelected ? 'bg-blue-50/80 text-blue-900' : 'hover:bg-slate-50 text-slate-700'
+                    isSelected ? 'bg-brand-surface/80 text-link' : 'hover:bg-slate-50 text-slate-700'
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div
                       className={`p-2 rounded-lg shrink-0 mt-0.5 ${
-                        isSelected ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
+                        isSelected ? 'bg-blue-100 text-link' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -161,7 +161,7 @@ export const DocsSearchModal: React.FC<DocsSearchModalProps> = ({
 
                   <div className="flex items-center shrink-0 self-center">
                     {isSelected ? (
-                      <CornerDownLeft className="w-3.5 h-3.5 text-blue-600" />
+                      <CornerDownLeft className="w-3.5 h-3.5 text-link" />
                     ) : (
                       <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
                     )}

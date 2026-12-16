@@ -171,9 +171,6 @@ export const FaqPage: React.FC = () => {
       {/* ─── Hero Section ─── */}
       <div className="alsm-faq-hero">
         <h1 className="alsm-faq-title">Frequently asked questions</h1>
-        <p className="alsm-faq-subtitle">
-          Everything you need to know about ALSM and legacy modernization.
-        </p>
       </div>
 
       {/* ─── Category Filter Tabs ─── */}

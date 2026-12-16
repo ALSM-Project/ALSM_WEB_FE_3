@@ -102,7 +102,7 @@ describe('ContractsPage - Enterprise Contract Management System', () => {
   it('renders enterprise contracts dashboard header and KPI metrics', async () => {
     renderComponent();
 
-    expect(screen.getByText('Enterprise Contract Management')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Contracts' })).toBeInTheDocument();
     expect(screen.getByText('Total Contracts')).toBeInTheDocument();
     expect(screen.getByText('Active & Bound')).toBeInTheDocument();
     expect(screen.getByText('Awaiting Signature')).toBeInTheDocument();

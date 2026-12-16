@@ -43,7 +43,7 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({
           value={filterQuery}
           onChange={(e) => setFilterQuery(e.target.value)}
           placeholder="Filter documentation..."
-          className="w-full h-8 pl-9 pr-8 py-0 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
+          className="w-full h-8 pl-9 pr-8 py-0 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus outline-none transition-all"
         />
         {hasFilter && (
           <button
@@ -100,7 +100,7 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({
                           onClick={() => onSelectSection(item.id)}
                           className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer group ${
                             isActive
-                              ? 'bg-blue-50 text-blue-900 font-bold border-l-2 border-blue-600'
+                              ? 'bg-brand-surface text-link font-bold border-l-2 border-brand-accent'
                               : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 font-medium'
                           }`}
                         >
@@ -108,7 +108,7 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
                                 isActive
-                                  ? 'text-blue-600'
+                                  ? 'text-link'
                                   : 'text-slate-500 group-hover:text-slate-800'
                               }`}
                             />
@@ -119,7 +119,7 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({
                             <span
                               className={`text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0 border ${
                                 isActive
-                                  ? 'bg-blue-200 text-blue-950 border-blue-300'
+                                  ? 'bg-blue-200 text-link border-blue-300'
                                   : 'bg-slate-200 text-slate-900 border-slate-300'
                               }`}
                             >

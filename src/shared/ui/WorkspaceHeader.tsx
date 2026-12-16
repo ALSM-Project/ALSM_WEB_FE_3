@@ -177,7 +177,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   onClick={() => setDetailsOpen((prev) => !prev)}
                   aria-expanded={detailsOpen}
                   aria-haspopup="dialog"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#244A70] hover:text-[#1B3856] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70]/30 rounded cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/30 rounded cursor-pointer whitespace-nowrap"
                 >
                   <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Workspace Details</span>
@@ -234,7 +234,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                     aria-label={action.fullLabel}
                     className={`h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${
                       isPrimary
-                        ? 'bg-[#244A70] hover:bg-[#1B3856] text-white'
+                        ? 'bg-primary hover:bg-primary-hover text-white'
                         : 'border-[#DCE3EC] text-[#17263A] hover:bg-slate-50'
                     }`}
                   >
@@ -254,7 +254,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   disabled={primaryAction.disabled || primaryAction.loading}
                   title={primaryAction.fullLabel}
                   aria-label={primaryAction.fullLabel}
-                  className="h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white whitespace-nowrap flex-1 justify-center"
+                  className="h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white whitespace-nowrap flex-1 justify-center"
                 >
                   {ACTION_ICONS[primaryAction.key]}
                   <span>{primaryAction.label}</span>

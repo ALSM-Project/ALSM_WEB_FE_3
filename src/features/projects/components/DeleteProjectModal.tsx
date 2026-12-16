@@ -117,7 +117,7 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#6B778C] hover:text-[#091E42] hover:bg-[#F7F9FC] transition-colors"
+            className="p-1.5 rounded-lg text-[#6B778C] hover:text-link-hover hover:bg-[#F7F9FC] transition-colors"
             title="Close modal"
           >
             <X className="w-5 h-5" />

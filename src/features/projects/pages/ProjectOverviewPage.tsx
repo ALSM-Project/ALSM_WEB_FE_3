@@ -84,7 +84,7 @@ const ProjectOverviewContent: React.FC = () => {
         <div className="pt-2 flex items-center justify-center space-x-3">
           <Button
             onClick={() => navigate(ROUTES.PROJECTS.LIST)}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold px-4 py-2"
+            className="bg-primary hover:bg-primary-hover text-white text-xs font-bold px-4 py-2"
           >
             Back to Projects List
           </Button>
@@ -301,7 +301,7 @@ const ProjectOverviewContent: React.FC = () => {
           <div className="flex items-center space-x-2 shrink-0">
             <Button
               onClick={() => navigate(ROUTES.PROJECTS.UPLOAD(project.id))}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold space-x-1.5 shadow-2xs"
+              className="bg-primary hover:bg-primary-hover text-white text-xs font-bold space-x-1.5 shadow-2xs"
             >
               <Upload className="w-4 h-4" />
               <span>Upload Source</span>
@@ -317,7 +317,7 @@ const ProjectOverviewContent: React.FC = () => {
             <Button
               variant="secondary"
               onClick={() => setIsEditModalOpen(true)}
-              className="p-2 border border-[#D9E2EC] text-slate-500 hover:text-[#0652CC] hover:bg-[#E8F1FF] hover:border-[#0652CC] transition-colors rounded-xl"
+              className="p-2 border border-[#D9E2EC] text-slate-500 hover:text-link-hover hover:bg-[#E8F1FF] hover:border-brand-accent transition-colors rounded-xl"
               title="Edit Project"
             >
               <Pencil className="w-4 h-4" />
@@ -338,7 +338,7 @@ const ProjectOverviewContent: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(ROUTES.PROJECTS.SCREENS(project.id))}
-            className="bg-[#F7F9FC] border border-[#D9E2EC] hover:border-[#0652CC] p-3 rounded-xl text-center cursor-pointer transition-all hover:scale-[1.02] shadow-2xs"
+            className="bg-[#F7F9FC] border border-[#D9E2EC] hover:border-brand-accent p-3 rounded-xl text-center cursor-pointer transition-all hover:scale-[1.02] shadow-2xs"
             title="Click to view all screens"
           >
             <div className="text-xs font-semibold text-[#6B778C]">{isCobolProject ? 'Total Programs' : 'Total Screens'}</div>
@@ -389,8 +389,8 @@ const ProjectOverviewContent: React.FC = () => {
           onClick={() => setActiveTab('SCREENS')}
           className={`pb-3 border-b-2 transition-all flex items-center space-x-2 ${
             activeTab === 'SCREENS'
-              ? 'border-[#0652CC] text-[#0652CC] font-bold'
-              : 'border-transparent text-[#6B778C] hover:text-[#091E42]'
+              ? 'border-brand-accent text-link font-bold'
+              : 'border-transparent text-[#6B778C] hover:text-link-hover'
           }`}
         >
           <Layers className="w-4 h-4" />
@@ -405,8 +405,8 @@ const ProjectOverviewContent: React.FC = () => {
           onClick={() => setActiveTab('USAGE')}
           className={`pb-3 border-b-2 transition-all flex items-center space-x-2 ${
             activeTab === 'USAGE'
-              ? 'border-[#0652CC] text-[#0652CC] font-bold'
-              : 'border-transparent text-[#6B778C] hover:text-[#091E42]'
+              ? 'border-brand-accent text-link font-bold'
+              : 'border-transparent text-[#6B778C] hover:text-link-hover'
           }`}
         >
           <PieChart className="w-4 h-4" />
@@ -418,8 +418,8 @@ const ProjectOverviewContent: React.FC = () => {
           onClick={() => setActiveTab('SETTINGS')}
           className={`pb-3 border-b-2 transition-all flex items-center space-x-2 ${
             activeTab === 'SETTINGS'
-              ? 'border-[#0652CC] text-[#0652CC] font-bold'
-              : 'border-transparent text-[#6B778C] hover:text-[#091E42]'
+              ? 'border-brand-accent text-link font-bold'
+              : 'border-transparent text-[#6B778C] hover:text-link-hover'
           }`}
         >
           <Settings className="w-4 h-4" />
@@ -459,10 +459,9 @@ const ProjectOverviewContent: React.FC = () => {
           <div className="bg-white border border-[#D9E2EC] rounded-2xl p-6 shadow-2xs space-y-4">
             <div>
               <h2 className="text-base font-bold text-[#091E42]">Modernization Golden Path</h2>
-              <p className="text-xs text-[#6B778C]">Step-by-step legacy conversion modules in this workspace</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
               {workflowModules.map((m) => {
                 const Icon = m.icon;
                 return (
@@ -498,7 +497,6 @@ const ProjectOverviewContent: React.FC = () => {
         <div className="bg-white border border-[#D9E2EC] rounded-2xl p-6 shadow-2xs space-y-6">
           <div>
             <h2 className="text-base font-bold text-[#091E42]">Project Resource & Quota Consumption</h2>
-            <p className="text-xs text-[#6B778C]">Monitor screens, programs and quota utilization for this project container</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -550,7 +548,6 @@ const ProjectOverviewContent: React.FC = () => {
         <div className="bg-white border border-[#D9E2EC] rounded-2xl p-6 shadow-2xs space-y-6">
           <div>
             <h2 className="text-base font-bold text-[#091E42]">Project Container Settings</h2>
-            <p className="text-xs text-[#6B778C]">Manage project identity, target framework, and container metadata</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -575,11 +572,10 @@ const ProjectOverviewContent: React.FC = () => {
           <div className="flex items-center justify-between pt-4 border-t border-[#E5EAF0]">
             <div>
               <h3 className="text-sm font-bold text-[#091E42]">Modify Project Information</h3>
-              <p className="text-xs text-[#6B778C]">Update project display name or business description</p>
             </div>
             <Button
               onClick={() => setIsEditModalOpen(true)}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold space-x-1.5"
+              className="bg-primary hover:bg-primary-hover text-white text-xs font-bold space-x-1.5"
             >
               <Pencil className="w-4 h-4" />
               <span>Edit Details</span>

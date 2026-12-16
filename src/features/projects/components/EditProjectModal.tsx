@@ -93,14 +93,13 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
           <div className="space-y-1">
             <h2 className="text-xl font-bold text-[#091E42] tracking-tight">Edit Project</h2>
             <p className="text-xs text-[#6B778C]">
-              Update this project's name, description, or status. The conversion type cannot be changed
-              after creation.
+              The conversion type cannot be changed after creation.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#6B778C] hover:text-[#091E42] hover:bg-[#F7F9FC] transition-colors"
+            className="p-1.5 rounded-lg text-[#6B778C] hover:text-link-hover hover:bg-[#F7F9FC] transition-colors"
             title="Close modal"
           >
             <X className="w-5 h-5" />
@@ -129,7 +128,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] rounded-xl px-3 py-2 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] transition-all"
+              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] rounded-xl px-3 py-2 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-all"
             >
               <option value="ACTIVE">ACTIVE</option>
               <option value="DRAFT">DRAFT</option>
@@ -146,7 +145,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
               placeholder="Briefly describe the scope of this modernization effort..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] rounded-xl p-3 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] transition-all placeholder:text-[#6B778C]"
+              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] rounded-xl p-3 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-all placeholder:text-[#6B778C]"
             />
           </div>
 
@@ -162,7 +161,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
             <Button
               type="submit"
               isLoading={loading}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs px-5 py-2 font-bold shadow-xs space-x-1.5"
+              className="bg-primary hover:bg-primary-hover text-white text-xs px-5 py-2 font-bold shadow-xs space-x-1.5"
             >
               <Save className="w-4 h-4" />
               <span>Save Changes</span>

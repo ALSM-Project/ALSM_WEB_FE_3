@@ -60,7 +60,7 @@ export const MenuTreeItem: React.FC<MenuTreeItemProps> = ({
         onClick={() => onSelect(item.id)}
         className={`group relative flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all cursor-pointer border ${
           isSelected
-            ? 'bg-[#E8F1FF] border-[#0652CC] text-[#0652CC] font-bold shadow-2xs'
+            ? 'bg-brand-surface border-brand-accent text-link font-bold shadow-2xs'
             : 'bg-white border-[#E5EAF0] text-[#091E42] hover:border-[#D9E2EC] hover:bg-[#F7F9FC]'
         }`}
         style={{ marginLeft: `${depth * 20}px` }}
@@ -70,7 +70,7 @@ export const MenuTreeItem: React.FC<MenuTreeItemProps> = ({
 
           <DynamicIcon
             name={item.icon}
-            className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#0652CC]' : 'text-[#42526E]'}`}
+            className={`w-4 h-4 shrink-0 ${isSelected ? 'text-link' : 'text-[#42526E]'}`}
           />
 
           <span className="truncate max-w-[150px] font-semibold">{item.label}</span>
@@ -84,7 +84,7 @@ export const MenuTreeItem: React.FC<MenuTreeItemProps> = ({
                 e.stopPropagation();
                 setIsOpen(!effectiveExpanded);
               }}
-              className="p-1 text-[#6B778C] hover:text-[#091E42] rounded-md hover:bg-black/5"
+              className="p-1 text-[#6B778C] hover:text-link-hover rounded-md hover:bg-black/5"
             >
               {effectiveExpanded ? (
                 <ChevronDown className="w-3.5 h-3.5" />
@@ -102,7 +102,7 @@ export const MenuTreeItem: React.FC<MenuTreeItemProps> = ({
                 e.stopPropagation();
                 setShowDropdownActions(!showDropdownActions);
               }}
-              className="p-1 text-[#6B778C] hover:text-[#091E42] rounded-md hover:bg-black/5"
+              className="p-1 text-[#6B778C] hover:text-link-hover rounded-md hover:bg-black/5"
               title="More Actions"
             >
               <MoreVertical className="w-3.5 h-3.5" />
@@ -119,7 +119,7 @@ export const MenuTreeItem: React.FC<MenuTreeItemProps> = ({
                     setShowDropdownActions(false);
                     onAddChild(item.id);
                   }}
-                  className="w-full text-left px-3 py-1.5 hover:bg-[#F7F9FC] flex items-center space-x-2 text-[#0652CC]"
+                  className="w-full text-left px-3 py-1.5 hover:bg-[#F7F9FC] flex items-center space-x-2 text-link"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Child</span>

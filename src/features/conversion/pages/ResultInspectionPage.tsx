@@ -23,7 +23,7 @@ import { resolveWorkspace } from '@/features/projects/utils/conversionTypeResolv
 import { isCobolProjectSync } from '@/shared/utils/projectCache';
 import { getSavedCobolStage, saveCobolStage } from '@/features/screens/utils/cobolStage';
 import type { Project } from '@/features/projects/types/project';
-import type { ConversionJob } from '../services/conversion.service';
+import { JOB_STATUS_LABELS } from '../utils/jobStatusLabels';
 import type { MethodMappingEntry } from '../types/conversion';
 import { useConversionJob } from '../queries/useConversionJob';
 import { useConversionJobById } from '../queries/useConversionJobById';
@@ -50,15 +50,6 @@ import {
   resolveTargetDivisionRange,
   type DivisionKey,
 } from '../utils/codeComparison';
-
-const JOB_STATUS_LABELS: Record<ConversionJob['status'], string> = {
-  QUEUED: 'Queued',
-  PROCESSING: 'Processing',
-  COMPLETED: 'Completed',
-  FAILED: 'Failed',
-  DEAD: 'Failed',
-  CANCELLED: 'Failed',
-};
 
 /** Guesses a source-appropriate fallback filename before a real result exists */
 function fallbackResultFilename(screenName: string): string {
@@ -465,15 +456,7 @@ export const ResultInspectionPage: React.FC = () => {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-mono">
               {screenName}
             </h1>
-            <StatusBadge
-              status={
-                job
-                  ? JOB_STATUS_LABELS[job.status] === 'Completed'
-                    ? 'Completed'
-                    : 'In Review'
-                  : 'Completed'
-              }
-            />
+            {job ? <StatusBadge status={JOB_STATUS_LABELS[job.status]} /> : screen?.status && <StatusBadge status={screen.status} />}
             {isCobolProgram && (
               <ProgramSwitcher
                 projectId={projectId}
@@ -525,7 +508,7 @@ export const ResultInspectionPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => navigate(ROUTES.PROJECTS.REVIEW(projectId, screenId))}
-            className="text-xs space-x-1 border-[#0652CC] text-[#0652CC] hover:bg-blue-50"
+            className="text-xs space-x-1 border-[#0652CC] text-link hover:bg-blue-50"
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-[#0652CC]" />
             <span>Review Findings</span>
@@ -533,7 +516,7 @@ export const ResultInspectionPage: React.FC = () => {
           <Button
             size="sm"
             onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
-            className="bg-[#0652CC] hover:bg-[#0655FF] text-white text-xs space-x-1"
+            className="bg-primary hover:bg-[#0655FF] text-white text-xs space-x-1"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export &amp; Download</span>
@@ -573,7 +556,7 @@ export const ResultInspectionPage: React.FC = () => {
             onClick={() => setActiveViewTab('transform')}
             className={`pb-3 border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
               activeViewTab === 'transform'
-                ? 'border-[#0652CC] text-[#0652CC]'
+                ? 'border-[#0652CC] text-link'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -585,7 +568,7 @@ export const ResultInspectionPage: React.FC = () => {
             onClick={() => setActiveViewTab('architecture')}
             className={`pb-3 border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
               activeViewTab === 'architecture'
-                ? 'border-[#0652CC] text-[#0652CC]'
+                ? 'border-[#0652CC] text-link'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -597,7 +580,7 @@ export const ResultInspectionPage: React.FC = () => {
             onClick={() => setActiveViewTab('mapping')}
             className={`pb-3 border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
               activeViewTab === 'mapping'
-                ? 'border-[#0652CC] text-[#0652CC]'
+                ? 'border-[#0652CC] text-link'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -609,7 +592,7 @@ export const ResultInspectionPage: React.FC = () => {
             onClick={() => setActiveViewTab('single')}
             className={`pb-3 border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
               activeViewTab === 'single'
-                ? 'border-[#0652CC] text-[#0652CC]'
+                ? 'border-[#0652CC] text-link'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -625,14 +608,7 @@ export const ResultInspectionPage: React.FC = () => {
           <div className="bg-white border border-[#D9E2EC] rounded-2xl p-6 text-[#091E42] shadow-2xs">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#E8F1FF] text-[#244A70] text-xs font-semibold border border-[#B3D4FF] mb-2">
-                  <Workflow className="w-3.5 h-3.5" />
-                  <span>Mainframe Decomposition Architecture</span>
-                </span>
-                <h2 className="text-xl font-bold text-[#091E42]">Deterministic Modernization Pipeline</h2>
-                <p className="text-[#42526E] text-sm mt-1 max-w-[60ch] leading-relaxed">
-                  How the transpile engine breaks down legacy monolithic COBOL files ({screenName}) into modular Spring Boot Batch enterprise components.
-                </p>
+                <h2 className="text-xl font-bold text-[#091E42]">COBOL to Java architecture</h2>
               </div>
               <div className="flex items-center space-x-2 border-l-2 border-[#244A70] pl-3 py-1 text-xs font-mono shrink-0">
                 <span className="text-[#244A70] font-semibold">{cobolLoc} COBOL LOC</span>
@@ -648,11 +624,12 @@ export const ResultInspectionPage: React.FC = () => {
                   <span className="text-xs font-bold text-[#244A70]">Identification &amp; Env</span>
                   <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#E8F1FF] text-[#244A70]">Pass 1</span>
                 </div>
-                <h3 className="text-sm font-bold text-[#091E42]">Spring Batch Job Config</h3>
+                <h3 className="text-sm font-bold text-[#091E42]">Spring Batch configuration</h3>
                 <p className="text-xs text-[#42526E] font-mono truncate">...Job.java</p>
-                <p className="text-xs text-[#42526E] leading-relaxed">
-                  Translates program metadata, environment DD names, and batch flow into Spring Batch @Configuration with Job &amp; Step definitions.
-                </p>
+                <details className="text-xs text-[#42526E]">
+                  <summary className="cursor-pointer font-semibold">View details</summary>
+                  <p className="mt-1">Program metadata, DD names and batch flow map to Spring Batch Job and Step definitions.</p>
+                </details>
               </div>
 
               <div className="space-y-1.5">
@@ -660,11 +637,12 @@ export const ResultInspectionPage: React.FC = () => {
                   <span className="text-xs font-bold text-[#403294]">Working-Storage</span>
                   <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#EAE6FF] text-[#403294]">Pass 2</span>
                 </div>
-                <h3 className="text-sm font-bold text-[#091E42]">Record &amp; Domain Model</h3>
+                <h3 className="text-sm font-bold text-[#091E42]">Record models</h3>
                 <p className="text-xs text-[#42526E] font-mono truncate">...Model.java</p>
-                <p className="text-xs text-[#42526E] leading-relaxed">
-                  Converts 01-level and 05-level COBOL records, COMP-3 packed decimals, and 88 conditionals into type-safe POJOs and Records.
-                </p>
+                <details className="text-xs text-[#42526E]">
+                  <summary className="cursor-pointer font-semibold">View details</summary>
+                  <p className="mt-1">COBOL level-01 and level-05 records, COMP-3 decimals and level-88 conditionals map to Java models.</p>
+                </details>
               </div>
 
               <div className="space-y-1.5">
@@ -672,11 +650,12 @@ export const ResultInspectionPage: React.FC = () => {
                   <span className="text-xs font-bold text-[#006644]">Procedure Division</span>
                   <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#E3FCEF] text-[#006644]">Pass 3</span>
                 </div>
-                <h3 className="text-sm font-bold text-[#091E42]">Tasklet Business Logic</h3>
+                <h3 className="text-sm font-bold text-[#091E42]">Batch tasklets</h3>
                 <p className="text-xs text-[#42526E] font-mono truncate">...Tasklet.java</p>
-                <p className="text-xs text-[#42526E] leading-relaxed">
-                  Refactors PERFORM loops, EVALUATE TRUE conditionals, and CICS calls into Spring Batch Tasklet execute() methods.
-                </p>
+                <details className="text-xs text-[#42526E]">
+                  <summary className="cursor-pointer font-semibold">View details</summary>
+                  <p className="mt-1">PERFORM loops, EVALUATE TRUE and CICS calls map to tasklet execute() methods.</p>
+                </details>
               </div>
 
               <div className="space-y-1.5">
@@ -684,18 +663,19 @@ export const ResultInspectionPage: React.FC = () => {
                   <span className="text-xs font-bold text-[#974F0C]">AST &amp; Audit Logs</span>
                   <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#FFF0B3] text-[#172B4D]">Pass 4</span>
                 </div>
-                <h3 className="text-sm font-bold text-[#091E42]">Transpiler Compliance</h3>
+                <h3 className="text-sm font-bold text-[#091E42]">Conversion report</h3>
                 <p className="text-xs text-[#42526E] font-mono truncate">conversion_report.md</p>
-                <p className="text-xs text-[#42526E] leading-relaxed">
-                  Full AST verification report, CICS statement normalization metrics, and unresolved copybook warnings.
-                </p>
+                <details className="text-xs text-[#42526E]">
+                  <summary className="cursor-pointer font-semibold">View details</summary>
+                  <p className="mt-1">AST verification, CICS normalization metrics and unresolved copybook warnings.</p>
+                </details>
               </div>
             </div>
           </div>
 
           {/* Construct Translation Matrix Table */}
           <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-2xs space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">COBOL to Java Spring Boot Language Constructs Matrix</h3>
+            <h3 className="text-sm font-bold text-slate-900">COBOL to Java mappings</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
@@ -771,7 +751,7 @@ export const ResultInspectionPage: React.FC = () => {
             </div>
             <Button
               onClick={() => navigate(ROUTES.PROJECTS.METHOD_MAPPING(projectId, screenId))}
-              className="bg-[#0652CC] hover:bg-[#0655FF] text-white text-xs font-semibold space-x-1.5"
+              className="bg-primary hover:bg-[#0655FF] text-white text-xs font-semibold space-x-1.5"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Customize in Studio</span>
@@ -888,7 +868,7 @@ export const ResultInspectionPage: React.FC = () => {
                     size="sm"
                     variant="outline"
                     onClick={handleStartEdit}
-                    className="text-xs space-x-1.5 border-[#0652CC] text-[#0652CC] hover:bg-blue-50 h-8 font-semibold"
+                    className="text-xs space-x-1.5 border-[#0652CC] text-link hover:bg-blue-50 h-8 font-semibold"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     <span>Edit File</span>
@@ -914,7 +894,7 @@ export const ResultInspectionPage: React.FC = () => {
                     size="sm"
                     onClick={handleSaveFileContent}
                     disabled={isSavingCode}
-                    className="text-xs space-x-1 bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white font-semibold h-8"
+                    className="text-xs space-x-1 bg-primary hover:bg-primary-hover active:bg-primary-active text-white font-semibold h-8"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>{isSavingCode ? 'Saving...' : 'Save & Update'}</span>
@@ -957,6 +937,18 @@ export const ResultInspectionPage: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Bottom Stage Progression CTA */}
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+        <Button
+          type="button"
+          onClick={() => navigate(ROUTES.PROJECTS.EXPORT(projectId))}
+          className="bg-primary hover:bg-primary-hover text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer"
+        >
+          <span>Proceed to Export</span>
+          <ArrowRight className="w-4 h-4" />
+        </Button>
+      </div>
     </div>
   );
 };

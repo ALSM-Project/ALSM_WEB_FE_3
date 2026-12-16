@@ -132,7 +132,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                   placeholder="Search program (e.g. COACT, COCRD)..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900"
+                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-focus text-slate-900"
                   autoFocus
                 />
               </div>
@@ -160,12 +160,12 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                       onClick={() => handleSelectProgram(item.id)}
                       className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between transition-colors ${
                         isSelected
-                          ? 'bg-blue-50/70 font-semibold text-blue-900'
+                          ? 'bg-brand-surface/70 font-semibold text-link'
                           : 'hover:bg-slate-50 text-slate-700'
                       }`}
                     >
                       <div className="flex items-center space-x-2.5 min-w-0">
-                        <FileCode className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-blue-600' : 'text-slate-400'}`} />
+                        <FileCode className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-link' : 'text-slate-400'}`} />
                         <span className="font-mono text-xs truncate">{item.name}</span>
                       </div>
                       <div className="flex items-center space-x-2 shrink-0">
@@ -193,7 +193,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                   setDropdownOpen(false);
                   setModalOpen(true);
                 }}
-                className="text-[11px] font-semibold text-blue-700 hover:text-blue-800 flex items-center justify-center space-x-1.5 mx-auto"
+                className="text-[11px] font-semibold text-link hover:text-link-hover flex items-center justify-center space-x-1.5 mx-auto"
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>View All {screens.length} Programs Summary &rarr;</span>
@@ -207,7 +207,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
       <button
         type="button"
         onClick={() => setModalOpen(true)}
-        className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/60 hover:bg-blue-100/70 text-blue-800 text-xs font-semibold transition-colors"
+        className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/60 hover:bg-blue-100/70 text-link text-xs font-semibold transition-colors"
       >
         <Layers className="w-3.5 h-3.5 text-blue-600" />
         <span>All Programs Summary ({screens.length || '34'})</span>
@@ -225,9 +225,6 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-slate-900">Project Modernization Artifacts Summary</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Inspect all converted legacy programs, generated Spring Boot classes, and review findings.
-                  </p>
                 </div>
               </div>
               <button
@@ -274,7 +271,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                   placeholder="Filter programs..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
               <div className="flex items-center space-x-1.5">
@@ -283,7 +280,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                   onClick={() => setStatusFilter('ALL')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                     statusFilter === 'ALL'
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -323,7 +320,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                     <th className="py-2.5 px-4">Dialect / Type</th>
                     <th className="py-2.5 px-4">Modernized Target</th>
                     <th className="py-2.5 px-4">Status</th>
-                    <th className="py-2.5 px-4 text-right">Actions</th>
+                    <th className="py-2.5 px-4 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-normal">
@@ -335,7 +332,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                       <tr
                         key={item.id}
                         className={`hover:bg-slate-50/80 transition-colors ${
-                          isSelected ? 'bg-blue-50/50' : ''
+                          isSelected ? 'bg-brand-surface/50' : ''
                         }`}
                       >
                         <td className="py-3 px-4 font-mono font-semibold text-slate-900 flex items-center space-x-2">
@@ -367,7 +364,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-right space-x-2">
+                        <td className="align-middle py-3 px-4 text-center space-x-2">
                           <button
                             type="button"
                             onClick={() => handleSelectProgram(item.id)}
@@ -382,7 +379,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                               setModalOpen(false);
                               navigate(ROUTES.PROJECTS.REVIEW(projectId, item.id));
                             }}
-                            className="inline-flex items-center space-x-1 px-2.5 py-1 rounded border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-700 text-xs font-semibold shadow-2xs transition-colors"
+                            className="inline-flex items-center space-x-1 px-2.5 py-1 rounded border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-link text-xs font-semibold shadow-2xs transition-colors"
                           >
                             <span>Findings</span>
                           </button>
@@ -413,7 +410,7 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
                     setModalOpen(false);
                     navigate(ROUTES.PROJECTS.EXPORT(projectId));
                   }}
-                  className="px-4 py-2 rounded-lg bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold shadow-xs transition-colors inline-flex items-center space-x-1.5"
+                  className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-colors inline-flex items-center space-x-1.5"
                 >
                   <span>Export All Modernized Programs</span>
                   <ArrowRight className="w-3.5 h-3.5" />

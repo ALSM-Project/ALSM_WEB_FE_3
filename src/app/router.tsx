@@ -169,9 +169,7 @@ export const router = createBrowserRouter([
 
           // Self-Service & Workspace Direct Routes
           { path: '/screens', element: <ScreensListPage /> },
-          { path: '/conversion-history', element: <BulkConvertPage /> },
           { path: '/project-files', element: <ProjectFilesPage /> },
-          { path: '/conversion-queue', element: <BulkConvertPage /> },
           { path: '/conversion-results', element: <ResultInspectionPage /> },
           { path: '/diagnostics', element: <DiagnosticsPage /> },
 
@@ -181,8 +179,13 @@ export const router = createBrowserRouter([
             children: [
               { path: '/projects/new', element: <CreateProjectPage /> },
               { path: '/projects/:projectId/upload', element: <UploadSourcePage /> },
-              { path: '/projects/:projectId/screens/:screenId/convert', element: <ConvertScreenPage /> },
-              { path: '/projects/:projectId/screens/bulk-convert', element: <BulkConvertPage /> },
+              {
+                element: <CapabilityGuard capability="screen.convert" />,
+                children: [
+                  { path: '/projects/:projectId/screens/:screenId/convert', element: <ConvertScreenPage /> },
+                  { path: '/projects/:projectId/screens/bulk-convert', element: <BulkConvertPage /> },
+                ],
+              },
               { path: '/projects/:projectId/delete', element: <DeleteProjectPage /> },
               { path: '/conversion-requests/new', element: <SubmitConversionRequestPage /> },
             ],
@@ -200,11 +203,24 @@ export const router = createBrowserRouter([
           },
           { path: '/projects/:projectId/screens/:screenId/history', element: <VersionHistoryPage /> },
           { path: '/projects/:projectId/screens/:screenId/preview', element: <PreviewStudioPage /> },
-          { path: '/projects/:projectId/screens/:screenId/mapping', element: <FieldMappingPage /> },
-          { path: '/projects/:projectId/screens/:screenId/method-mapping', element: <MethodMappingPage /> },
           { path: '/projects/:projectId/screens/:screenId/review', element: <ReviewFindingsPage /> },
-          { path: '/projects/:projectId/data-migration', element: <DataMigrationPage /> },
-          { path: '/projects/:projectId/export', element: <ExportCodePage /> },
+          // Conversion work. On managed contracts ALSM staff do it, so the API grants neither capability.
+          {
+            element: <CapabilityGuard capability="screen.view" />,
+            children: [
+              { path: '/conversion-history', element: <BulkConvertPage /> },
+              { path: '/conversion-queue', element: <BulkConvertPage /> },
+              { path: '/projects/:projectId/screens/:screenId/mapping', element: <FieldMappingPage /> },
+              { path: '/projects/:projectId/screens/:screenId/method-mapping', element: <MethodMappingPage /> },
+              { path: '/projects/:projectId/data-migration', element: <DataMigrationPage /> },
+            ],
+          },
+          {
+            element: <CapabilityGuard capability="code.export" />,
+            children: [
+              { path: '/projects/:projectId/export', element: <ExportCodePage /> },
+            ],
+          },
           { path: '/projects/:projectId/diagnostics', element: <DiagnosticsPage /> },
 
           // Billing & Enterprise Upgrade Routes (UC-32 & UC-35) & Invoices & Contracts (S25)

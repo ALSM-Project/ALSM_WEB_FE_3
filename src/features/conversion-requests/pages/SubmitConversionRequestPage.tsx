@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/app/providers';
+import { NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import {
   conversionRequestsApi,
   type CreateConversionRequestPayload,
@@ -50,8 +51,8 @@ export const SubmitConversionRequestPage: React.FC = () => {
   const [pipeline, setPipeline] = useState<ManagedConversionPipeline>('BMS_DSPF_TO_FRONTEND');
   const [sourceTechnology, setSourceTechnology] = useState('IBM Mainframe BMS / 3270 Maps');
   const [targetArchitecture, setTargetArchitecture] = useState('React 19 + TypeScript + Tailwind CSS');
-  const [estimatedScreens, setEstimatedScreens] = useState<number>(25);
-  const [estimatedPrograms, setEstimatedPrograms] = useState<number>(10);
+  const [estimatedScreens, setEstimatedScreens] = useState<NumericDraft>(25);
+  const [estimatedPrograms, setEstimatedPrograms] = useState<NumericDraft>(10);
   const [complexity] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'ENTERPRISE'>('HIGH');
 
   // Step 3: Files & Documentation
@@ -65,7 +66,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
   const [expectedDeliverables, setExpectedDeliverables] = useState(
     '1. Complete React 19 source package with unit tests\n2. Component mapping documentation\n3. OpenAPI / REST integration contracts'
   );
-  const [preferredTimelineWeeks, setPreferredTimelineWeeks] = useState<number>(4);
+  const [preferredTimelineWeeks, setPreferredTimelineWeeks] = useState<NumericDraft>(4);
 
   // Step 5: Terms
   const [acceptedTerms, setAcceptedTerms] = useState<boolean>(false);
@@ -107,8 +108,14 @@ export const SubmitConversionRequestPage: React.FC = () => {
         setErrorMsg('Please enter a project name.');
         return false;
       }
-      if (estimatedScreens <= 0) {
-        setErrorMsg('Estimated screen count must be at least 1.');
+      const screenErr = validateNumericDraft(estimatedScreens, {
+        required: true,
+        integer: true,
+        min: 1,
+        label: 'Estimated screen count',
+      });
+      if (screenErr) {
+        setErrorMsg(screenErr);
         return false;
       }
     }
@@ -155,8 +162,8 @@ export const SubmitConversionRequestPage: React.FC = () => {
         sourceTechnology,
         targetArchitecture,
         scope: {
-          estimatedScreens,
-          estimatedPrograms,
+          estimatedScreens: typeof estimatedScreens === 'number' ? estimatedScreens : 1,
+          estimatedPrograms: typeof estimatedPrograms === 'number' ? estimatedPrograms : 0,
           complexity,
         },
         contact: {
@@ -167,7 +174,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
         },
         specialInstructions,
         expectedDeliverables,
-        preferredTimelineWeeks,
+        preferredTimelineWeeks: typeof preferredTimelineWeeks === 'number' ? preferredTimelineWeeks : 4,
         files: files.map((f) => ({
           fileId: f.fileId,
           originalName: f.originalName,
@@ -236,7 +243,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/conversion-requests')}
-              className="w-full sm:w-auto px-5 py-2.5 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
             >
               View My Requests
             </button>
@@ -278,9 +285,6 @@ export const SubmitConversionRequestPage: React.FC = () => {
           <h1 className="text-xl font-bold text-[#0F172A]">
             Submit Conversion Request (Managed Modernization Services)
           </h1>
-          <p className="text-xs text-[#64748B]">
-            Provide legacy system source files and scope specifications for full-lifecycle managed modernization.
-          </p>
         </div>
 
         <span className="text-xs font-semibold px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-full">
@@ -361,7 +365,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   type="text"
                   value={orgName}
                   onChange={(e) => setOrgName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -375,7 +379,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   placeholder="e.g. ALSM-CTR-2026-9A52"
                   value={contractNumber}
                   onChange={(e) => setContractNumber(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono font-bold bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs font-mono font-bold bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -388,7 +392,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   value={contactRole}
                   onChange={(e) => setContactRole(e.target.value)}
                   placeholder="e.g. Lead Architect, IT Director"
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -401,7 +405,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
                   placeholder="e.g. John Doe"
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -414,7 +418,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -427,7 +431,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
                   placeholder="+84 901 234 567"
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
             </div>
@@ -439,9 +443,6 @@ export const SubmitConversionRequestPage: React.FC = () => {
           <div className="space-y-5">
             <div className="border-b border-[#E2E8F0] pb-3">
               <h2 className="text-base font-bold text-[#0F172A]">Project Definition & Scope</h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Define the modernization pipeline, legacy origin, and estimated complexity.
-              </p>
             </div>
 
             <div className="space-y-4">
@@ -454,7 +455,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                   placeholder="e.g. Core Banking Loan Servicing System"
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -467,7 +468,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   value={projectDescription}
                   onChange={(e) => setProjectDescription(e.target.value)}
                   placeholder="Provide background context on the legacy system and modernization drivers..."
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -479,7 +480,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   <select
                     value={pipeline}
                     onChange={(e) => setPipeline(e.target.value as any)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                   >
                     <option value="BMS_DSPF_TO_FRONTEND">IBM BMS / DSPF to React 19 + Tailwind CSS</option>
                     <option value="COBOL_TO_JAVA">Micro Focus / IBM COBOL to Java  Spring Boot</option>
@@ -495,7 +496,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                     type="text"
                     value={businessDomain}
                     onChange={(e) => setBusinessDomain(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                   />
                 </div>
 
@@ -507,7 +508,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                     type="text"
                     value={sourceTechnology}
                     onChange={(e) => setSourceTechnology(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                   />
                 </div>
 
@@ -519,7 +520,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                     type="text"
                     value={targetArchitecture}
                     onChange={(e) => setTargetArchitecture(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                   />
                 </div>
 
@@ -527,12 +528,14 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Estimated Screen Count <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="number"
+                  <NumericInput
+                    integer
                     min={1}
+                    required
+                    validateOnBlur
                     value={estimatedScreens}
-                    onChange={(e) => setEstimatedScreens(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                    onValueChange={setEstimatedScreens}
+                    className="text-xs border-[#CBD5E1] rounded-lg text-[#0F172A]"
                   />
                 </div>
 
@@ -540,12 +543,13 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Estimated Programs / Copybooks
                   </label>
-                  <input
-                    type="number"
+                  <NumericInput
+                    integer
                     min={0}
+                    validateOnBlur
                     value={estimatedPrograms}
-                    onChange={(e) => setEstimatedPrograms(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                    onValueChange={setEstimatedPrograms}
+                    className="text-xs border-[#CBD5E1] rounded-lg text-[#0F172A]"
                   />
                 </div>
               </div>
@@ -660,7 +664,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   rows={3}
                   value={specialInstructions}
                   onChange={(e) => setSpecialInstructions(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -672,7 +676,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   rows={3}
                   value={expectedDeliverables}
                   onChange={(e) => setExpectedDeliverables(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -680,13 +684,15 @@ export const SubmitConversionRequestPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Preferred Modernization Timeline (Weeks)
                 </label>
-                <input
-                  type="number"
+                <NumericInput
+                  integer
                   min={1}
                   max={52}
+                  required
+                  validateOnBlur
                   value={preferredTimelineWeeks}
-                  onChange={(e) => setPreferredTimelineWeeks(Number(e.target.value))}
-                  className="w-48 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  onValueChange={setPreferredTimelineWeeks}
+                  className="w-48 text-xs border-[#CBD5E1] rounded-lg text-[#0F172A]"
                 />
               </div>
             </div>
@@ -765,7 +771,7 @@ export const SubmitConversionRequestPage: React.FC = () => {
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors cursor-pointer"
             >
               <span>Continue</span>
               <ArrowRight className="w-3.5 h-3.5" />

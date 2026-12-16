@@ -105,7 +105,7 @@ export const dataMigrationService = {
   importToPostgres(projectId: string, target: PostgresTargetInput) {
     return apiClient.post<{
       importedAt: string;
-      results: { tableName: string; loadedRows: number; totalRowsInTable: number; conflictMode: DuplicatePolicy }[];
+      results: { tableName: string; loadedRows: number; skippedRows?: number; totalRowsInTable: number; conflictMode: DuplicatePolicy }[];
     }>(`/projects/${projectId}/data-migration/import`, target);
   },
 

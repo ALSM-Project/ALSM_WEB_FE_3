@@ -48,7 +48,7 @@ export const Modal: React.FC<ModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidths[maxWidth]} bg-white border border-[#D9E2EC] rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_rgba(9,30,66,0.15)] overflow-hidden flex flex-col max-h-[90vh] my-auto animate-scaleUp`}
+        className={`w-full ${maxWidths[maxWidth]} max-w-[calc(100vw-1.5rem)] bg-white border border-[#D9E2EC] rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_rgba(9,30,66,0.15)] overflow-hidden flex flex-col max-h-[90dvh] my-auto animate-scaleUp`}
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -58,7 +58,7 @@ export const Modal: React.FC<ModalProps> = ({
             <h3 className="text-base sm:text-lg font-bold text-[#091E42] tracking-tight min-w-0">{title}</h3>
             <button
               onClick={onClose}
-              className="text-[#42526E] hover:text-[#091E42] p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+              className="text-[#42526E] hover:text-link-hover p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
               aria-label="Close modal"
             >
               <X className="w-5 h-5" />

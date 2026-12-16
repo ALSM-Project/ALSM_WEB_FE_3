@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Filter, Layers, ArrowRight, FolderKanban, Trash2, Pencil } from 'lucide-react';
+import { Plus, Search, Layers, ArrowRight, FolderKanban, Trash2, Pencil } from 'lucide-react';
 import { ROUTES } from '@/shared/constants/routes';
 import { StatusBadge, Button, PageHeader } from '@/shared/ui';
+import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { CreateProjectModal } from '../components/CreateProjectModal';
 import { EditProjectModal } from '../components/EditProjectModal';
 import { projectService } from '../services/project.service';
@@ -79,7 +80,7 @@ export const ProjectsListPage: React.FC = () => {
         actions={
           <Button
             onClick={() => setIsCreateModalOpen(true)}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white font-bold text-xs shadow-xs space-x-1.5 shrink-0"
+            className="bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-xs space-x-1.5 shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Create Project</span>
@@ -88,37 +89,39 @@ export const ProjectsListPage: React.FC = () => {
       />
 
       {/* Filters and Search Bar */}
-      <div className="bg-white border border-[#D9E2EC] rounded-xl p-4 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="relative flex-1 w-full">
+      <FilterToolbar
+        compactBelow={720}
+        hasActiveFilters={Boolean(searchQuery || filterType !== 'ALL')}
+        onResetFilters={() => {
+          setSearchQuery('');
+          setFilterType('ALL');
+        }}
+        className="mb-0"
+      >
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
           <input
             type="text"
             placeholder="Search projects by name, legacy system type..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-8 pl-10 pr-4 py-0 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#244A70] transition-colors"
+            className="w-full h-8 pl-10 pr-4 py-0 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-focus transition-colors"
           />
         </div>
 
-        <div className="flex items-center space-x-2 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-slate-500" />
-          <span className="text-xs font-semibold text-[#42526E]">Type:</span>
-          {['ALL', 'BMS', 'COBOL'].map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setFilterType(t)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                filterType === t
-                  ? 'bg-[#244A70] text-white'
-                  : 'bg-[#F7F9FC] text-[#42526E] hover:bg-slate-200 border border-[#D9E2EC]'
-              }`}
-            >
-              {t === 'BMS' ? 'BMS / DSPF' : t}
-            </button>
-          ))}
-        </div>
-      </div>
+        <ResponsiveOptionFilter
+          label="Type"
+          ariaLabel="Project legacy type filter"
+          collapseBelow={720}
+          value={filterType}
+          onChange={(t) => setFilterType(t)}
+          options={[
+            { value: 'ALL', label: 'ALL', dropdownLabel: 'All types' },
+            { value: 'BMS', label: 'BMS / DSPF' },
+            { value: 'COBOL', label: 'COBOL' },
+          ]}
+        />
+      </FilterToolbar>
 
       {loadError && (
         <div className="bg-[#FEF3F2] border border-[#FECDCA] text-[#D92D20] px-4 py-3 rounded-xl text-xs font-medium">
@@ -139,7 +142,7 @@ export const ProjectsListPage: React.FC = () => {
             <div
               key={p.id}
               onClick={() => openProject(p)}
-              className="bg-white border border-[#D9E2EC] hover:border-[#244A70] rounded-xl p-6 shadow-2xs hover:shadow-md transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-6 cursor-pointer group"
+              className="bg-white border border-[#D9E2EC] hover:border-brand-accent rounded-xl p-6 shadow-2xs hover:shadow-md transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-6 cursor-pointer group"
             >
               <div className="space-y-2 max-w-2xl">
                 <div className="flex items-center space-x-3">
@@ -176,7 +179,7 @@ export const ProjectsListPage: React.FC = () => {
                     e.stopPropagation();
                     openProject(p);
                   }}
-                  className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold space-x-1.5 shadow-2xs"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold space-x-1.5 shadow-2xs"
                 >
                   <span>Open Workspace</span>
                   <ArrowRight className="w-4 h-4" />
@@ -191,7 +194,7 @@ export const ProjectsListPage: React.FC = () => {
                       navigate(`/projects/${p.id}`);
                     }
                   }}
-                  className="p-2 border border-[#D9E2EC] text-[#42526E] hover:text-[#244A70] hover:bg-[#F0F4F8] hover:border-[#244A70] transition-colors rounded-xl text-xs font-semibold flex items-center gap-1 px-3"
+                  className="p-2 border border-[#D9E2EC] text-[#42526E] hover:text-link-hover hover:bg-[#F0F4F8] hover:border-brand-accent transition-colors rounded-xl text-xs font-semibold flex items-center gap-1 px-3"
                   title="Project Overview & Modernization Workflow"
                 >
                   <span>Details</span>
@@ -203,7 +206,7 @@ export const ProjectsListPage: React.FC = () => {
                     e.stopPropagation();
                     setEditingProject(p);
                   }}
-                  className="p-2 border border-[#D9E2EC] text-slate-500 hover:text-[#244A70] hover:bg-[#F0F4F8] hover:border-[#244A70] transition-colors rounded-xl"
+                  className="p-2 border border-[#D9E2EC] text-slate-500 hover:text-link-hover hover:bg-[#F0F4F8] hover:border-brand-accent transition-colors rounded-xl"
                   title="Edit Project"
                 >
                   <Pencil className="w-4 h-4" />
@@ -238,7 +241,7 @@ export const ProjectsListPage: React.FC = () => {
             </p>
             <Button
               onClick={() => setIsCreateModalOpen(true)}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold space-x-1.5"
+              className="bg-primary hover:bg-primary-hover text-white text-xs font-bold space-x-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Create Project</span>

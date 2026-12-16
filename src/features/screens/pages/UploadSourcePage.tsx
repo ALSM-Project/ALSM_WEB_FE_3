@@ -274,7 +274,7 @@ export const UploadSourcePage: React.FC = () => {
 
       if (candidateFiles.length === 0) {
         setUploadError(
-          `No valid source files found among ${files.length} selected file(s). Accepted extensions: ${acceptedExtensions.join(', ')}. Tip: Select the directory containing your source code (e.g., ${isProgramProject ? 'app/cbl, app/cpy' : 'app/bms'}).`,
+          `No supported files found. Choose a folder with ${acceptedExtensions.join(', ')} files.`,
         );
         return;
       }
@@ -318,10 +318,13 @@ export const UploadSourcePage: React.FC = () => {
         (file) => !acceptedExtensions.some((ext) => file.name.toLowerCase().endsWith(ext)),
       );
       if (invalidFile) {
+        const isOtherSource = isProgramProject
+          ? /\.(bms|dspf)$/i.test(invalidFile.name)
+          : /\.(cbl|cob|cpy|rpg|rpgle)$/i.test(invalidFile.name);
         setUploadError(
-          isProgramProject
-            ? 'Cannot upload BMS/DSPF screens to a COBOL → Java project. Please create a "BMS / DSPF → React" project to convert screen files.'
-            : 'Cannot upload COBOL/RPG programs to a BMS/DSPF → React project. Please create a "COBOL → Java" project to convert COBOL files.',
+          isOtherSource
+            ? `Use a ${isProgramProject ? 'BMS/DSPF → React' : 'COBOL → Java'} project for ${invalidFile.name}.`
+            : `${invalidFile.name} is unsupported. Choose ${acceptedExtensions.join(', ')} files.`,
         );
         return;
       }
@@ -512,8 +515,8 @@ export const UploadSourcePage: React.FC = () => {
             {isDirectFilesPage
               ? 'Project Files'
               : isProgramProject
-              ? 'Upload COBOL Source Files'
-              : 'Upload Screen Maps'}
+              ? 'Upload COBOL sources'
+              : 'Upload screen maps'}
           </h1>
       
         </div>
@@ -537,6 +540,7 @@ export const UploadSourcePage: React.FC = () => {
           )}
 
           <Button
+            variant="outline"
             onClick={() => {
               if (!isProgramProject) {
                 navigate(ROUTES.PROJECTS.SCREENS(activeProjectId));
@@ -546,9 +550,9 @@ export const UploadSourcePage: React.FC = () => {
               const stageQuery = savedStage ? `&stage=${savedStage.toLowerCase()}` : '';
               navigate(`${ROUTES.PROJECTS.SCREENS(activeProjectId)}?tab=programs${stageQuery}`);
             }}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-1.5 text-xs font-bold shadow-xs cursor-pointer"
+            className="space-x-1.5 text-xs font-semibold"
           >
-            <span>Proceed to {activeTab === 'screens' ? 'Screens List' : 'Programs List'}</span>
+            <span>{activeTab === 'screens' ? 'View screens' : 'View programs'}</span>
             <ArrowRight className="w-4 h-4" />
           </Button>
         </div>
@@ -614,48 +618,46 @@ export const UploadSourcePage: React.FC = () => {
         </div>
         <div className="mt-4">
           <span className="text-base font-bold text-slate-900 block group-hover:text-brand-600 transition-colors">
-            {isProgramProject
-              ? 'Upload COBOL Project Folder, Files, or ZIP Archive'
-              : 'Upload BMS/DSPF Screen Maps, Folder, or ZIP Archive'}
+            {isProgramProject ? 'COBOL sources' : 'Screen maps'}
           </span>
           <p className="text-xs text-slate-500 mt-1">
-            Drag & drop your folder, files, or ZIP archive here, or select using the buttons below
+            Drop files, a folder or a ZIP here.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 mt-3">
             <button
               type="button"
-              onClick={() => folderInputRef.current?.click()}
-              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg border border-[#244A70] bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg border border-[#244A70] bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
             >
-              <FolderUp className="w-4 h-4 text-white" />
-              <span>{isProgramProject ? 'Select Entire COBOL Folder' : 'Select Entire BMS Folder'}</span>
+              <FileText className="w-4 h-4" />
+              <span>Select files</span>
             </button>
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => folderInputRef.current?.click()}
               className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer shadow-xs"
             >
-              <FileText className="w-4 h-4 text-slate-600" />
-              <span>Select Files or ZIP Archive</span>
+              <FolderUp className="w-4 h-4 text-slate-600" />
+              <span>Select folder</span>
             </button>
           </div>
         </div>
         <p className="text-xs text-slate-500 mt-4">
           {isProgramProject
-            ? 'Accepted Category A Source: COBOL programs (.cbl, .cob), copybooks (.cpy), or a .zip archive (max 50MB/file). Subfolders and duplicates are auto-handled.'
-            : 'Accepted: Screen map files (.bms, .dspf), application folder, or a .zip archive (max 50MB/file).'}
+            ? '.cbl, .cob, .cpy, .zip · Max 50 MB per file'
+            : '.bms, .dspf, .zip · Max 50 MB per file'}
         </p>
 
         {isProgramProject && activeProjectId && (
           <div className="mt-4 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-600">
             <span>
-              <strong>Optional Data Ingestion:</strong> Extracted legacy datasets (<code>.txt</code>, <code>.dat</code>, <code>.csv</code>) can be configured independently without blocking source conversion.
+              Optional data migration
             </span>
             <Link
               to={ROUTES.PROJECTS.DATA_MIGRATION(activeProjectId)}
-              className="font-bold text-[#244A70] underline hover:text-[#1B3856]"
+              className="font-bold text-link underline hover:text-link-hover"
             >
-              Configure Data Migration
+              Open data migration
             </Link>
           </div>
         )}
@@ -665,7 +667,7 @@ export const UploadSourcePage: React.FC = () => {
       <Modal
         isOpen={pendingUploadFiles !== null}
         onClose={() => !isUploading && setPendingUploadFiles(null)}
-        title="Confirm Source Upload"
+        title="Confirm upload"
         maxWidth="lg"
       >
         <div className="space-y-4">
@@ -676,25 +678,26 @@ export const UploadSourcePage: React.FC = () => {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-[#17263A]">
                 {pendingUploadFiles?.length === 1 && pendingUploadFiles[0].name.toLowerCase().endsWith('.zip')
-                  ? `ZIP Archive Ready to Upload: ${pendingUploadFiles[0].name}`
-                  : `Ready to upload ${pendingUploadFiles?.length} ${isProgramProject ? 'files (programs & copybooks)' : 'screens'}`}
+                  ? pendingUploadFiles[0].name
+                  : `${pendingUploadFiles?.length ?? 0} files selected`}
               </p>
               <p className="text-xs text-[#8491A3] mt-0.5">
-                Target Project: <span className="font-semibold text-[#17263A]">{project?.name}</span> ({isProgramProject ? 'COBOL → Java Modernization' : 'BMS/DSPF → React Modernization'})
+                Project: <span className="font-semibold text-[#17263A]">{project?.name}</span>
               </p>
               {uploadStats && uploadStats.ignored > 0 && (
                 <div className="mt-2.5 text-xs text-[#244A70] bg-[#EEF1F6] px-3 py-1.5 rounded-lg border border-[#DCE3EC] flex items-center space-x-2 font-medium">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Auto-filtered: <strong className="text-[#17263A]">{pendingUploadFiles?.length}</strong> valid {isProgramProject ? 'COBOL' : 'BMS/DSPF'} files selected ({uploadStats.ignored} non-source assets ignored).
+                    {uploadStats.ignored} {uploadStats.ignored === 1 ? 'file skipped' : 'files skipped'}
                   </span>
                 </div>
               )}
-              {pendingUploadFiles?.length === 1 && pendingUploadFiles[0].name.toLowerCase().endsWith('.zip') && (
+              {pendingUploadFiles?.some((file) => file.name.toLowerCase().endsWith('.zip')) && (
                 <p className="text-xs text-[#244A70] mt-2 font-medium bg-[#EEF1F6] p-2.5 rounded-lg border border-[#DCE3EC]">
                   {isProgramProject
-                    ? 'ALSM will automatically extract this ZIP archive, flatten subfolders (e.g. cbl/ and cpy/), and index all COBOL programs and copybooks into your modernization pipeline.'
-                    : 'ALSM will automatically extract this ZIP archive and index all screen map files (.bms, .dspf) into your modernization pipeline.'}
+                    ? 'Programs and copybooks will be indexed from the ZIP.'
+                    : 'BMS and DSPF screen maps will be indexed from the ZIP.'}
+                  {isProgramProject && <span className="block">Subfolders are scanned. Duplicates are handled automatically.</span>}
                 </p>
               )}
             </div>
@@ -734,13 +737,13 @@ export const UploadSourcePage: React.FC = () => {
               <Button
                 onClick={confirmPendingUpload}
                 isLoading={isUploading}
-                className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold space-x-1.5 shadow-xs"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold space-x-1.5 shadow-xs"
               >
                 <UploadCloud className="w-4 h-4" />
                 <span>
                   {pendingUploadFiles?.length === 1 && pendingUploadFiles[0].name.toLowerCase().endsWith('.zip')
-                    ? 'Extract & Upload Archive'
-                    : `Upload ${pendingUploadFiles?.length} Files`}
+                    ? 'Upload ZIP'
+                    : `Upload ${pendingUploadFiles?.length} ${pendingUploadFiles?.length === 1 ? 'file' : 'files'}`}
                 </span>
               </Button>
             </div>
@@ -749,7 +752,7 @@ export const UploadSourcePage: React.FC = () => {
       </Modal>
 
       {uploadError && (
-        <div className="bg-rose-50 border border-rose-200 p-4 rounded-xl text-rose-700 text-xs font-medium flex items-center justify-between gap-3">
+        <div role="alert" className="bg-rose-50 border border-rose-200 p-4 rounded-xl text-rose-700 text-xs font-medium flex items-center justify-between gap-3">
           <div className="flex items-start space-x-3">
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
             <span>{uploadError}</span>
@@ -779,9 +782,10 @@ export const UploadSourcePage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCancelRemainingUploads}
-                className="text-rose-600 hover:text-rose-700 font-semibold underline cursor-pointer"
+                aria-label="Cancel remaining uploads"
+                className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer"
               >
-                Cancel Remaining Uploads
+                Cancel
               </button>
             </div>
           </div>
@@ -822,21 +826,14 @@ export const UploadSourcePage: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto p-3 sm:p-4">
-          <table className="w-full min-w-[850px] text-left text-xs table-fixed">
-            <colgroup>
-              <col className="w-[30%]" />
-              <col className="w-[12%]" />
-              <col className="w-[20%]" />
-              <col className="w-[14%]" />
-              <col className="w-[24%]" />
-            </colgroup>
+          <table className="w-full text-left text-xs">
             <thead className="text-slate-600 font-bold uppercase tracking-wider text-xs border-b border-[#D9E2EC]">
               <tr>
-                <th className="py-3.5 px-4">FILE NAME</th>
-                <th className="py-3.5 px-4">SIZE</th>
-                <th className="py-3.5 px-4">UPLOADED</th>
-                <th className="py-3.5 px-4">STATUS</th>
-                <th className="py-3.5 px-4 text-center">ACTIONS</th>
+                <th className="py-3 px-2.5 xl:px-4">FILE NAME</th>
+                <th className="hidden lg:table-cell py-3 px-2.5 xl:px-4">SIZE</th>
+                <th className="hidden xl:table-cell py-3 px-2.5 xl:px-4">UPLOADED</th>
+                <th className="py-3 px-2.5 xl:px-4">STATUS</th>
+                <th className="py-3 px-2.5 xl:px-4 text-center">ACTIONS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5EAF0]">
@@ -857,26 +854,31 @@ export const UploadSourcePage: React.FC = () => {
                   }}
                   className="hover:bg-blue-50/50 transition-colors cursor-pointer group"
                 >
-                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#091E42]">
-                    <div className="flex items-center space-x-2.5 min-w-0">
+                  <td className="py-3 px-2.5 xl:px-4 font-mono text-xs font-bold text-[#091E42]">
+                    <div className="flex items-center space-x-2 min-w-0">
                       <FileText className="w-4 h-4 text-[#0652CC] flex-shrink-0" />
-                      <span className="group-hover:text-[#0652CC] group-hover:underline truncate">
-                        {file.fileName}
-                      </span>
+                      <div className="min-w-0">
+                        <span className="group-hover:text-[#0652CC] group-hover:underline truncate block">
+                          {file.fileName}
+                        </span>
+                        <span className="lg:hidden text-[10px] font-normal text-slate-500 block">
+                          {file.sizeKb} KB
+                        </span>
+                      </div>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-slate-600 font-mono">{file.sizeKb} KB</td>
-                  <td className="py-3.5 px-4 text-slate-600 truncate">{file.uploadedAt}</td>
-                  <td className="py-3.5 px-4">
+                  <td className="hidden lg:table-cell py-3 px-2.5 xl:px-4 text-slate-600 font-mono whitespace-nowrap">{file.sizeKb} KB</td>
+                  <td className="hidden xl:table-cell py-3 px-2.5 xl:px-4 text-slate-600 truncate whitespace-nowrap">{file.uploadedAt}</td>
+                  <td className="py-3 px-2.5 xl:px-4 whitespace-nowrap">
                     <StatusBadge status={file.status} />
                   </td>
-                  <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                  <td className="py-3 px-2.5 xl:px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-center space-x-1.5 shrink-0 whitespace-nowrap">
                       {file.screenId && (
                         <>
                           <Link
                             to={ROUTES.PROJECTS.MAPPING(activeProjectId, file.screenId)}
-                            className="inline-flex items-center space-x-1 text-xs text-[#42526E] font-semibold hover:text-[#0652CC] hover:bg-slate-100 px-2.5 py-1 rounded-md transition-colors"
+                            className="inline-flex items-center space-x-1 text-xs text-[#42526E] font-semibold hover:text-link-hover hover:bg-slate-100 px-2.5 py-1 rounded-md transition-colors"
                             title="Inspect Field Mapping"
                           >
                             <Code2 className="w-3.5 h-3.5" />
@@ -885,7 +887,7 @@ export const UploadSourcePage: React.FC = () => {
 
                           <Link
                             to={ROUTES.PROJECTS.CONVERT(activeProjectId, file.screenId)}
-                            className="inline-flex items-center space-x-1 text-xs text-[#0652CC] font-semibold hover:bg-blue-100 bg-[#E8F1FF] px-2.5 py-1 rounded-md transition-colors"
+                            className="inline-flex items-center space-x-1 text-xs text-link font-semibold hover:bg-blue-100 bg-[#E8F1FF] px-2.5 py-1 rounded-md transition-colors"
                             title="Run Conversion Algorithm"
                           >
                             <Play className="w-3.5 h-3.5" />
@@ -957,7 +959,7 @@ export const UploadSourcePage: React.FC = () => {
                   onClick={() => setCurrentPage(pageNum)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
                     effectivePage === pageNum
-                      ? 'bg-[#0652CC] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'bg-white border border-[#D9E2EC] text-[#42526E] hover:bg-slate-50'
                   }`}
                 >
@@ -978,9 +980,9 @@ export const UploadSourcePage: React.FC = () => {
         </div>
 
       {readyCount > 0 && (
-        <div className="bg-[#ECFDF3] border border-[#ABEFC6] p-4 rounded-xl flex items-center justify-between text-xs text-[#079455] font-medium">
+        <div className="bg-[#ECFDF3] border border-[#ABEFC6] p-4 rounded-xl flex items-center justify-between text-xs text-[#065F46] font-medium">
           <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
+            <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-[#067647]" />
             <span>
               You're ready to start conversion — {readyCount} file{readyCount === 1 ? '' : 's'} ready.
               Use the Convert action on a row, or proceed to the screens list below.

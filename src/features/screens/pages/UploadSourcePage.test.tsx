@@ -47,7 +47,7 @@ describe('UploadSourcePage - real upload error surfacing', () => {
     );
 
     renderPage();
-    await screen.findByText(/Proceed to Programs List/i);
+    await screen.findByText(/View programs/i);
 
     const fileInput = document.getElementById('file-upload') as HTMLInputElement;
     const file = new File(['content'], 'COACTUP.CPY', { type: 'text/plain' });
@@ -62,7 +62,7 @@ describe('UploadSourcePage - real upload error surfacing', () => {
     mocks.uploadSource.mockRejectedValueOnce(new Error('Duplicate file name conflict.'));
 
     renderPage();
-    await screen.findByText(/Proceed to Programs List/i);
+    await screen.findByText(/View programs/i);
 
     const fileInput = document.getElementById('file-upload') as HTMLInputElement;
     fireEvent.change(fileInput, {
@@ -93,7 +93,7 @@ describe('UploadSourcePage - real upload error surfacing', () => {
     });
 
     renderPage();
-    await screen.findByText(/Proceed to Screens List/i);
+    await screen.findByText(/View screens/i);
 
     const fileInput = document.getElementById('file-upload') as HTMLInputElement;
     fireEvent.change(fileInput, {
@@ -102,7 +102,7 @@ describe('UploadSourcePage - real upload error surfacing', () => {
 
     expect(
       await screen.findByText(
-        'Cannot upload COBOL/RPG programs to a BMS/DSPF → React project. Please create a "COBOL → Java" project to convert COBOL files.',
+        'Use a COBOL → Java project for PROGRAM.cbl.',
       ),
     ).toBeInTheDocument();
     expect(mocks.uploadSource).not.toHaveBeenCalled();
@@ -138,7 +138,7 @@ describe('UploadSourcePage - loaded files adapted to project type', () => {
     expect(await screen.findByText('MODEL01.cbl')).toBeInTheDocument();
     expect(screen.getByText('PAYROLL.rpg')).toBeInTheDocument();
     expect(screen.queryByText('LOGIN.bms')).not.toBeInTheDocument();
-    expect(await screen.findByText(/Proceed to Programs List/i)).toBeInTheDocument();
+    expect(await screen.findByText(/View programs/i)).toBeInTheDocument();
   });
 
   it('keeps BMS and DSPF screens for BMS project', async () => {
@@ -149,7 +149,7 @@ describe('UploadSourcePage - loaded files adapted to project type', () => {
 
     expect(await screen.findByText('LOGIN.bms')).toBeInTheDocument();
     expect(screen.queryByText('MODEL01.cbl')).not.toBeInTheDocument();
-    expect(await screen.findByText(/Proceed to Screens List/i)).toBeInTheDocument();
+    expect(await screen.findByText(/View screens/i)).toBeInTheDocument();
   });
 
   it('allows selecting and uploading a .zip archive in a COBOL project', async () => {
@@ -165,7 +165,7 @@ describe('UploadSourcePage - loaded files adapted to project type', () => {
     });
 
     renderPage();
-    await screen.findByText(/Proceed to Programs List/i);
+    await screen.findByText(/View programs/i);
 
     const fileInput = document.getElementById('file-upload') as HTMLInputElement;
     const zipFile = new File(['PK...cobol'], 'cobol_bundle.zip', { type: 'application/zip' });
@@ -183,19 +183,19 @@ describe('UploadSourcePage - loaded files adapted to project type', () => {
     expect(await screen.findByText('CALC.cbl')).toBeInTheDocument();
   });
 
-  it('triggers file-upload when the Select Files or ZIP Archive button is clicked in a COBOL project', async () => {
+  it('triggers file-upload when the Select files button is clicked in a COBOL project', async () => {
     mocks.getScreens.mockResolvedValue([]);
     mocks.getProjectById.mockResolvedValue({ id: 'proj-acme', name: 'Cobol App', conversionType: 'COBOL_TO_JAVA' });
 
     renderPage();
-    await screen.findByText(/Proceed to Programs List/i);
+    await screen.findByText(/View programs/i);
 
     const fileInput = document.getElementById('file-upload') as HTMLInputElement;
     const folderInput = document.getElementById('folder-upload') as HTMLInputElement;
     const fileClickSpy = vi.spyOn(fileInput, 'click');
     const folderClickSpy = vi.spyOn(folderInput, 'click');
 
-    fireEvent.click(screen.getByRole('button', { name: /Select Files or ZIP Archive/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Select files/i }));
 
     expect(fileClickSpy).toHaveBeenCalled();
     expect(folderClickSpy).not.toHaveBeenCalled();

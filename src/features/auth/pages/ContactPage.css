@@ -238,7 +238,7 @@
 }
 
 .alsm-contact-input:focus {
-  border-color: #0652CC;
+  border-color: var(--brand-accent);
   box-shadow: 0 0 0 3px rgba(6, 82, 204, 0.12);
 }
 

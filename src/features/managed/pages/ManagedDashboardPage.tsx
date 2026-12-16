@@ -375,12 +375,7 @@ export const ManagedDashboardPage: React.FC = () => {
       {/* ─── 1. DASHBOARD HEADER ────────────────────────────────────────────── */}
       <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D9488] bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0D9488]" />
-              <span>{organizationName}</span>
-            </span>
-          </div>
+          <p className="text-xs font-medium text-slate-600">{organizationName}</p>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]">
             Workspace Dashboard
           </h1>
@@ -400,7 +395,7 @@ export const ManagedDashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#244A70] hover:bg-[#1B3856] rounded-lg transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Create Project</span>
@@ -410,13 +405,12 @@ export const ManagedDashboardPage: React.FC = () => {
 
       {/* ─── 2. PROJECT OVERVIEW KPI CARDS ──────────────────────────────────── */}
       <section aria-label="Project Overview" className="w-full">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {/* Total Projects */}
           <button
             type="button"
             onClick={() => navigate(ROUTES.PROJECTS.LIST)}
-            className="bg-white border border-[#E2E8F0] hover:border-[#93C5FD] hover:shadow-xs text-left rounded-xl p-4 sm:p-5 transition-all duration-150 flex items-center justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
-            title="Click to view all projects"
+            className="bg-white border border-[#E2E8F0] hover:border-[#93C5FD] hover:shadow-xs text-left rounded-xl p-4 sm:p-5 transition-all duration-150 flex items-center justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/20"
             aria-label={`Total Projects: ${totalProjects}`}
           >
             <div>
@@ -425,17 +419,16 @@ export const ManagedDashboardPage: React.FC = () => {
                 {totalProjects}
               </span>
             </div>
-            <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE]/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <FolderKanban className="w-4 h-4" />
-            </div>
+            <span className="shrink-0 text-slate-500">
+              <FolderKanban className="w-4 h-4" aria-hidden="true" />
+            </span>
           </button>
 
           {/* In Progress */}
           <button
             type="button"
             onClick={() => navigate(`${ROUTES.PROJECTS.LIST}?status=ACTIVE`)}
-            className="bg-white border border-[#E2E8F0] hover:border-sky-300 hover:shadow-xs text-left rounded-xl p-4 sm:p-5 transition-all duration-150 flex items-center justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-            title="Click to view in-progress projects"
+            className="bg-white border border-[#E2E8F0] hover:border-sky-300 hover:shadow-xs text-left rounded-xl p-4 sm:p-5 transition-all duration-150 flex items-center justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/20"
             aria-label={`In Progress Projects: ${inProgressCount}`}
           >
             <div>
@@ -444,9 +437,9 @@ export const ManagedDashboardPage: React.FC = () => {
                 {inProgressCount}
               </span>
             </div>
-            <div className="w-9 h-9 rounded-lg bg-sky-50 text-sky-700 border border-sky-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Clock className="w-4 h-4" />
-            </div>
+            <span className="shrink-0 text-slate-500">
+              <Clock className="w-4 h-4" aria-hidden="true" />
+            </span>
           </button>
 
           {/* Completed */}
@@ -454,7 +447,6 @@ export const ManagedDashboardPage: React.FC = () => {
             type="button"
             onClick={() => navigate(`${ROUTES.PROJECTS.LIST}?status=COMPLETED`)}
             className="bg-white border border-[#E2E8F0] hover:border-emerald-300 hover:shadow-xs text-left rounded-xl p-4 sm:p-5 transition-all duration-150 flex items-center justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            title="Click to view completed projects"
             aria-label={`Completed Projects: ${completedCount}`}
           >
             <div>
@@ -463,9 +455,9 @@ export const ManagedDashboardPage: React.FC = () => {
                 {completedCount}
               </span>
             </div>
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
+            <span className="shrink-0 text-slate-500">
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            </span>
           </button>
 
           {/* Action Required */}
@@ -473,7 +465,6 @@ export const ManagedDashboardPage: React.FC = () => {
             type="button"
             onClick={() => navigate(`${ROUTES.PROJECTS.LIST}?filter=ACTION_REQUIRED`)}
             className="bg-white border border-[#E2E8F0] hover:border-amber-300 hover:shadow-xs text-left rounded-xl p-4 sm:p-5 transition-all duration-150 flex items-center justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500/20"
-            title="Click to view projects requiring action"
             aria-label={`Action Required: ${actionRequiredCount}`}
           >
             <div>
@@ -482,9 +473,9 @@ export const ManagedDashboardPage: React.FC = () => {
                 {actionRequiredCount}
               </span>
             </div>
-            <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 border border-amber-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <AlertCircle className="w-4 h-4" />
-            </div>
+            <span className="shrink-0 text-slate-500">
+              <AlertCircle className="w-4 h-4" aria-hidden="true" />
+            </span>
           </button>
         </div>
       </section>
@@ -498,7 +489,7 @@ export const ManagedDashboardPage: React.FC = () => {
               <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">Recent Projects</h2>
               <Link
                 to={ROUTES.PROJECTS.LIST}
-                className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] inline-flex items-center gap-1 group"
+                className="text-xs font-semibold text-link hover:text-link-hover inline-flex items-center gap-1 group"
               >
                 <span>View All Projects</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -515,7 +506,7 @@ export const ManagedDashboardPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(true)}
-                  className="mt-2 inline-flex items-center gap-1 px-3 py-1.5 bg-[#244A70] text-white text-xs font-semibold rounded-lg hover:bg-[#1B3856] transition-colors cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1 px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create Project</span>
@@ -530,7 +521,7 @@ export const ManagedDashboardPage: React.FC = () => {
                       <th className="py-3 px-4 text-left whitespace-nowrap">Conversion Type</th>
                       <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
                       <th className="py-3 px-4 text-left whitespace-nowrap">Last Updated</th>
-                      <th className="py-3 px-4 text-right whitespace-nowrap">Action</th>
+                      <th className="py-3 px-4 text-center whitespace-nowrap">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
@@ -548,11 +539,11 @@ export const ManagedDashboardPage: React.FC = () => {
                         <td className="py-3 px-4 align-middle text-left text-[#64748B] text-[11px] tabular-nums whitespace-nowrap">
                           {formatDate(p.updatedAt || p.createdAt)}
                         </td>
-                        <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => navigate(ROUTES.PROJECTS.OVERVIEW(p.id))}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] group-hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-link hover:text-link-hover group-hover:underline cursor-pointer"
                           >
                             <span>Open Project</span>
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -571,7 +562,7 @@ export const ManagedDashboardPage: React.FC = () => {
         <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
-              <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">Enterprise Contract & Service Overview</h2>
+              <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">Contract & usage</h2>
               {contractStatusInfo.badge}
             </div>
 
@@ -645,11 +636,11 @@ export const ManagedDashboardPage: React.FC = () => {
 
           {/* Footer Links */}
           <div className="pt-2 border-t border-[#F1F5F9] flex items-center gap-2 text-xs font-semibold text-[#2563EB]">
-            <Link to={ROUTES.BILLING.CONTRACTS} className="hover:underline hover:text-[#1D4ED8]">
+            <Link to={ROUTES.BILLING.CONTRACTS} className="hover:underline hover:text-link-hover">
               View Contract
             </Link>
             <span className="text-[#CBD5E1]">•</span>
-            <Link to={ROUTES.BILLING.USAGE} className="hover:underline hover:text-[#1D4ED8]">
+            <Link to={ROUTES.BILLING.USAGE} className="hover:underline hover:text-link-hover">
               View Usage
             </Link>
           </div>
@@ -693,7 +684,7 @@ export const ManagedDashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={item.onAction}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-link hover:text-link-hover hover:underline shrink-0 cursor-pointer"
                     >
                       <span>Open Project</span>
                       <ArrowRight className="w-3.5 h-3.5" />

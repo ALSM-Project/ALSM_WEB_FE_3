@@ -51,7 +51,7 @@ export const PreferencesPage: React.FC = () => {
                 <select
                   value={displayDensity}
                   onChange={(e) => setDisplayDensity(e.target.value)}
-                  className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 transition-all shadow-xs"
+                  className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                 >
                   <option value="comfortable">Comfortable (Enterprise Standard)</option>
                   <option value="compact">Compact (High-Density AST Inspector)</option>
@@ -90,7 +90,7 @@ export const PreferencesPage: React.FC = () => {
                   type="checkbox"
                   checked={emailSecurityAlerts}
                   onChange={(e) => setEmailSecurityAlerts(e.target.checked)}
-                  className="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-focus cursor-pointer"
                 />
               </label>
 
@@ -105,7 +105,7 @@ export const PreferencesPage: React.FC = () => {
                   type="checkbox"
                   checked={emailConversionAlerts}
                   onChange={(e) => setEmailConversionAlerts(e.target.checked)}
-                  className="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-focus cursor-pointer"
                 />
               </label>
 
@@ -120,7 +120,7 @@ export const PreferencesPage: React.FC = () => {
                   type="checkbox"
                   checked={emailWeeklyDigest}
                   onChange={(e) => setEmailWeeklyDigest(e.target.checked)}
-                  className="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-focus cursor-pointer"
                 />
               </label>
             </div>
@@ -142,7 +142,7 @@ export const PreferencesPage: React.FC = () => {
                   <select
                     value={defaultFramework}
                     onChange={(e) => setDefaultFramework(e.target.value as 'REACT' | 'JAVA')}
-                    className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 transition-all shadow-xs"
+                    className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                   >
                     <option value="REACT">React 19 (TypeScript)</option>
                     <option value="JAVA">Java 17 (Spring Boot)</option>
@@ -156,7 +156,7 @@ export const PreferencesPage: React.FC = () => {
                   <select
                     value={editorTheme}
                     onChange={(e) => setEditorTheme(e.target.value)}
-                    className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 transition-all shadow-xs"
+                    className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                   >
                     <option value="dark">Deep Navy (#0B132B)</option>
                     <option value="light">Clean Light (#FFFFFF)</option>
@@ -175,7 +175,7 @@ export const PreferencesPage: React.FC = () => {
                   type="checkbox"
                   checked={autoFormatCode}
                   onChange={(e) => setAutoFormatCode(e.target.checked)}
-                  className="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-focus cursor-pointer"
                 />
               </label>
             </div>
@@ -196,7 +196,7 @@ export const PreferencesPage: React.FC = () => {
                 <select
                   value={sessionTimeout}
                   onChange={(e) => setSessionTimeout(e.target.value)}
-                  className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 transition-all shadow-xs"
+                  className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                 >
                   <option value="15">15 minutes</option>
                   <option value="30">30 minutes (Recommended)</option>

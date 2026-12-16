@@ -278,8 +278,16 @@ export function getBreadcrumbsFromRoute(
       return [...baseBreadcrumb, { label: 'Bulk Convert' }];
     }
 
+    if (rest === 'data-migration') {
+      const stage = new URLSearchParams(pathname.split('?')[1]).get('stage')?.toLowerCase();
+      const workspacePath = stage === 'analyze' || stage === 'convert' || stage === 'validate'
+        ? `/projects/${projectId}/screens?stage=${stage}`
+        : `/projects/${projectId}/screens`;
+      return [baseBreadcrumb[0], { label: projectLabel, path: workspacePath }, { label: 'Data migration' }];
+    }
+
     if (rest === 'export') {
-      return [...baseBreadcrumb, { label: 'Export Code Package' }];
+      return [...baseBreadcrumb, { label: 'Export' }];
     }
 
     if (rest === 'diagnostics') {

@@ -317,11 +317,7 @@ export const ScreensListPage: React.FC = () => {
   );
 
   const handleBulkConvertClick = () => {
-    if (isProgramProject) {
-      setBulkModalOpen(true);
-    } else {
-      navigate(ROUTES.PROJECTS.BULK_CONVERT(projectId));
-    }
+    setBulkModalOpen(true);
   };
 
   const handleBulkConvertConfirm = async (selectedIds: string[]) => {
@@ -570,6 +566,7 @@ export const ScreensListPage: React.FC = () => {
               : ['upload', 'analyze', 'convert']
             : ['upload']
         }
+        skippableSteps={isProgramProject && hasConvertedProgram ? ['validate'] : []}
         onStepClick={handleWorkflowStepClick}
       />
 
@@ -586,7 +583,7 @@ export const ScreensListPage: React.FC = () => {
           <div className="flex justify-end pt-2">
             <Button
               onClick={() => updateCobolStage('CONVERT')}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer"
             >
               <span>Proceed to Convert to Java</span>
               <ArrowRight className="w-4 h-4" />
@@ -601,13 +598,12 @@ export const ScreensListPage: React.FC = () => {
           projectId={projectId}
           projectName={project?.name || 'Modernized Spring Batch Project'}
           programs={activeFullList}
-          onProceedToReview={(targetScreenId) => {
-            void navigate(
-              ROUTES.PROJECTS.REVIEW(
-                projectId,
-                targetScreenId || activeList[0]?.id || programs[0]?.id || '1',
-              ),
+          onProceedToReview={(targetScreenId, options) => {
+            const base = ROUTES.PROJECTS.REVIEW(
+              projectId,
+              targetScreenId || activeList[0]?.id || programs[0]?.id || '1',
             );
+            void navigate(options?.summary ? `${base}?view=summary` : base);
           }}
         />
       )}
@@ -616,11 +612,11 @@ export const ScreensListPage: React.FC = () => {
       {(!isProgramProject || cobolStage === 'CONVERT') && (
         <div className="space-y-6">
           {/* Metric Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <button
               type="button"
               onClick={() => handleStatusFilterChange('ALL')}
-              className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 cursor-pointer transition-colors hover:border-[#244A70] ${
+              className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 cursor-pointer transition-colors hover:border-brand-accent ${
                 statusFilter === 'ALL'
                   ? 'border-[#244A70] ring-2 ring-blue-100 bg-blue-50/20'
                   : 'border-[#D9E2EC]'
@@ -663,7 +659,7 @@ export const ScreensListPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleStatusFilterChange('PROCESSING')}
-                className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 cursor-pointer transition-colors hover:border-blue-500 ${
+                className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 cursor-pointer transition-colors hover:border-brand-muted ${
                   statusFilter === 'PROCESSING'
                     ? 'border-blue-500 ring-2 ring-blue-100 bg-blue-50/20'
                     : 'border-[#D9E2EC]'
@@ -699,10 +695,15 @@ export const ScreensListPage: React.FC = () => {
               </button>
             )}
 
-            <Link
-              to={ROUTES.PROJECTS.DIAGNOSTICS(projectId)}
-              className="bg-white border border-[#D9E2EC] p-4 rounded-xl flex items-center space-x-4 hover:border-rose-400 transition-colors cursor-pointer group"
-              title="Click to view Diagnostics & Error Logs"
+            <button
+              type="button"
+              onClick={() => handleStatusFilterChange('FAILED')}
+              className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-4 hover:border-rose-400 transition-colors cursor-pointer group ${
+                statusFilter === 'FAILED'
+                  ? 'border-rose-500 ring-2 ring-rose-100 bg-rose-50/20'
+                  : 'border-[#D9E2EC]'
+              }`}
+              title="Click to filter by Failed status"
             >
               <div className="w-11 h-11 bg-rose-50 text-rose-700 rounded-xl flex items-center justify-center shrink-0">
                 <XCircle className="w-5 h-5" />
@@ -711,7 +712,7 @@ export const ScreensListPage: React.FC = () => {
                 <p className="text-xs font-medium text-[#42526E]">Failed (Diagnostics)</p>
                 <p className="text-2xl font-extrabold text-rose-800 mt-0.5">{metrics.failed}</p>
               </div>
-            </Link>
+            </button>
           </div>
 
           {/* Filter Row */}
@@ -723,7 +724,7 @@ export const ScreensListPage: React.FC = () => {
                 placeholder={`Search ${isProgramProject ? 'COBOL programs' : 'legacy screens'} by name...`}
                 value={search}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                className="w-full h-8 pl-10 pr-4 py-0 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#244A70] text-[#091E42] placeholder-slate-400"
+                className="w-full h-8 pl-10 pr-4 py-0 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-focus text-[#091E42] placeholder-slate-600"
               />
             </div>
 
@@ -732,7 +733,7 @@ export const ScreensListPage: React.FC = () => {
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => handleStatusFilterChange(e.target.value)}
-                className="h-8 px-3 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="h-8 px-3 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 <option value="ALL">Status: All</option>
                 <option value="READY">Ready</option>
@@ -746,21 +747,14 @@ export const ScreensListPage: React.FC = () => {
 
           {/* Enterprise Data Table */}
           <div className="bg-white border border-[#D9E2EC] rounded-xl p-3 sm:p-4 overflow-x-auto">
-            <table className="w-full min-w-[950px] text-left text-xs table-fixed">
-              <colgroup>
-                <col className="w-[24%]" />
-                <col className="w-[16%]" />
-                <col className="w-[14%]" />
-                <col className="w-[18%]" />
-                <col className="w-[28%]" />
-              </colgroup>
+            <table className="w-full text-left text-xs">
               <thead className="bg-[#F8FAFC] text-slate-600 font-semibold uppercase tracking-wider text-[11px] border-b border-[#E5EAF0]">
                 <tr>
-                  <th className="py-3 px-4 text-left whitespace-nowrap">{isProgramProject ? 'PROGRAM NAME' : 'SCREEN NAME'}</th>
-                  <th className="py-3 px-4 text-left whitespace-nowrap">LEGACY SOURCE TYPE</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">STATUS</th>
-                  <th className="py-3 px-4 text-left whitespace-nowrap">LAST UPDATED</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">ACTIONS</th>
+                  <th className="py-3 px-2.5 xl:px-4 text-left whitespace-nowrap">{isProgramProject ? 'PROGRAM NAME' : 'SCREEN NAME'}</th>
+                  <th className="hidden lg:table-cell py-3 px-2.5 xl:px-4 text-left whitespace-nowrap">LEGACY SOURCE TYPE</th>
+                  <th className="py-3 px-2.5 xl:px-4 text-center whitespace-nowrap">STATUS</th>
+                  <th className="hidden xl:table-cell py-3 px-2.5 xl:px-4 text-left whitespace-nowrap">LAST UPDATED</th>
+                  <th className="py-3 px-2.5 xl:px-4 text-center whitespace-nowrap">ACTIONS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5EAF0]">
@@ -786,36 +780,49 @@ export const ScreensListPage: React.FC = () => {
                       onClick={() => navigate(ROUTES.PROJECTS.CONVERT(projectId, item.id))}
                       className="hover:bg-blue-50/50 transition-colors cursor-pointer group"
                     >
-                      {/* 1. NAME (24%) */}
-                      <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#091E42]">
-                        <div className="flex items-center space-x-2.5 min-w-0">
+                      {/* 1. NAME */}
+                      <td className="py-3 px-2.5 xl:px-4 font-mono text-xs font-bold text-[#091E42]">
+                        <div className="flex items-center space-x-2 min-w-0">
                           <FileCode className="w-4 h-4 text-[#244A70] flex-shrink-0" />
-                          <span className="group-hover:text-[#244A70] group-hover:underline truncate">
-                            {item.name}
-                          </span>
+                          <div className="min-w-0">
+                            <span className="group-hover:text-[#244A70] group-hover:underline truncate block">
+                              {item.name}
+                            </span>
+                            <span className="lg:hidden text-[10px] font-normal text-slate-500 block">
+                              {item.sourceType ?? (isProgramProject ? 'COBOL' : 'BMS/DSPF')}
+                            </span>
+                          </div>
                         </div>
                       </td>
 
-                      {/* 2. LEGACY SOURCE TYPE (16%) */}
-                      <td className="py-3.5 px-4 text-xs font-semibold text-[#42526E] font-mono truncate">
+                      {/* 2. LEGACY SOURCE TYPE */}
+                      <td className="hidden lg:table-cell py-3 px-2.5 xl:px-4 text-xs font-semibold text-[#42526E] font-mono truncate">
                         {item.sourceType ?? (isProgramProject ? 'COBOL' : 'BMS/DSPF')}
                       </td>
 
-                      {/* 3. STATUS (14%) */}
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      {/* 3. STATUS */}
+                      <td className="py-3 px-2.5 xl:px-4 align-middle text-center whitespace-nowrap">
                         <StatusBadge status={item.status} />
                       </td>
 
-                      {/* 4. LAST UPDATED (18%) */}
-                      <td className="py-3 px-4 align-middle text-left text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                      {/* 4. LAST UPDATED */}
+                      <td className="hidden xl:table-cell py-3 px-2.5 xl:px-4 align-middle text-left text-xs text-slate-500 tabular-nums whitespace-nowrap">
                         {item.lastUpdated}
                       </td>
 
-                      {/* 5. ACTIONS (28%) */}
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end space-x-1.5 shrink-0 whitespace-nowrap">
+                      {/* 5. ACTIONS */}
+                      <td className="py-3 px-2.5 xl:px-4 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center space-x-1.5 shrink-0 whitespace-nowrap">
                           {item.status === 'Failed' ? (
                             <>
+                              <Link
+                                to={ROUTES.PROJECTS.CONVERT(projectId, item.id)}
+                                className="inline-flex items-center space-x-1 text-xs text-link font-semibold hover:bg-blue-100 bg-[#E8F1FF] px-2.5 py-1 rounded-md transition-colors"
+                                title="Open Conversion & AI Fix"
+                              >
+                                <Play className="w-3.5 h-3.5" />
+                                <span>Convert</span>
+                              </Link>
                               <Link
                                 to={`${ROUTES.PROJECTS.DIAGNOSTICS(projectId)}?file=${encodeURIComponent(item.name)}`}
                                 className="inline-flex items-center space-x-1 text-xs text-rose-700 font-semibold bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-md transition-colors"
@@ -839,7 +846,7 @@ export const ScreensListPage: React.FC = () => {
                               {isProgramProject || PROGRAM_SOURCE_TYPES.has(item.sourceType) ? (
                                 <Link
                                   to={ROUTES.PROJECTS.METHOD_MAPPING(projectId, item.id)}
-                                  className="inline-flex items-center space-x-1 text-xs text-[#244A70] font-semibold hover:bg-blue-100 bg-[#E8F1FF] px-2.5 py-1 rounded-md transition-colors"
+                                  className="inline-flex items-center space-x-1 text-xs text-link font-semibold hover:bg-blue-100 bg-[#E8F1FF] px-2.5 py-1 rounded-md transition-colors"
                                   title="Inspect Paragraph-to-Method Mapping"
                                 >
                                   <Code2 className="w-3.5 h-3.5" />
@@ -848,7 +855,7 @@ export const ScreensListPage: React.FC = () => {
                               ) : (
                                 <Link
                                   to={ROUTES.PROJECTS.MAPPING(projectId, item.id)}
-                                  className="inline-flex items-center space-x-1 text-xs text-[#42526E] font-semibold hover:text-[#244A70] hover:bg-slate-100 px-2.5 py-1 rounded-md transition-colors"
+                                  className="inline-flex items-center space-x-1 text-xs text-[#42526E] font-semibold hover:text-link-hover hover:bg-slate-100 px-2.5 py-1 rounded-md transition-colors"
                                   title="Inspect Field Mapping"
                                 >
                                   <Code2 className="w-3.5 h-3.5" />
@@ -858,7 +865,7 @@ export const ScreensListPage: React.FC = () => {
 
                               <Link
                                 to={ROUTES.PROJECTS.CONVERT(projectId, item.id)}
-                                className="inline-flex items-center space-x-1 text-xs text-[#244A70] font-semibold hover:bg-blue-100 bg-[#E8F1FF] px-2.5 py-1 rounded-md transition-colors"
+                                className="inline-flex items-center space-x-1 text-xs text-link font-semibold hover:bg-blue-100 bg-[#E8F1FF] px-2.5 py-1 rounded-md transition-colors"
                                 title="Algorithm Conversion Engine"
                               >
                                 <Play className="w-3.5 h-3.5" />
@@ -953,10 +960,27 @@ export const ScreensListPage: React.FC = () => {
                 </span>
               )}
               <Button
+                variant="outline"
+                disabled={!hasConvertedProgram}
+                onClick={() => {
+                  const targetId =
+                    activeFullList.find((s) => s.status === 'Completed')?.id ||
+                    activeList[0]?.id ||
+                    programs[0]?.id ||
+                    '1';
+                  void navigate(ROUTES.PROJECTS.REVIEW(projectId, targetId));
+                }}
+                title={!hasConvertedProgram ? 'Convert at least one program first' : 'Skip AI validation and go directly to Review Results'}
+                className="border-[#DCE3EC] bg-white hover:bg-[#F8FAFC] text-[#0F172A] space-x-2 text-xs font-semibold px-4 py-2.5 shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>Proceed to Review Results</span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+              <Button
                 disabled={!hasConvertedProgram}
                 onClick={() => updateCobolStage('VALIDATE')}
                 title={!hasConvertedProgram ? 'Convert at least one program first' : undefined}
-                className="bg-[#244A70] hover:bg-[#1B3856] text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="bg-primary hover:bg-primary-hover text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span>Proceed to Validate Conversion</span>
                 <ArrowRight className="w-4 h-4" />
