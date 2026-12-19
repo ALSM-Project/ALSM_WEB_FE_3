@@ -648,7 +648,12 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                             </span>
                           ) : run.status === ValidationRunStatus.COMPLETED && run.executionOutcome &&
                             run.executionOutcome !== 'AI_COMPLETED' ? (
-                            <span className="text-xs text-amber-800">Rules only</span>
+                            <span
+                              className="text-xs text-amber-800"
+                              title={run.executionOutcome === 'HEURISTIC_FALLBACK' ? 'AI fell back to deterministic rules' : 'Deterministic rule engine only'}
+                            >
+                              {run.executionOutcome === 'HEURISTIC_FALLBACK' ? 'Rules only (AI fallback)' : 'Rules only'}
+                            </span>
                           ) : run.status === ValidationRunStatus.COMPLETED && run.truncatedFileCount ? (
                             <span className="text-xs text-amber-800">Partial context</span>
                           ) : run.status === ValidationRunStatus.COMPLETED ? (
