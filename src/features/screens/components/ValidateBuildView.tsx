@@ -286,8 +286,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
     const runs = completedEntries
       .map((e) => e.run)
       .filter((r): r is ValidationRun => Boolean(r));
-    const completed = runs.filter((r) => !r.stale && !r.truncatedFileCount && r.status === ValidationRunStatus.COMPLETED &&
-      (!r.executionOutcome || r.executionOutcome === 'AI_COMPLETED'));
+    const completed = runs.filter((r) => !r.stale && r.status === ValidationRunStatus.COMPLETED);
     const failed = runs.filter((r) => r.status === ValidationRunStatus.FAILED);
     const totalFindings = completed.reduce((sum, r) => sum + (r.findingCount ?? 0), 0);
     return {
