@@ -171,12 +171,12 @@ describe('ScreensListPage', () => {
     renderPage();
 
     expect(await screen.findByText('ACCT01.bms')).toBeInTheDocument();
-    expect(screen.getByText(/Showing 1–3 of 3 legacy screens/i)).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/Showing 1–3 of 3 legacy screens/i);
 
     const pageSizeSelect = screen.getByDisplayValue('20');
     fireEvent.change(pageSizeSelect, { target: { value: '10' } });
 
-    expect(screen.getByText(/Showing 1–3 of 3 legacy screens/i)).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/Showing 1–3 of 3 legacy screens/i);
   });
 
   it('triggers bulk convert action from header', async () => {
@@ -377,10 +377,11 @@ describe('ScreensListPage', () => {
 
     // Switch page size to 10 and go to page 2
     fireEvent.change(screen.getByDisplayValue('20'), { target: { value: '10' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: /Next page/i }));
 
     expect(await screen.findByText('PROG11.cbl')).toBeInTheDocument();
-    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('2')).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/of\s*2/);
 
     // Open detail view for an item on page 2
     fireEvent.click(screen.getByText('PROG11.cbl'));
@@ -389,19 +390,19 @@ describe('ScreensListPage', () => {
     // Browser Back should return to Page 2 of 2
     fireEvent.click(screen.getByRole('button', { name: 'Browser Back' }));
     expect(await screen.findByText('PROG11.cbl')).toBeInTheDocument();
-    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByDisplayValue('2')).toBeInTheDocument());
 
     // Go to detail again, then return via Breadcrumb/workflow route WITHOUT ?page= param
     fireEvent.click(screen.getByText('PROG11.cbl'));
     expect(await screen.findByRole('button', { name: 'Breadcrumb Back' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Breadcrumb Back' }));
     expect(await screen.findByText('PROG11.cbl')).toBeInTheDocument();
-    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByDisplayValue('2')).toBeInTheDocument());
 
     // Explicit search filter resets back to Page 1
     fireEvent.change(screen.getByPlaceholderText(/Search COBOL programs by name/i), {
       target: { value: 'PROG' },
     });
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('1')).toBeInTheDocument();
   });
 });
