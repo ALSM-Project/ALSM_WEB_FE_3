@@ -24,6 +24,7 @@ import type { LegacyScreen } from '../types/screen';
 import { ROUTES } from '@/shared/constants/routes';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
+import { Pagination } from '@/shared/ui/Pagination';
 import {
   WorkspaceHeader,
   type WorkspaceHeaderAction,
@@ -944,50 +945,16 @@ export const ScreensListPage: React.FC = () => {
           </div>
 
           {/* Standalone Pagination Footer */}
-          <div className="px-2 pt-3 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-600 font-medium">
-            <div className="flex items-center space-x-3">
-              <span>
-                Showing {totalCount === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + pageSize, totalCount)} of {totalCount}{' '}
-                {isProgramProject ? 'COBOL programs' : 'legacy screens'}
-              </span>
-              <div className="flex items-center space-x-1.5">
-                <span className="text-xs text-slate-600 font-medium">Per page:</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => changePageSize(Number(e.target.value))}
-                  className="bg-white border border-[#D9E2EC] rounded-md px-2 py-1 text-xs font-semibold text-[#091E42]"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={effectivePage <= 1}
-                className="text-xs px-2.5 py-1"
-              >
-                Previous
-              </Button>
-              <span className="px-2 text-xs font-bold text-[#091E42]">
-                Page {effectivePage} of {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={effectivePage >= totalPages}
-                className="text-xs px-2.5 py-1"
-              >
-                Next
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={effectivePage}
+            pageSize={pageSize}
+            total={totalCount}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={changePageSize}
+            itemLabel={isProgramProject ? 'COBOL programs' : 'legacy screens'}
+            className="mt-3 rounded-xl border border-[#D9E2EC]"
+          />
 
           {/* Bottom CTA for COBOL stage 3 */}
           {isProgramProject && cobolStage === 'CONVERT' && (
@@ -1023,6 +990,45 @@ export const ScreensListPage: React.FC = () => {
                 className="bg-primary hover:bg-primary-hover text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span>Proceed to Validate Conversion</span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
+
+          {/* Bottom CTA for BMS/DSPF Screens Stage 2 */}
+          {!isProgramProject && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+              {metrics.converted === 0 && (
+                <span className="text-xs font-medium text-amber-700">
+                  {metrics.processing > 0
+                    ? 'Conversion in progress — Validate will unlock once a screen finishes.'
+                    : 'Convert at least one screen before proceeding to Validate.'}
+                </span>
+              )}
+              <Button
+                variant="outline"
+                disabled={metrics.converted === 0}
+                onClick={() => void navigate(ROUTES.PROJECTS.EXPORT(projectId))}
+                title={metrics.converted === 0 ? 'Convert at least one screen first' : 'Go directly to Export'}
+                className="border-[#DCE3EC] bg-white hover:bg-[#F8FAFC] text-[#0F172A] space-x-2 text-xs font-semibold px-4 py-2.5 shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>Proceed to Export</span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+              <Button
+                disabled={metrics.converted === 0}
+                onClick={() => {
+                  const targetId =
+                    activeFullList.find((s) => s.status === 'Completed')?.id ||
+                    activeList[0]?.id ||
+                    screens[0]?.id ||
+                    '1';
+                  void navigate(ROUTES.PROJECTS.REVIEW(projectId, targetId));
+                }}
+                title={metrics.converted === 0 ? 'Convert at least one screen first' : 'Proceed to Validate'}
+                className="bg-primary hover:bg-primary-hover text-white space-x-2 text-xs font-bold px-5 py-2.5 shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>Proceed to Validate</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </div>

@@ -8,6 +8,7 @@ import type { SourceFile } from '../types/screen';
 import { ROUTES } from '@/shared/constants/routes';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
+import { Pagination } from '@/shared/ui/Pagination';
 import { Modal } from '@/shared/ui/Modal';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
@@ -921,63 +922,16 @@ export const UploadSourcePage: React.FC = () => {
       </div>
 
       {/* Standalone Pagination Footer outside table card */}
-      <div className="px-2 pt-3 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-600 font-medium">
-          <div className="flex items-center space-x-3">
-            <span>
-              Showing {totalCount === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + pageSize, totalCount)} of {totalCount}{' '}
-              uploaded {activeTab === 'screens' ? 'screens' : 'programs'}
-            </span>
-            <div className="flex items-center space-x-1.5">
-              <span className="text-xs text-slate-600">Per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => changePageSize(Number(e.target.value))}
-                className="bg-white border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-lg px-2 py-1 focus:outline-none"
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-            </div>
-          </div>
-
-          {totalPages > 1 && (
-            <div className="flex items-center space-x-1">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={effectivePage <= 1}
-                className="px-2.5 py-1 rounded-lg border border-[#D9E2EC] bg-white text-[#42526E] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 font-semibold text-xs transition-colors"
-              >
-                Previous
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => setCurrentPage(pageNum)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-                    effectivePage === pageNum
-                      ? 'bg-primary text-white shadow-2xs'
-                      : 'bg-white border border-[#D9E2EC] text-[#42526E] hover:bg-slate-50'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={effectivePage >= totalPages}
-                className="px-2.5 py-1 rounded-lg border border-[#D9E2EC] bg-white text-[#42526E] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 font-semibold text-xs transition-colors"
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </div>
+      <Pagination
+        page={effectivePage}
+        pageSize={pageSize}
+        total={totalCount}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={changePageSize}
+        itemLabel={activeTab === 'screens' ? 'screens' : 'programs'}
+        className="mt-3 rounded-xl border border-[#D9E2EC]"
+      />
 
       {readyCount > 0 && (
         <div className="bg-[#ECFDF3] border border-[#ABEFC6] p-4 rounded-xl flex items-center justify-between text-xs text-[#065F46] font-medium">

@@ -4,6 +4,7 @@ import {
   Search,
   RefreshCw,
 } from 'lucide-react';
+import { apiClient } from '@/services/api/apiClient';
 import { deliverablesApi } from '@/features/deliverables/api/deliverables.api';
 import type { DeliverableItem } from '@/features/deliverables/api/deliverables.api';
 
@@ -28,6 +29,31 @@ export const DownloadsPage: React.FC = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const handleDownload = async (item: DeliverableItem) => {
+    if (!item.downloadUrl) return;
+    try {
+      setDownloadingId(item.id);
+      setDownloadError(null);
+      const apiPath = item.downloadUrl.replace(/^\/api\/v1(?=\/)/, '');
+      const blob = await apiClient.get<Blob>(apiPath, { responseType: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${item.title || 'deliverable'}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : 'Failed to download bundle');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const filtered = deliverables.filter((d) => {
     if (typeFilter !== 'ALL' && d.packageType !== typeFilter) return false;
@@ -58,6 +84,12 @@ export const DownloadsPage: React.FC = () => {
           Refresh
         </button>
       </div>
+
+      {downloadError && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
+          {downloadError}
+        </div>
+      )}
 
       {/* ── Filters & Search ───────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#E2E8F0]">
@@ -148,14 +180,15 @@ export const DownloadsPage: React.FC = () => {
 
                     <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                       {item.downloadUrl ? (
-                        <a
-                          href={item.downloadUrl}
-                          download
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors cursor-pointer shadow-2xs"
+                        <button
+                          type="button"
+                          disabled={downloadingId === item.id}
+                          onClick={() => void handleDownload(item)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors cursor-pointer shadow-2xs disabled:opacity-60"
                         >
                           <Download className="w-3.5 h-3.5" />
-                          Download Bundle
-                        </a>
+                          {downloadingId === item.id ? 'Downloading...' : 'Download Bundle'}
+                        </button>
                       ) : (
                         <span className="text-slate-400 italic text-xs">Generating</span>
                       )}

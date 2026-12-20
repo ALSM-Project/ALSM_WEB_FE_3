@@ -34,6 +34,7 @@ import { Tabs } from '@/shared/ui/Tabs';
 import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { CodeEditor } from '../components/CodeEditor';
+import { CodeComparisonWorkspace } from '../components/CodeComparisonWorkspace';
 import { GeneratedFileSelector } from '../components/GeneratedFileSelector';
 import { ModernizationWorkflow, type WorkflowStepId } from '@/shared/ui/ModernizationWorkflow';
 import { projectService } from '@/features/projects/services/project.service';
@@ -45,6 +46,7 @@ import type { Project } from '@/features/projects/types/project';
 import { LiveTsxRenderer } from '../components/LiveTsxRenderer';
 import { generateScreenBundle, parseConvertedTsx, isDisplayableCodeFile, findMatchingCodeFileIndex, findMatchingMetadataFile } from '../utils/screenGenerator';
 import { applyAiSuggestion } from '../utils/aiRemediation';
+import { resolveBmsDspfFieldRanges } from '../utils/codeComparison';
 import type { FieldMapping } from '../types/conversion';
 
 export interface AiRemediationInfo {
@@ -177,6 +179,8 @@ export const ConvertScreenPage: React.FC = () => {
   const [editedFiles, setEditedFiles] = useState<Record<string, string>>({});
   const [previewLayout, setPreviewLayout] = useState<'screen' | 'split'>('screen');
   const [codeLayout, setCodeLayout] = useState<'code' | 'split'>('code');
+  const [legacySourceContent, setLegacySourceContent] = useState('');
+  const [selectedMappingField, setSelectedMappingField] = useState<{ name: string; label?: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -334,6 +338,23 @@ export const ConvertScreenPage: React.FC = () => {
   }, [resultBundle, isCompleted, fallbackBundle]);
   useEffect(() => {
     setSelectedFileIndex(null);
+    setSelectedMappingField(null);
+  }, [screenId]);
+
+  useEffect(() => {
+    if (!screenId || typeof conversionService.getScreenSource !== 'function') return;
+    let cancelled = false;
+    conversionService
+      .getScreenSource(screenId)
+      .then((res) => {
+        if (!cancelled) setLegacySourceContent(res?.content ?? '');
+      })
+      .catch(() => {
+        if (!cancelled) setLegacySourceContent('');
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [screenId]);
 
   const matchedFileIndex = useMemo(
@@ -1285,35 +1306,132 @@ export const ConvertScreenPage: React.FC = () => {
 
           {!mappingsLoaded ? (
             <p className="text-xs text-slate-500">Loading field mappings…</p>
-          ) : savedMappings.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-              {savedMappings.map((m) => (
-                <div key={m.id} className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-                  <p className="text-brand-700 font-bold">
-                    {m.legacyField.name} (BMS Pos {m.legacyField.position})
-                  </p>
-                  <p className="text-slate-600">
-                    &rarr; Mapped to: &lt;{m.componentMapping.componentType} label="{m.componentMapping.labelText}" /&gt;
-                  </p>
-                </div>
-              ))}
+          ) : savedMappings.length > 0 && !(
+            legacySourceContent &&
+            detectedFields.length > 0 &&
+            savedMappings.filter((m) =>
+              new RegExp(`\\b${m.legacyField.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(legacySourceContent),
+            ).length < Math.ceil(savedMappings.length / 2)
+          ) ? (
+            <div className="space-y-4">
+              {legacySourceContent && files.length > 0 && (
+                <p className="text-xs text-slate-500">
+                  Click any field to highlight its BMS/DSPF source and generated React element.
+                </p>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+                {savedMappings.map((m) => {
+                  const isSelected = selectedMappingField?.name === m.legacyField.name;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedMappingField((prev) =>
+                          prev?.name === m.legacyField.name
+                            ? null
+                            : { name: m.legacyField.name, label: m.componentMapping.labelText },
+                        )
+                      }
+                      className={`text-left p-3.5 rounded-xl border transition-colors space-y-1.5 cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#E8EEF4]/60 border-[#244A70] ring-1 ring-[#244A70]'
+                          : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <p className="text-[#13263F] font-bold">
+                        {m.legacyField.name} (BMS Pos {m.legacyField.position})
+                      </p>
+                      <p className="text-slate-600">
+                        &rarr; Mapped to: &lt;{m.componentMapping.componentType} label="{m.componentMapping.labelText}" /&gt;
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+              {legacySourceContent && files.length > 0 && (() => {
+                const highlight = selectedMappingField
+                  ? resolveBmsDspfFieldRanges(
+                      legacySourceContent,
+                      selectedFile?.content ?? '',
+                      selectedMappingField.name,
+                      selectedMappingField.label,
+                    )
+                  : {};
+                return (
+                  <CodeComparisonWorkspace
+                    sourceCode={legacySourceContent}
+                    sourceFilename={screenName}
+                    leftTitle={screenName.toLowerCase().endsWith('.dspf') ? 'Original DSPF' : 'Original BMS'}
+                    leftBadgeLabel={screenName.toLowerCase().endsWith('.dspf') ? 'DSPF' : 'BMS'}
+                    sourceHighlightRange={highlight.sourceRange}
+                    files={files}
+                    selectedFileIndex={effectiveFileIndex}
+                    onSelectFile={setSelectedFileIndex}
+                    rightTitle="Generated React"
+                    targetHighlightRange={highlight.targetRange}
+                    allowEdit={false}
+                  />
+                );
+              })()}
             </div>
           ) : detectedFields.length > 0 ? (
-            <>
+            <div className="space-y-4">
               <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                 Detected from generated code. Save a mapping to keep your edits.
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                {detectedFields.map((f) => (
-                  <div key={f.name} className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-                    <p className="text-brand-700 font-bold">{f.name}</p>
-                    <p className="text-slate-600">
-                      &rarr; Detected as: &lt;{f.type === 'password' ? 'PasswordInput' : f.type === 'select' ? 'Select' : 'TextField'} label="{f.label}" /&gt;
-                    </p>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+                {detectedFields.map((f) => {
+                  const isSelected = selectedMappingField?.name === f.name;
+                  return (
+                    <button
+                      key={f.name}
+                      type="button"
+                      onClick={() =>
+                        setSelectedMappingField((prev) =>
+                          prev?.name === f.name ? null : { name: f.name, label: f.label },
+                        )
+                      }
+                      className={`text-left p-3.5 rounded-xl border transition-colors space-y-1.5 cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#E8EEF4]/60 border-[#244A70] ring-1 ring-[#244A70]'
+                          : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <p className="text-[#13263F] font-bold">{f.name}</p>
+                      <p className="text-slate-600">
+                        &rarr; Detected as: &lt;{f.type === 'password' ? 'PasswordInput' : f.type === 'select' ? 'Select' : 'TextField'} label="{f.label}" /&gt;
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
-            </>
+              {legacySourceContent && files.length > 0 && (() => {
+                const highlight = selectedMappingField
+                  ? resolveBmsDspfFieldRanges(
+                      legacySourceContent,
+                      selectedFile?.content ?? '',
+                      selectedMappingField.name,
+                      selectedMappingField.label,
+                    )
+                  : {};
+                return (
+                  <CodeComparisonWorkspace
+                    sourceCode={legacySourceContent}
+                    sourceFilename={screenName}
+                    leftTitle={screenName.toLowerCase().endsWith('.dspf') ? 'Original DSPF' : 'Original BMS'}
+                    leftBadgeLabel={screenName.toLowerCase().endsWith('.dspf') ? 'DSPF' : 'BMS'}
+                    sourceHighlightRange={highlight.sourceRange}
+                    files={files}
+                    selectedFileIndex={effectiveFileIndex}
+                    onSelectFile={setSelectedFileIndex}
+                    rightTitle="Generated React"
+                    targetHighlightRange={highlight.targetRange}
+                    allowEdit={false}
+                  />
+                );
+              })()}
+            </div>
           ) : (
             <p className="text-xs text-slate-500">
               {isCompleted
