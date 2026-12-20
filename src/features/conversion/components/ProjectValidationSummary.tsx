@@ -9,6 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { conversionService } from '../services/conversion.service';
+import { Pagination } from '@/shared/ui/Pagination';
 import { validationService } from '../services/validation.service';
 import { selectLatestValidationRun } from '../pages/reviewFindingsState';
 import { ValidationRunStatus, type ValidationRun } from '../types/validation';
@@ -409,32 +410,15 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
           </div>
         )}
 
-        {filteredRows.length > pageSize && (
-          <div className="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 bg-slate-50/50">
-            <span>
-              Page <strong>{safePage}</strong> of <strong>{totalPages}</strong> ({filteredRows.length}{' '}
-              items)
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-white font-semibold disabled:opacity-40 cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-white font-semibold disabled:opacity-40 cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          page={safePage}
+          pageSize={pageSize}
+          total={filteredRows.length}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          itemLabel="items"
+          className="border-slate-200"
+        />
       </div>
     </div>
   );

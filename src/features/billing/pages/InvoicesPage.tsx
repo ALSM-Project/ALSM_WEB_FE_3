@@ -15,7 +15,7 @@ import {
   Receipt,
   XCircle,
 } from 'lucide-react';
-import { Card, Button, Input, Modal } from '@/shared/ui';
+import { Card, Button, Input, Modal, Pagination } from '@/shared/ui';
 import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { billingService } from '../services/billing.service';
 import type { Invoice } from '../types/billing';
@@ -29,6 +29,8 @@ export const InvoicesPage: React.FC = () => {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const fetchInvoices = async () => {
     try {
@@ -39,6 +41,7 @@ export const InvoicesPage: React.FC = () => {
         search: searchTerm || undefined,
       });
       setInvoices(data);
+      setCurrentPage(1);
     } catch (err) {
       console.error('Failed to load invoices:', err);
       setInvoices([]);
@@ -322,7 +325,9 @@ export const InvoicesPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5EAF0]">
-                {filteredInvoices.map((inv) => {
+                {filteredInvoices
+                  .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                  .map((inv) => {
                   const invNum = inv.invoiceNumber || inv.id;
                   const firstItem = inv.items && inv.items[0] ? inv.items[0].description : 'Enterprise Modernization Services';
                   const moreItemsCount = (inv.items?.length || 0) - 1;
@@ -396,6 +401,19 @@ export const InvoicesPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && (
+          <Pagination
+            page={Math.min(currentPage, Math.max(1, Math.ceil(filteredInvoices.length / pageSize)))}
+            pageSize={pageSize}
+            total={filteredInvoices.length}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel="invoices"
+          />
         )}
       </Card>
 

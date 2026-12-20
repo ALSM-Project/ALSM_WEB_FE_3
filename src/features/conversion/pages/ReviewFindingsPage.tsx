@@ -50,6 +50,7 @@ import { CodeContextModal, type GeneratedCodeFile } from '../components/CodeCont
 import { NotApplicableModal } from '../components/NotApplicableModal';
 import { extractCodeSnippet, formatLineRange } from '../utils/codeSnippet';
 import { conversionService } from '../services/conversion.service';
+import { Pagination } from '@/shared/ui/Pagination';
 import { projectService } from '@/features/projects/services/project.service';
 import { resolveWorkspace } from '@/features/projects/utils/conversionTypeResolver';
 import { isCobolProjectSync } from '@/shared/utils/projectCache';
@@ -266,6 +267,8 @@ const ReviewFindingsContent: React.FC = () => {
   const reviewFinding = useReviewValidationFinding(projectId, currentRun?.id);
   const [aiSuggestionFinding, setAiSuggestionFinding] = useState<ValidationFinding | null>(null);
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
+  const [findingsPage, setFindingsPage] = useState(1);
+  const [findingsPageSize, setFindingsPageSize] = useState(10);
   const [selectedGeneratedFilePath, setSelectedGeneratedFilePath] = useState<string | null>(null);
   const [notApplicableFinding, setNotApplicableFinding] = useState<ValidationFinding | null>(null);
   const [codeModalOpen, setCodeModalOpen] = useState(false);
@@ -547,7 +550,9 @@ const ReviewFindingsContent: React.FC = () => {
                 </p>
               )}
               <div className="space-y-3 min-w-0">
-                {findings.map((finding) => (
+                {findings
+                  .slice((findingsPage - 1) * findingsPageSize, findingsPage * findingsPageSize)
+                  .map((finding) => (
                   <FindingCard
                     key={finding.id}
                     finding={finding}
@@ -564,6 +569,18 @@ const ReviewFindingsContent: React.FC = () => {
                     onInspectCode={openCodeComparison}
                   />
                 ))}
+                <Pagination
+                  page={Math.min(findingsPage, Math.max(1, Math.ceil(findings.length / findingsPageSize)))}
+                  pageSize={findingsPageSize}
+                  total={findings.length}
+                  onPageChange={setFindingsPage}
+                  onPageSizeChange={(next) => {
+                    setFindingsPageSize(next);
+                    setFindingsPage(1);
+                  }}
+                  itemLabel="findings"
+                  className="rounded-xl border border-slate-200"
+                />
               </div>
             </div>
 

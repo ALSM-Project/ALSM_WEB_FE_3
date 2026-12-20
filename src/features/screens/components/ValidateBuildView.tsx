@@ -286,8 +286,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
     const runs = completedEntries
       .map((e) => e.run)
       .filter((r): r is ValidationRun => Boolean(r));
-    const completed = runs.filter((r) => !r.stale && !r.truncatedFileCount && r.status === ValidationRunStatus.COMPLETED &&
-      (!r.executionOutcome || r.executionOutcome === 'AI_COMPLETED'));
+    const completed = runs.filter((r) => !r.stale && r.status === ValidationRunStatus.COMPLETED);
     const failed = runs.filter((r) => r.status === ValidationRunStatus.FAILED);
     const totalFindings = completed.reduce((sum, r) => sum + (r.findingCount ?? 0), 0);
     return {
@@ -648,7 +647,12 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                             </span>
                           ) : run.status === ValidationRunStatus.COMPLETED && run.executionOutcome &&
                             run.executionOutcome !== 'AI_COMPLETED' ? (
-                            <span className="text-xs text-amber-800">Rules only</span>
+                            <span
+                              className="text-xs text-amber-800"
+                              title={run.executionOutcome === 'HEURISTIC_FALLBACK' ? 'AI fell back to deterministic rules' : 'Deterministic rule engine only'}
+                            >
+                              {run.executionOutcome === 'HEURISTIC_FALLBACK' ? 'Rules only (AI fallback)' : 'Rules only'}
+                            </span>
                           ) : run.status === ValidationRunStatus.COMPLETED && run.truncatedFileCount ? (
                             <span className="text-xs text-amber-800">Partial context</span>
                           ) : run.status === ValidationRunStatus.COMPLETED ? (

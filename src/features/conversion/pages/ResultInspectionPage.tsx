@@ -35,6 +35,7 @@ import { CodeEditor } from '../components/CodeEditor';
 import { CodeComparisonWorkspace } from '../components/CodeComparisonWorkspace';
 import { GeneratedFileSelector } from '../components/GeneratedFileSelector';
 import { Button } from '@/shared/ui/Button';
+import { Pagination } from '@/shared/ui/Pagination';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { ModernizationWorkflow } from '@/shared/ui/ModernizationWorkflow';
@@ -69,6 +70,8 @@ export const ResultInspectionPage: React.FC = () => {
   const [activeViewTab, setActiveViewTab] = useState<'transform' | 'architecture' | 'mapping' | 'single'>('transform');
   const [methodMappings, setMethodMappings] = useState<MethodMappingEntry[]>([]);
   const [loadingMappings, setLoadingMappings] = useState(false);
+  const [mappingsPage, setMappingsPage] = useState(1);
+  const [mappingsPageSize, setMappingsPageSize] = useState(10);
 
   // COBOL source state
   const [legacySource, setLegacySource] = useState<{ name: string; content: string; linesOfCode: number } | null>(null);
@@ -645,6 +648,17 @@ export const ResultInspectionPage: React.FC = () => {
                   </tr>
                 </tbody>
               </table>
+              <Pagination
+                page={Math.min(mappingsPage, Math.max(1, Math.ceil(methodMappings.length / mappingsPageSize)))}
+                pageSize={mappingsPageSize}
+                total={methodMappings.length}
+                onPageChange={setMappingsPage}
+                onPageSizeChange={(next) => {
+                  setMappingsPageSize(next);
+                  setMappingsPage(1);
+                }}
+                itemLabel="mappings"
+              />
             </div>
           </div>
 
@@ -689,7 +703,9 @@ export const ResultInspectionPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-mono">
-                  {methodMappings.map((m, idx) => (
+                  {methodMappings
+                    .slice((mappingsPage - 1) * mappingsPageSize, mappingsPage * mappingsPageSize)
+                    .map((m, idx) => (
                     <tr key={idx} className="hover:bg-slate-50">
                       <td className="py-2 px-3">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
@@ -705,6 +721,17 @@ export const ResultInspectionPage: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={Math.min(mappingsPage, Math.max(1, Math.ceil(methodMappings.length / mappingsPageSize)))}
+                pageSize={mappingsPageSize}
+                total={methodMappings.length}
+                onPageChange={setMappingsPage}
+                onPageSizeChange={(next) => {
+                  setMappingsPageSize(next);
+                  setMappingsPage(1);
+                }}
+                itemLabel="mappings"
+              />
             </div>
           )}
         </div>

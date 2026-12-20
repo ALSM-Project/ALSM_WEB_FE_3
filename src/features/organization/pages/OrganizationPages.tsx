@@ -27,7 +27,7 @@ import {
   Layers,
   Edit2,
 } from 'lucide-react';
-import { Card, Button, Badge, PageHeader, Modal } from '@/shared/ui';
+import { Card, Button, Badge, PageHeader, Modal, Pagination } from '@/shared/ui';
 import {
   organizationApi,
   type OrganizationMemberItem,
@@ -59,6 +59,8 @@ export const OrganizationMembersPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [membersPage, setMembersPage] = useState(1);
+  const [membersPageSize, setMembersPageSize] = useState(10);
 
   // Modals state
   const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -361,7 +363,9 @@ export const OrganizationMembersPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredMembers.map((m) => (
+                filteredMembers
+                  .slice((membersPage - 1) * membersPageSize, membersPage * membersPageSize)
+                  .map((m) => (
                   <tr key={m.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center space-x-3">
@@ -449,6 +453,19 @@ export const OrganizationMembersPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <Pagination
+            page={Math.min(membersPage, Math.max(1, Math.ceil(filteredMembers.length / membersPageSize)))}
+            pageSize={membersPageSize}
+            total={filteredMembers.length}
+            onPageChange={setMembersPage}
+            onPageSizeChange={(next) => {
+              setMembersPageSize(next);
+              setMembersPage(1);
+            }}
+            itemLabel="members"
+          />
+        )}
       </Card>
 
       {/* Invite Member Modal */}

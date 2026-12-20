@@ -521,3 +521,119 @@ export function tokenizeCodeLine(line: string, language: CodeLanguage | string =
 
   return [{ kind: 'plain', text: line }];
 }
+
+
+/**
+ * Resolve 1-based source (BMS/DSPF) and target (React TSX) line ranges for a selected field
+ * so both editors can highlight and scroll to the corresponding field definition in a single brand color.
+ */
+export function resolveBmsDspfFieldRanges(
+  sourceCode: string,
+  targetCode: string,
+  fieldName: string,
+  labelText?: string,
+): { sourceRange?: LineRange; targetRange?: LineRange } {
+  const cleanField = fieldName.trim();
+  if (!cleanField) return {};
+
+  const escaped = cleanField.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const bmsHeaderRegex = new RegExp(`^\\s*${escaped}\\s+DFHMDF\\b`, 'i');
+  const dspfFieldRegex = new RegExp(`^.{5}A\\s+${escaped}\\b`, 'i');
+  const wordRegex = new RegExp(`\\b${escaped}\\b`, 'i');
+
+  const sourceLines = sourceCode.split(/\r?\n/);
+  let sourceRange: LineRange | undefined;
+  for (let i = 0; i < sourceLines.length; i += 1) {
+    const line = sourceLines[i];
+    if (bmsHeaderRegex.test(line) || dspfFieldRegex.test(line)) {
+      const start = i + 1;
+      let end = start;
+      // Include continuation lines for BMS (trailing X or comma) / DSPF keywords
+      while (end < sourceLines.length) {
+        const current = sourceLines[end - 1];
+        const next = sourceLines[end];
+        const isBmsContinuation = /DFHMDF/i.test(line) && (current.trimEnd().endsWith('X') || current.trimEnd().endsWith(','));
+        const isDspfContinuation = dspfFieldRegex.test(line) && /^.{5}A\s{12,}/i.test(next);
+        if (!isBmsContinuation && !isDspfContinuation) break;
+        end += 1;
+      }
+      sourceRange = { start, end };
+      break;
+    }
+  }
+  if (!sourceRange) {
+    const idx = sourceLines.findIndex((l) => wordRegex.test(l));
+    if (idx >= 0) {
+      sourceRange = { start: idx + 1, end: idx + 1 };
+    }
+  }
+
+  const targetLines = targetCode.split(/\r?\n/);
+  const camelField = cleanField
+    .toLowerCase()
+    .replace(/[-_]([a-z0-9])/g, (_, ch: string) => ch.toUpperCase());
+  const camelRegex = camelField !== cleanField ? new RegExp(`\\b${camelField}\\b`, 'i') : null;
+  const labelRegex = labelText?.trim()
+    ? new RegExp(labelText.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+    : null;
+
+  let targetIdx = targetLines.findIndex(
+    (l) => /outputData\.[A-Za-z0-9_]+|formData\.[A-Za-z0-9_]+/.test(l) && (wordRegex.test(l) || (camelRegex?.test(l) ?? false)),
+  );
+  if (targetIdx < 0) {
+    targetIdx = targetLines.findIndex(
+      (l) => /(?:name|id|htmlFor|label)\s*=\s*["'{]/.test(l) && (wordRegex.test(l) || (camelRegex?.test(l) ?? false)),
+    );
+  }
+  if (targetIdx < 0) {
+    targetIdx = targetLines.findIndex(
+      (l) => /<(?:input|select|textarea|span|label|[A-Z][A-Za-z0-9]*(?:Field|Input|Select))\b/.test(l) && (wordRegex.test(l) || (camelRegex?.test(l) ?? false)),
+    );
+  }
+  if (targetIdx < 0 && labelRegex) {
+    targetIdx = targetLines.findIndex((l) => /<[A-Za-z]/.test(l) && labelRegex.test(l));
+  }
+  if (targetIdx < 0) {
+    const returnIdx = targetLines.findIndex((l) => /^\s*return\s*\(/.test(l));
+    const searchStart = returnIdx >= 0 ? returnIdx : 0;
+    const foundAfterReturn = targetLines.slice(searchStart).findIndex((l) => wordRegex.test(l) || (camelRegex?.test(l) ?? false));
+    if (foundAfterReturn >= 0) {
+      targetIdx = searchStart + foundAfterReturn;
+    } else {
+      targetIdx = targetLines.findIndex((l) => wordRegex.test(l));
+    }
+  }
+
+  let targetRange: LineRange | undefined;
+  if (targetIdx >= 0) {
+    let start = targetIdx + 1;
+    let end = start;
+    // Only expand to enclosing JSX tag if targetIdx is inside a JSX element (<Tag ... /> or <Tag>...</Tag>)
+    let jsxOpenIdx = -1;
+    for (let j = targetIdx; j >= Math.max(0, targetIdx - 8); j -= 1) {
+      if (/^\s*<[A-Za-z]/.test(targetLines[j])) {
+        jsxOpenIdx = j;
+        break;
+      }
+      if (/^\s*(?:type|interface|const|let|var|export)\b/.test(targetLines[j])) {
+        break;
+      }
+    }
+    if (jsxOpenIdx >= 0) {
+      let jsxCloseIdx = -1;
+      for (let j = Math.max(targetIdx, jsxOpenIdx); j < Math.min(targetLines.length, jsxOpenIdx + 14); j += 1) {
+        if (/(\/>|<\/[A-Za-z0-9]+>)/.test(targetLines[j])) {
+          jsxCloseIdx = j;
+          break;
+        }
+      }
+      if (jsxCloseIdx >= targetIdx) {
+        start = jsxOpenIdx + 1;
+        end = jsxCloseIdx + 1;
+      }
+    }
+    targetRange = { start, end };
+  }
+
+  return { sourceRange, targetRange };
+}
