@@ -783,19 +783,17 @@ export const ConvertScreenPage: React.FC = () => {
               <p className="mt-0.5 text-rose-600 font-mono text-[11px] break-all">{job.errorMessage ?? 'The conversion tool could not process this screen.'}</p>
             </div>
           </div>
-          {isCobol && (
-            <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
-              <Button
-                size="sm"
-                onClick={handleApplyAiRemediation}
-                isLoading={isRemediating}
-                className="space-x-1.5 text-xs font-bold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white shadow-xs"
-              >
-                <Wrench className="w-3.5 h-3.5" />
-                <span>AI Fix & Convert</span>
-              </Button>
-            </div>
-          )}
+          <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
+            <Button
+              size="sm"
+              onClick={handleApplyAiRemediation}
+              isLoading={isRemediating}
+              className="space-x-1.5 text-xs font-bold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white shadow-xs"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>AI Fix &amp; Convert</span>
+            </Button>
+          </div>
         </div>
       ) : isCompleted ? (
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-sm">
