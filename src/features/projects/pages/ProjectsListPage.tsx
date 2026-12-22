@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Layers, ArrowRight, FolderKanban, Trash2, Pencil } from 'lucide-react';
 import { ROUTES } from '@/shared/constants/routes';
 import { StatusBadge, Button, PageHeader } from '@/shared/ui';
+import { EnsureQueryClient } from '@/shared/ui/EnsureQueryClient';
 import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { CreateProjectModal } from '../components/CreateProjectModal';
 import { EditProjectModal } from '../components/EditProjectModal';
-import { projectService } from '../services/project.service';
+import { useProjectsQuery } from '../queries/useProjects';
 import { resolveWorkspace } from '../utils/conversionTypeResolver';
 import type { Project } from '../types/project';
 import { useOptionalWorkspace } from '@/context/WorkspaceContext';
@@ -22,7 +23,7 @@ const TARGET_FRAMEWORK_LABEL: Record<string, string> = {
   COBOL_TO_JAVA: 'Java + Spring Boot',
 };
 
-export const ProjectsListPage: React.FC = () => {
+const ProjectsListContent: React.FC = () => {
   const navigate = useNavigate();
   const workspaceContext = useOptionalWorkspace();
   const activeWorkspace = workspaceContext?.activeWorkspace;
@@ -33,23 +34,13 @@ export const ProjectsListPage: React.FC = () => {
   const [filterType, setFilterType] = useState('ALL');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const loadProjects = () => {
-    setIsLoading(true);
-    setLoadError(null);
-    projectService
-      .getProjects()
-      .then(setProjects)
-      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Failed to load projects'))
-      .finally(() => setIsLoading(false));
-  };
-
-  useEffect(() => {
-    loadProjects();
-  }, []);
+  const {
+    data: projects = [],
+    isLoading,
+    error: queryError,
+    refetch: loadProjects,
+  } = useProjectsQuery();
+  const loadError = queryError ? queryError.message : null;
 
   const filteredProjects = projects.filter((p) => {
     const legacyType = LEGACY_TYPE_LABEL[p.conversionType];
@@ -277,5 +268,11 @@ export const ProjectsListPage: React.FC = () => {
     </div>
   );
 };
+
+export const ProjectsListPage: React.FC = () => (
+  <EnsureQueryClient>
+    <ProjectsListContent />
+  </EnsureQueryClient>
+);
 
 export default ProjectsListPage;

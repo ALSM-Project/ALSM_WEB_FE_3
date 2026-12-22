@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { Bell, Code, ShieldCheck, CheckCircle2, Sliders } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
@@ -48,14 +49,15 @@ export const PreferencesPage: React.FC = () => {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Workspace Display Density
                 </label>
-                <select
+                <NativeSelect
                   value={displayDensity}
                   onChange={(e) => setDisplayDensity(e.target.value)}
-                  className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
+                  wrapperClassName="block w-full"
+                  className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                 >
                   <option value="comfortable">Comfortable (Enterprise Standard)</option>
                   <option value="compact">Compact (High-Density AST Inspector)</option>
-                </select>
+                </NativeSelect>
                 <p className="text-xs text-slate-600 font-medium max-w-[55ch] [text-wrap:pretty]">
                   Controls row spacing and component padding across modernization studios.
                 </p>
@@ -139,28 +141,30 @@ export const PreferencesPage: React.FC = () => {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                     Target Framework Default
                   </label>
-                  <select
+                  <NativeSelect
                     value={defaultFramework}
                     onChange={(e) => setDefaultFramework(e.target.value as 'REACT' | 'JAVA')}
-                    className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
+                    wrapperClassName="block w-full"
+                    className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                   >
                     <option value="REACT">React 19 (TypeScript)</option>
                     <option value="JAVA">Java 17 (Spring Boot)</option>
-                  </select>
+                  </NativeSelect>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                     Code Editor Theme
                   </label>
-                  <select
+                  <NativeSelect
                     value={editorTheme}
                     onChange={(e) => setEditorTheme(e.target.value)}
-                    className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
+                    wrapperClassName="block w-full"
+                    className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                   >
                     <option value="dark">Deep Navy (#0B132B)</option>
                     <option value="light">Clean Light (#FFFFFF)</option>
-                  </select>
+                  </NativeSelect>
                 </div>
               </div>
 
@@ -193,16 +197,17 @@ export const PreferencesPage: React.FC = () => {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Inactivity Auto-Logout Timeout
                 </label>
-                <select
+                <NativeSelect
                   value={sessionTimeout}
                   onChange={(e) => setSessionTimeout(e.target.value)}
-                  className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
+                  wrapperClassName="block w-full"
+                  className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                 >
                   <option value="15">15 minutes</option>
                   <option value="30">30 minutes (Recommended)</option>
                   <option value="60">1 hour</option>
                   <option value="240">4 hours</option>
-                </select>
+                </NativeSelect>
                 <p className="text-xs text-slate-600 mt-1 max-w-[55ch] [text-wrap:pretty]">
                   Active sessions will be automatically terminated when no user activity is detected across any workstation.
                 </p>

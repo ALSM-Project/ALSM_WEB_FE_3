@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import {
@@ -760,7 +761,7 @@ export const ScreensListPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2.5">
-              <select
+              <NativeSelect
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => handleStatusFilterChange(e.target.value)}
@@ -772,8 +773,8 @@ export const ScreensListPage: React.FC = () => {
                 <option value="PROCESSING">Processing / Converting</option>
                 <option value="REVIEW REQUIRED">Needs Review</option>
                 <option value="FAILED">Failed</option>
-              </select>
-              <select
+              </NativeSelect>
+              <NativeSelect
                 aria-label="Sort by time"
                 value={sortOrder}
                 onChange={(e) => handleSortOrderChange(e.target.value as SortOrder)}
@@ -782,7 +783,7 @@ export const ScreensListPage: React.FC = () => {
                 <option value="UPDATED_DESC">Updated: Newest</option>
                 <option value="UPDATED_ASC">Updated: Oldest</option>
                 <option value="NAME_ASC">Name: A → Z</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
 

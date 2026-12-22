@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -242,11 +243,12 @@ const ExportCodeContent: React.FC = () => {
       return;
     }
     let cancelled = false;
-    const configWithPublic = {
-      ...exportConfig,
-      ...(publicApiBaseUrl.trim() ? { publicApiBaseUrl: publicApiBaseUrl.trim() } : {}),
-    };
-    if (typeof exportService.getBuildStatus === 'function') {
+    const timer = window.setTimeout(() => {
+      if (cancelled || typeof exportService.getBuildStatus !== 'function') return;
+      const configWithPublic = {
+        ...exportConfig,
+        ...(publicApiBaseUrl.trim() ? { publicApiBaseUrl: publicApiBaseUrl.trim() } : {}),
+      };
       setCheckingBuild(true);
       exportService
         .getBuildStatus(configWithPublic)
@@ -261,9 +263,10 @@ const ExportCodeContent: React.FC = () => {
         .finally(() => {
           if (!cancelled) setCheckingBuild(false);
         });
-    }
+    }, publicApiBaseUrl ? 250 : 0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exportConfig, publicApiBaseUrl]);
@@ -273,6 +276,7 @@ const ExportCodeContent: React.FC = () => {
       return;
     }
     const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const configWithPublic = {
         ...exportConfig,
         ...(publicApiBaseUrl.trim() ? { publicApiBaseUrl: publicApiBaseUrl.trim() } : {}),
@@ -625,26 +629,27 @@ const ExportCodeContent: React.FC = () => {
                   {isCobol ? 'Java version' : 'React version'}
                 </label>
                 {isCobol ? (
-                  <select
+                  <NativeSelect
                     id="export-runtime"
                     value={frameworkTarget}
                     onChange={(e) => setFrameworkTarget(e.target.value as FrameworkTarget)}
-                    className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-focus focus:outline-none"
+                    wrapperClassName="block w-full"
+                    className="bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-focus focus:outline-none"
                   >
-                    <option value="">Select a Java version</option>
                     <option value="java-17">Java 17 (LTS)</option>
                     <option value="java-21">Java 21 (LTS)</option>
-                  </select>
+                  </NativeSelect>
                 ) : (
-                  <select
+                  <NativeSelect
                     id="export-runtime"
                     value={frameworkTarget}
                     onChange={(e) => setFrameworkTarget(e.target.value as FrameworkTarget)}
-                    className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-focus focus:outline-none"
+                    wrapperClassName="block w-full"
+                    className="bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-focus focus:outline-none"
                   >
                     <option value="react-19">React 19.x (Modern with Compiler)</option>
                     <option value="react-18">React 18.2.0 (Stable LTS)</option>
-                  </select>
+                  </NativeSelect>
                 )}
               </div>
 

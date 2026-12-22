@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -689,10 +690,11 @@ export const MeetingsPage: React.FC = () => {
                 <label className="block text-[10px] font-bold uppercase text-[#6B778C] mb-1">
                   Meeting Type
                 </label>
-                <select
+                <NativeSelect
                   value={selectedType}
                   onChange={(e) => setSelectedType(e.target.value)}
-                  className="w-full h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
                 >
                   <option value="ALL">All Types</option>
                   {(consultationTypes.length > 0
@@ -706,17 +708,18 @@ export const MeetingsPage: React.FC = () => {
                       {t.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6B778C] mb-1">
                   Related Project
                 </label>
-                <select
+                <NativeSelect
                   value={selectedProject}
                   onChange={(e) => setSelectedProject(e.target.value)}
-                  className="w-full h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
                 >
                   <option value="ALL">All Projects</option>
                   {projects.map((p) => (
@@ -724,7 +727,7 @@ export const MeetingsPage: React.FC = () => {
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
@@ -752,14 +755,15 @@ export const MeetingsPage: React.FC = () => {
                   <label className="block text-[10px] font-bold uppercase text-[#6B778C] mb-1">
                     Sort Order
                   </label>
-                  <select
+                  <NativeSelect
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as 'newest' | 'upcoming')}
-                    className="w-full h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
+                    wrapperClassName="block w-full"
+                    className="h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
                   >
                     <option value="newest">Newest Created</option>
                     <option value="upcoming">Scheduled Date</option>
-                  </select>
+                  </NativeSelect>
                 </div>
                 {activeExtraFilterCount > 0 && (
                   <Button

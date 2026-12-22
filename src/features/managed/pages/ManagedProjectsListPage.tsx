@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -108,7 +109,7 @@ export const ManagedProjectsListPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <select
+          <NativeSelect
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
             className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-focus"
@@ -116,7 +117,7 @@ export const ManagedProjectsListPage: React.FC = () => {
             <option value="ALL">All Conversion Engines</option>
             <option value="BMS_DSPF_TO_FRONTEND">IBM 3270 BMS & DSPF</option>
             <option value="COBOL_TO_JAVA">COBOL to Spring Boot</option>
-          </select>
+          </NativeSelect>
         </div>
       </div>
 

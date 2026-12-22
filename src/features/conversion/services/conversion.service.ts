@@ -119,6 +119,12 @@ export class ConversionService {
     return apiClient.get(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}`);
   }
 
+  async getActiveUploadSession(
+    projectId: string,
+  ): Promise<import('../utils/resilientUpload').UploadSessionState | null> {
+    return apiClient.get(`/projects/${projectId}/conversion-sources/sessions/active`);
+  }
+
   async finalizeUploadSession(
     projectId: string,
     sessionId: string,
@@ -322,11 +328,53 @@ export class ConversionService {
   async aiRemediate(
     projectId: string,
     screenId: string,
-  ): Promise<{ message: string; jobId: string }> {
-    return apiClient.post<{ message: string; jobId: string }>(
+  ): Promise<AiRemediationRunDto> {
+    return apiClient.post<AiRemediationRunDto>(
       `/projects/${projectId}/screens/${screenId}/ai-remediate`,
     );
   }
+
+  async getLatestAiRemediation(
+    projectId: string,
+    screenId: string,
+  ): Promise<AiRemediationRunDto | null> {
+    return apiClient.get<AiRemediationRunDto | null>(
+      `/projects/${projectId}/screens/${screenId}/ai-remediate/latest`,
+    );
+  }
+}
+
+export interface AiRemediationRunDto {
+  runId: string;
+  projectId: string;
+  screenId: string;
+  status:
+    | 'QUEUED'
+    | 'PREPARING_CONTEXT'
+    | 'AI_ANALYZING'
+    | 'VALIDATING_PATCH'
+    | 'RECONVERTING'
+    | 'COMPLETED'
+    | 'REQUIRES_REVIEW'
+    | 'FAILED';
+  diagnosticErrorCode?: string;
+  diagnosticErrorMessage?: string;
+  provider?: string;
+  model?: string;
+  deterministicApplied?: boolean;
+  parserVerified?: boolean;
+  requiresReview?: boolean;
+  semanticWarnings?: string[];
+  summary?: string;
+  patches?: Array<{
+    search: string;
+    replace: string;
+    explanation?: string;
+    semanticImpact?: string;
+  }>;
+  conversionJobId?: string;
+  errorCode?: string;
+  errorMessage?: string;
 }
 
 export const conversionService = new ConversionService();

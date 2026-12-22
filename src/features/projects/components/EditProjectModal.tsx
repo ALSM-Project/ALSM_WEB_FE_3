@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Save } from 'lucide-react';
@@ -125,15 +126,16 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#091E42]">
               Status
             </label>
-            <select
+            <NativeSelect
               value={status}
               onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-              className="w-full bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] rounded-xl px-3 py-2 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-all"
+              wrapperClassName="block w-full"
+              className="bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] rounded-xl px-3 py-2 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-all"
             >
               <option value="ACTIVE">ACTIVE</option>
               <option value="DRAFT">DRAFT</option>
               <option value="ARCHIVED">ARCHIVED</option>
-            </select>
+            </NativeSelect>
           </div>
 
           <div className="space-y-1.5">

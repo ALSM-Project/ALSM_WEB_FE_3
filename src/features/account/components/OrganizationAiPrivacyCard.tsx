@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, ShieldAlert, ShieldCheck, Loader2 } from 'lucide-react';
 import { apiClient } from '@/services/api/apiClient';
@@ -107,7 +108,7 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
             >
               AI processing consent
             </label>
-            <select
+            <NativeSelect
               id="org-ai-processing-policy"
               value={policy}
               onChange={(e) => {
@@ -118,7 +119,8 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
                   setAiSuggestedFixEnabled(false);
                 }
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
+              wrapperClassName="block w-full"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
             >
               <option value="RULE_BASED_ONLY">
                 Rule-based only
@@ -126,7 +128,7 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
               <option value="EXTERNAL_AI_ALLOWED">
                 Permit external AI
               </option>
-            </select>
+            </NativeSelect>
             <p className="mt-1 text-slate-600">External AI also requires platform and contract approval.</p>
           </div>
 

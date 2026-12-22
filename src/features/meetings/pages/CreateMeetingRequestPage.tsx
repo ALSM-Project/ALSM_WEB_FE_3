@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -239,10 +240,11 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 <label className="block font-bold text-[#091E42] mb-1.5">
                   Meeting Type <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <NativeSelect
                   value={consultationType}
                   onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
-                  className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
                 >
                   {consultationTypes.length > 0 ? (
                     consultationTypes.map((t) => (
@@ -260,17 +262,18 @@ export const CreateMeetingRequestPage: React.FC = () => {
                       <option value="SALES_SERVICE">General Consultation</option>
                     </>
                   )}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
                 <label className="block font-bold text-[#091E42] mb-1.5">
                   Related Project
                 </label>
-                <select
+                <NativeSelect
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
                 >
                   <option value="">Select project (optional)</option>
                   {projects.map((p) => (
@@ -278,7 +281,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
@@ -337,16 +340,17 @@ export const CreateMeetingRequestPage: React.FC = () => {
               <label className="block font-bold text-[#091E42] mb-1.5">
                 Duration
               </label>
-              <select
+              <NativeSelect
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
+                wrapperClassName="block w-full"
+                className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value={30}>30 minutes</option>
                 <option value={45}>45 minutes (Recommended)</option>
                 <option value={60}>60 minutes</option>
                 <option value={90}>90 minutes</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
 
@@ -476,32 +480,34 @@ export const CreateMeetingRequestPage: React.FC = () => {
               <label className="block font-bold text-[#091E42] mb-1.5">
                 Estimated Project Scale
               </label>
-              <select
+              <NativeSelect
                 value={projectScale}
                 onChange={(e) => setProjectScale(e.target.value as any)}
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
+                wrapperClassName="block w-full"
+                className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value="SMALL">Small (1 - 20 screens)</option>
                 <option value="MEDIUM">Medium (21 - 100 screens)</option>
                 <option value="LARGE">Large (101 - 500 screens)</option>
                 <option value="ENTERPRISE">Enterprise (500+ screens)</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>
               <label className="block font-bold text-[#091E42] mb-1.5">
                 Request Priority
               </label>
-              <select
+              <NativeSelect
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as MeetingPriority)}
-                className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
+                wrapperClassName="block w-full"
+                className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium (Standard)</option>
                 <option value="HIGH">High</option>
                 <option value="URGENT">Urgent (Milestone Blocker)</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
         </div>

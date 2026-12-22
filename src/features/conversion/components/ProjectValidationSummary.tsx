@@ -1,20 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock,
   LoaderCircle,
+  RotateCcw,
   Search,
   XCircle,
 } from 'lucide-react';
-import { conversionService } from '../services/conversion.service';
 import { Pagination } from '@/shared/ui/Pagination';
-import { validationService } from '../services/validation.service';
-import { selectLatestValidationRun } from '../pages/reviewFindingsState';
-import { ValidationRunStatus, type ValidationRun } from '../types/validation';
-import type { LegacyScreen } from '@/features/screens/types/screen';
-type ConversionJob = Awaited<ReturnType<typeof conversionService.getProjectConversions>>[number];
+import {
+  useBulkTriggerAiValidation,
+  useProjectValidationSummary,
+  useRunProjectStaticValidation,
+} from '../queries/useValidation';
+import type { ProjectValidationProgramRow } from '../services/validation.service';
 
 interface ProjectValidationSummaryProps {
   projectId: string;
@@ -22,195 +24,41 @@ interface ProjectValidationSummaryProps {
   onSelectProgram: (screenId: string) => void;
 }
 
-type SummaryFilter = 'ALL' | 'ISSUES' | 'PASSED' | 'FAILED' | 'IN_PROGRESS';
-
-const CONCURRENCY = 4;
+type SummaryFilter = 'ALL' | 'ISSUES' | 'PASSED' | 'FAILED' | 'IN_PROGRESS' | 'NOT_VALIDATED';
 
 export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> = ({
   projectId,
   isCobol,
   onSelectProgram,
 }) => {
-  const [screens, setScreens] = useState<LegacyScreen[]>([]);
-  const [latestJobByScreen, setLatestJobByScreen] = useState<Record<string, ConversionJob>>({});
-  const [runsByJobId, setRunsByJobId] = useState<Record<string, ValidationRun | null>>({});
-  const [loading, setLoading] = useState(true);
-  const [hydratingRuns, setHydratingRuns] = useState(false);
+  const summaryQuery = useProjectValidationSummary(projectId);
+  const bulkTrigger = useBulkTriggerAiValidation(projectId);
+  const staticCheck = useRunProjectStaticValidation(projectId);
   const [filter, setFilter] = useState<SummaryFilter>('ALL');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [selectedJobIds, setSelectedJobIds] = useState<Record<string, boolean>>({});
   const pageSize = 10;
 
-  useEffect(() => {
-    if (!projectId) return;
-    let cancelled = false;
-    setLoading(true);
-    Promise.all([
-      conversionService.getScreens(projectId),
-      typeof conversionService.getProjectConversions === 'function'
-        ? conversionService.getProjectConversions(projectId)
-        : Promise.resolve([] as ConversionJob[]),
-    ])
-      .then(([screenList, jobs]) => {
-        if (cancelled) return;
-        setScreens(screenList);
-        const sorted = [...(Array.isArray(jobs) ? jobs : [])].sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        );
-        const map: Record<string, ConversionJob> = {};
-        for (const job of sorted) {
-          const key = job.screenId || job.id;
-          if (!map[key] || (map[key].status !== 'COMPLETED' && job.status === 'COMPLETED')) {
-            map[key] = job;
-          }
-        }
-        setLatestJobByScreen(map);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId]);
-
-  const completedJobIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const job of Object.values(latestJobByScreen)) {
-      if (job.status === 'COMPLETED') {
-        ids.add(job.id);
-      }
-    }
-    return Array.from(ids);
-  }, [latestJobByScreen]);
-
-  const hydrateRuns = async (jobIds: string[], cancelledRef: { current: boolean }) => {
-    if (jobIds.length === 0) return;
-    setHydratingRuns(true);
-    try {
-      for (let i = 0; i < jobIds.length; i += CONCURRENCY) {
-        if (cancelledRef.current) return;
-        const batch = jobIds.slice(i, i + CONCURRENCY);
-        const results = await Promise.allSettled(
-          batch.map((jobId) => validationService.listValidationRuns(projectId, jobId)),
-        );
-        if (cancelledRef.current) return;
-        const patch: Record<string, ValidationRun | null> = {};
-        results.forEach((res, idx) => {
-          const jobId = batch[idx];
-          if (res.status === 'fulfilled') {
-            patch[jobId] = selectLatestValidationRun(res.value) ?? null;
-          } else {
-            patch[jobId] = null;
-          }
-        });
-        setRunsByJobId((prev) => ({ ...prev, ...patch }));
-      }
-    } finally {
-      if (!cancelledRef.current) setHydratingRuns(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!projectId || completedJobIds.length === 0) return;
-    const cancelledRef = { current: false };
-    void hydrateRuns(completedJobIds, cancelledRef);
-    return () => {
-      cancelledRef.current = true;
-    };
-  }, [projectId, completedJobIds]);
-
-  const hasActiveRuns = useMemo(() => {
-    return Object.values(runsByJobId).some(
-      (r) =>
-        r &&
-        (r.status === ValidationRunStatus.QUEUED || r.status === ValidationRunStatus.PROCESSING),
-    );
-  }, [runsByJobId]);
-
-  useEffect(() => {
-    if (!hasActiveRuns || !projectId) return;
-    const activeJobIds = completedJobIds.filter((id) => {
-      const r = runsByJobId[id];
-      return (
-        r &&
-        (r.status === ValidationRunStatus.QUEUED || r.status === ValidationRunStatus.PROCESSING)
-      );
-    });
-    if (activeJobIds.length === 0) return;
-
-    const cancelledRef = { current: false };
-    const timer = window.setInterval(() => {
-      void hydrateRuns(activeJobIds, cancelledRef);
-    }, 3000);
-    return () => {
-      cancelledRef.current = true;
-      window.clearInterval(timer);
-    };
-  }, [hasActiveRuns, projectId, completedJobIds, runsByJobId]);
-
-  const rows = useMemo(() => {
-    return screens.map((s) => {
-      const job = latestJobByScreen[s.id];
-      const conversionStatus = job?.status ?? s.status ?? 'UPLOADED';
-      const run = job?.id ? runsByJobId[job.id] ?? null : null;
-      const conversionFailed = conversionStatus === 'FAILED' || conversionStatus === 'DEAD';
-      const isRunning =
-        run?.status === ValidationRunStatus.QUEUED || run?.status === ValidationRunStatus.PROCESSING;
-      const isValidationFailed = run?.status === ValidationRunStatus.FAILED;
-      const isCompleted = run?.status === ValidationRunStatus.COMPLETED;
-      const findingCount = run?.findingCount ?? 0;
-      const hasIssues = isCompleted && findingCount > 0;
-      const isPassed = isCompleted && findingCount === 0;
-
-      return {
-        screen: s,
-        conversionStatus,
-        run,
-        conversionFailed,
-        isRunning,
-        isValidationFailed,
-        isCompleted,
-        findingCount,
-        hasIssues,
-        isPassed,
-      };
-    });
-  }, [screens, latestJobByScreen, runsByJobId]);
-
-  const stats = useMemo(() => {
-    let passed = 0;
-    let withIssues = 0;
-    let totalFindings = 0;
-    let failed = 0;
-    let inProgress = 0;
-    for (const r of rows) {
-      if (r.isPassed) passed += 1;
-      else if (r.hasIssues) {
-        withIssues += 1;
-        totalFindings += r.findingCount;
-      } else if (r.isValidationFailed || r.conversionFailed) failed += 1;
-      else if (r.isRunning) inProgress += 1;
-    }
-    return {
-      total: rows.length,
-      passed,
-      withIssues,
-      totalFindings,
-      failed,
-      inProgress,
-    };
-  }, [rows]);
+  const summary = summaryQuery.data;
+  const rows: ProjectValidationProgramRow[] = summary?.programs ?? [];
+  const activeCount = (summary?.processing ?? 0) + (summary?.queued ?? 0) + (summary?.waitingForRateLimit ?? 0);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
-      if (q && !r.screen.name.toLowerCase().includes(q)) return false;
-      if (filter === 'ISSUES') return r.hasIssues;
-      if (filter === 'PASSED') return r.isPassed;
-      if (filter === 'FAILED') return r.isValidationFailed || r.conversionFailed;
-      if (filter === 'IN_PROGRESS') return r.isRunning;
+      if (q && !r.screenName.toLowerCase().includes(q)) return false;
+      if (filter === 'ISSUES') return r.statusCategory === 'ISSUES_FOUND' || r.statusCategory === 'REQUIRES_REVIEW' || r.statusCategory === 'STATIC_ISSUES';
+      if (filter === 'PASSED') return r.statusCategory === 'PASSED' || r.statusCategory === 'STATIC_PASSED';
+      if (filter === 'FAILED') return r.statusCategory === 'FAILED' || r.conversionStatus === 'FAILED' || r.conversionStatus === 'DEAD';
+      if (filter === 'IN_PROGRESS') {
+        return (
+          r.statusCategory === 'PROCESSING' ||
+          r.statusCategory === 'QUEUED' ||
+          r.statusCategory === 'WAITING_FOR_RATE_LIMIT'
+        );
+      }
+      if (filter === 'NOT_VALIDATED') return r.statusCategory === 'NOT_VALIDATED' || r.statusCategory === 'STALE';
       return true;
     });
   }, [rows, filter, search]);
@@ -226,6 +74,11 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
     return filteredRows.slice(start, start + pageSize);
   }, [filteredRows, safePage]);
 
+  const selectedIdsList = useMemo(
+    () => Object.entries(selectedJobIds).filter(([, checked]) => checked).map(([id]) => id),
+    [selectedJobIds],
+  );
+
   const entityPlural = isCobol ? 'Programs' : 'Screens';
 
   return (
@@ -236,9 +89,11 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Total {entityPlural}
           </p>
-          <p className="mt-1.5 text-2xl font-bold text-slate-900">{stats.total}</p>
+          <p className="mt-1.5 text-2xl font-bold text-slate-900">{summary?.totalPrograms ?? 0}</p>
           <p className="mt-0.5 text-xs text-slate-500">
-            {hydratingRuns ? 'Syncing AI status…' : 'In project workspace'}
+            {summaryQuery.isFetching && activeCount > 0
+              ? `Syncing (${summary?.completedCount ?? 0}/${summary?.totalPrograms ?? 0} completed)…`
+              : `${summary?.completedCount ?? 0} of ${summary?.totalPrograms ?? 0} validated`}
           </p>
         </div>
 
@@ -246,30 +101,99 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
             Passed (0 Issues)
           </p>
-          <p className="mt-1.5 text-2xl font-bold text-emerald-800">{stats.passed}</p>
-          <p className="mt-0.5 text-xs text-emerald-700">Clean AI validation</p>
+          <p className="mt-1.5 text-2xl font-bold text-emerald-800">{summary?.passed ?? 0}</p>
+          <p className="mt-0.5 text-xs text-emerald-700">
+            {summary?.fullyValidated ? 'Fully validated' : 'Full-coverage clean validation'}
+          </p>
         </div>
 
         <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 shadow-xs">
           <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
             Files With Findings
           </p>
-          <p className="mt-1.5 text-2xl font-bold text-amber-900">{stats.withIssues}</p>
+          <p className="mt-1.5 text-2xl font-bold text-amber-900">{summary?.programsWithFindings ?? 0}</p>
           <p className="mt-0.5 text-xs text-amber-800">
-            {stats.totalFindings} total finding{stats.totalFindings === 1 ? '' : 's'}
+            {summary?.totalFindings ?? 0} total finding{summary?.totalFindings === 1 ? '' : 's'}
+            {(summary?.requiresReview ?? 0) > 0 ? ` · ${summary?.requiresReview} partial coverage` : ''}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            In Progress / Failed
+            Queue / Failed
           </p>
           <p className="mt-1.5 text-2xl font-bold text-slate-900">
-            {stats.inProgress + stats.failed}
+            {activeCount + (summary?.failed ?? 0)}
           </p>
           <p className="mt-0.5 text-xs text-slate-500">
-            {stats.inProgress} running · {stats.failed} failed
+            {summary?.processing ?? 0} analyzing · {summary?.queued ?? 0} queued
+            {(summary?.waitingForRateLimit ?? 0) > 0 ? ` · ${summary?.waitingForRateLimit} rate-limit` : ''}
+            {` · ${summary?.failed ?? 0} failed`}
           </p>
+        </div>
+      </div>
+
+      {/* Bulk Actions Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+        <div className="text-xs text-slate-600">
+          {summary && !summary.fullyValidated ? (
+            <span>
+              {(summary.notValidated ?? 0) > 0 && `${summary.notValidated} not validated · `}
+              {(summary.staleCount ?? 0) > 0 && `${summary.staleCount} stale · `}
+              {(summary.waitingForRateLimit ?? 0) > 0 && 'Quota window active (20 req/min/org)'}
+            </span>
+          ) : (
+            <span className="text-emerald-700 font-medium">All eligible programs validated.</span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={staticCheck.isPending || (summary?.eligibleForValidation ?? 0) === 0}
+            onClick={() => staticCheck.mutate()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+          >
+            {staticCheck.isPending ? (
+              <LoaderCircle className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <CheckCircle2 className="w-3.5 h-3.5" />
+            )}
+            <span>Run Fast Static Check</span>
+          </button>
+          {(summary?.failed ?? 0) > 0 && (
+            <button
+              type="button"
+              disabled={bulkTrigger.isPending}
+              onClick={() => bulkTrigger.mutate({ mode: 'FAILED_ONLY' })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Retry Failed ({summary?.failed})</span>
+            </button>
+          )}
+          {selectedIdsList.length > 0 && (
+            <button
+              type="button"
+              disabled={bulkTrigger.isPending}
+              onClick={() => {
+                bulkTrigger.mutate({ mode: 'SELECTED', conversionJobIds: selectedIdsList });
+                setSelectedJobIds({});
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Re-run Selected ({selectedIdsList.length})</span>
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={bulkTrigger.isPending || (summary?.eligibleForValidation ?? 0) === 0}
+            onClick={() => bulkTrigger.mutate({ mode: 'ALL_ELIGIBLE' })}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#21476D] hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Re-run All</span>
+          </button>
         </div>
       </div>
 
@@ -290,11 +214,12 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                { id: 'ALL', label: `All (${stats.total})` },
-                { id: 'ISSUES', label: `Issues Found (${stats.withIssues})` },
-                { id: 'PASSED', label: `Passed (${stats.passed})` },
-                { id: 'FAILED', label: `Failed (${stats.failed})` },
-                { id: 'IN_PROGRESS', label: `Running (${stats.inProgress})` },
+                { id: 'ALL', label: `All (${summary?.totalPrograms ?? 0})` },
+                { id: 'ISSUES', label: `Issues / Review (${(summary?.programsWithFindings ?? 0) + (summary?.requiresReview ?? 0)})` },
+                { id: 'PASSED', label: `Passed (${summary?.passed ?? 0})` },
+                { id: 'FAILED', label: `Failed (${summary?.failed ?? 0})` },
+                { id: 'IN_PROGRESS', label: `Queue / Active (${activeCount})` },
+                { id: 'NOT_VALIDATED', label: `Unvalidated (${(summary?.notValidated ?? 0) + (summary?.staleCount ?? 0)})` },
               ] as const
             ).map((tab) => (
               <button
@@ -313,7 +238,7 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
           </div>
         </div>
 
-        {loading ? (
+        {summaryQuery.isLoading ? (
           <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-500">
             <LoaderCircle className="w-4 h-4 animate-spin" />
             <span>Loading {entityPlural.toLowerCase()} validation summary…</span>
@@ -327,6 +252,7 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-2.5 px-3 w-8"></th>
                   <th className="py-2.5 px-4">{isCobol ? 'Program' : 'Screen'}</th>
                   <th className="py-2.5 px-4">Conversion</th>
                   <th className="py-2.5 px-4">AI Validation</th>
@@ -335,76 +261,115 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {pagedRows.map((row) => (
-                  <tr
-                    key={row.screen.id}
-                    onClick={() => onSelectProgram(row.screen.id)}
-                    className="hover:bg-slate-50/80 cursor-pointer transition-colors"
-                  >
-                    <td className="py-3 px-4 font-mono font-semibold text-slate-900">
-                      {row.screen.name}
-                    </td>
-                    <td className="py-3 px-4">
-                      {row.conversionFailed ? (
-                        <span className="inline-flex items-center gap-1 text-rose-700 font-medium">
-                          <XCircle className="w-3.5 h-3.5" /> Failed
-                        </span>
-                      ) : row.conversionStatus === 'COMPLETED' ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Completed
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-slate-600">
-                          <Clock className="w-3.5 h-3.5" /> {row.conversionStatus}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      {row.isRunning ? (
-                        <span className="inline-flex items-center gap-1 text-blue-700 font-medium">
-                          <LoaderCircle className="w-3.5 h-3.5 animate-spin" />
-                          {row.run?.status === ValidationRunStatus.QUEUED ? 'Queued' : 'Analyzing…'}
-                        </span>
-                      ) : row.isValidationFailed ? (
-                        <span className="inline-flex items-center gap-1 text-rose-700 font-medium">
-                          <XCircle className="w-3.5 h-3.5" /> Validation Failed
-                        </span>
-                      ) : row.hasIssues ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
-                          <AlertCircle className="w-3.5 h-3.5" /> Issues Found
-                        </span>
-                      ) : row.isPassed ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Passed
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">Not run</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 font-semibold">
-                      {row.isCompleted ? (
-                        <span className={row.findingCount > 0 ? 'text-amber-800' : 'text-emerald-700'}>
-                          {row.findingCount} {row.findingCount === 1 ? 'issue' : 'issues'}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectProgram(row.screen.id);
-                        }}
-                        className="inline-flex items-center gap-1 font-semibold text-link hover:underline cursor-pointer"
-                      >
-                        <span>Open Review</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {pagedRows.map((row) => {
+                  const convFailed = row.conversionStatus === 'FAILED' || row.conversionStatus === 'DEAD';
+                  const jobId = row.conversionJobId;
+                  return (
+                    <tr
+                      key={row.screenId}
+                      onClick={() => onSelectProgram(row.screenId)}
+                      className="hover:bg-slate-50/80 cursor-pointer transition-colors"
+                    >
+                      <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
+                        {jobId && row.conversionStatus === 'COMPLETED' && (
+                          <input
+                            type="checkbox"
+                            checked={Boolean(selectedJobIds[jobId])}
+                            onChange={(e) =>
+                              setSelectedJobIds((prev) => ({ ...prev, [jobId]: e.target.checked }))
+                            }
+                            aria-label={`Select ${row.screenName}`}
+                          />
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-mono font-semibold text-slate-900">
+                        {row.screenName}
+                      </td>
+                      <td className="py-3 px-4">
+                        {convFailed ? (
+                          <span className="inline-flex items-center gap-1 text-rose-700 font-medium">
+                            <XCircle className="w-3.5 h-3.5" /> Failed
+                          </span>
+                        ) : row.conversionStatus === 'COMPLETED' ? (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Completed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-slate-600">
+                            <Clock className="w-3.5 h-3.5" /> {row.conversionStatus}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        {row.statusCategory === 'PROCESSING' ? (
+                          <span className="inline-flex items-center gap-1 text-blue-700 font-medium">
+                            <LoaderCircle className="w-3.5 h-3.5 animate-spin" /> Analyzing…
+                          </span>
+                        ) : row.statusCategory === 'WAITING_FOR_RATE_LIMIT' ? (
+                          <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
+                            <Clock className="w-3.5 h-3.5" /> Waiting for Rate Limit
+                          </span>
+                        ) : row.statusCategory === 'QUEUED' ? (
+                          <span className="inline-flex items-center gap-1 text-slate-600 font-medium">
+                            <Clock className="w-3.5 h-3.5" /> Queued
+                          </span>
+                        ) : row.statusCategory === 'FAILED' ? (
+                          <span className="inline-flex items-center gap-1 text-rose-700 font-medium">
+                            <XCircle className="w-3.5 h-3.5" /> Validation Failed
+                          </span>
+                        ) : row.statusCategory === 'STALE' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-semibold">
+                            <AlertTriangle className="w-3.5 h-3.5" /> Stale
+                          </span>
+                        ) : row.statusCategory === 'REQUIRES_REVIEW' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                            <AlertTriangle className="w-3.5 h-3.5" /> Requires Review (Partial)
+                          </span>
+                        ) : row.statusCategory === 'ISSUES_FOUND' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                            <AlertCircle className="w-3.5 h-3.5" /> Issues Found
+                          </span>
+                        ) : row.statusCategory === 'STATIC_PASSED' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-semibold">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Static Verified (AI Pending)
+                          </span>
+                        ) : row.statusCategory === 'STATIC_ISSUES' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                            <AlertCircle className="w-3.5 h-3.5" /> Static Issues Found
+                          </span>
+                        ) : row.statusCategory === 'PASSED' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Passed
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">Not Validated</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-semibold">
+                        {row.latestRun?.status === 'COMPLETED' ? (
+                          <span className={row.latestRun.findingCount > 0 ? 'text-amber-800' : 'text-emerald-700'}>
+                            {row.latestRun.findingCount} {row.latestRun.findingCount === 1 ? 'issue' : 'issues'}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectProgram(row.screenId);
+                          }}
+                          className="inline-flex items-center gap-1 font-semibold text-link hover:underline cursor-pointer"
+                        >
+                          <span>Open Review</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

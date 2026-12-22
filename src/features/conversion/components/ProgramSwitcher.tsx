@@ -1,8 +1,8 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
-  ChevronDown,
   CheckCircle2,
   FileCode,
   Layers,
@@ -102,23 +102,23 @@ export const ProgramSwitcher: React.FC<ProgramSwitcherProps> = ({
   };
 
   return (
-    <div className="flex items-center space-x-2.5">
+    <div className="flex items-center gap-2.5 min-w-0">
       {/* 1. Quick Switcher Dropdown */}
-      <div className="relative" ref={dropdownRef}>
+      <div className="relative min-w-0" ref={dropdownRef}>
         <button
           type="button"
           onClick={() => setDropdownOpen((prev) => !prev)}
-          className="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold shadow-xs transition-colors"
+          className="flex items-center gap-2 min-w-0 max-w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold shadow-xs transition-colors"
           title="Switch to another program in this project"
         >
-          <Code2 className="w-3.5 h-3.5 text-blue-600" />
-          <span className="font-mono text-slate-800 max-w-[180px] truncate">{displayName}</span>
+          <Code2 className="w-3.5 h-3.5 shrink-0 text-blue-600" />
+          <span className="font-mono text-slate-800 min-w-0 max-w-[180px] truncate">{displayName}</span>
           {screens.length > 0 && (
-            <span className="text-xs text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded font-mono">
+            <span className="text-xs text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded font-mono shrink-0">
               {currentIndex >= 0 ? `${currentIndex + 1}/${screens.length}` : `${screens.length} total`}
             </span>
           )}
-          <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
+          <DropdownChevron className={`w-3.5 h-3.5 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
         </button>
 
         {dropdownOpen && (

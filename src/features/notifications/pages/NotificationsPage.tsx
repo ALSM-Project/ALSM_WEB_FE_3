@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -215,7 +216,7 @@ export const NotificationsPage: React.FC = () => {
           ))}
         </div>
 
-        <select
+        <NativeSelect
           aria-label="Category filter"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | NotificationCategory)}
@@ -226,7 +227,7 @@ export const NotificationsPage: React.FC = () => {
               {c.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       {/* List */}

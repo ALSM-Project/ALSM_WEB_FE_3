@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   CheckCircle2,
@@ -207,6 +208,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
 
     let cancelled = false;
     const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (polling.current) return;
       polling.current = true;
       void settleValidationRequests(
@@ -466,7 +468,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {completedEntries.length > 1 && (
-              <select
+              <NativeSelect
                 aria-label="Select program scope for AI validation"
                 value={selectedScope}
                 disabled={isAiRunning}
@@ -479,7 +481,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                     {entry.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             )}
 
             <Button
@@ -705,7 +707,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                 </span>
                 <div className="flex items-center space-x-1.5">
                   <span className="text-xs text-slate-600 font-medium">Per page:</span>
-                  <select
+                  <NativeSelect
                     aria-label="Programs per page"
                     value={pageSize}
                     onChange={(e) => changePageSize(Number(e.target.value))}
@@ -714,7 +716,7 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                     <option value={10}>10</option>
                     <option value={20}>20</option>
                     <option value={50}>50</option>
-                  </select>
+                  </NativeSelect>
                 </div>
               </div>
 

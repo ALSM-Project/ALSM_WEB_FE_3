@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { User, Mail, Building, Briefcase, Globe, Clock, CheckCircle2, Shield, KeyRound } from 'lucide-react';
 import { useAuth } from '@/app/providers';
@@ -178,10 +179,11 @@ export const ProfileInfoPage: React.FC = () => {
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                 <Clock className="w-4 h-4" />
               </div>
-              <select
+              <NativeSelect
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 pr-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
+                wrapperClassName="block w-full"
+                className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
               >
                 <option value="Asia/Ho_Chi_Minh">UTC+07:00 (Bangkok, Hanoi, Jakarta)</option>
                 <option value="Asia/Tokyo">UTC+09:00 (Tokyo, Seoul)</option>
@@ -189,7 +191,7 @@ export const ProfileInfoPage: React.FC = () => {
                 <option value="America/New_York">UTC-05:00 (Eastern Time)</option>
                 <option value="America/Los_Angeles">UTC-08:00 (Pacific Time)</option>
                 <option value="Europe/London">UTC+00:00 (London, GMT)</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
 
@@ -201,14 +203,15 @@ export const ProfileInfoPage: React.FC = () => {
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                 <Globe className="w-4 h-4" />
               </div>
-              <select
+              <NativeSelect
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 pr-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
+                wrapperClassName="block w-full"
+                className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
               >
                 <option value="en">English (United States)</option>
                 <option value="vi">Vietnamese</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
         </div>

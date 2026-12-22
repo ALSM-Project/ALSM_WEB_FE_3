@@ -60,107 +60,41 @@ export interface AiRemediationInfo {
 }
 
 export function getAiRemediationForScreen(
-  screenName: string,
+  _screenName: string,
   errorMessage?: string,
   errorCode?: string,
 ): AiRemediationInfo {
-  const norm = screenName.toUpperCase();
-  const err = (errorMessage || '').toUpperCase();
-
-  if (norm.includes('COMEN01C') || err.includes('DUMMY') || err.includes('LINE 195')) {
-    return {
-      title: 'Subscripted Table Reference Modification in EVALUATE WHEN',
-      category: 'COBOL Syntax & Logic',
-      description: 'The EVALUATE WHEN clause combines array subscripting with substring reference modification "CDEMO-MENU-OPT-PGMNAME(WS-OPTION)(1:5) = \'DUMMY\'". The JavaCC CobolParser grammar cannot parse reference modifications on subscripted table items in relational expressions.',
-      offendingLocation: 'Line 169 (normalized Line 195), Column 63',
-      originalSnippet: "                   WHEN CDEMO-MENU-OPT-PGMNAME(WS-OPTION)(1:5) = 'DUMMY'\n                      MOVE SPACES             TO WS-MESSAGE",
-      fixedSnippet: "                   WHEN CDEMO-MENU-OPT-PGMNAME(WS-OPTION) = 'DUMMY'\n                      MOVE SPACES             TO WS-MESSAGE",
-      explanation: 'Normalizes the subscripted condition to "CDEMO-MENU-OPT-PGMNAME(WS-OPTION) = \'DUMMY\'" without illegal inline reference modification. Resolves AST parser ambiguity at column 63 and compiles successfully to Java Spring Boot.',
-    };
-  }
-
-  if (norm.includes('COCRDUPC')) {
-    return {
-      title: 'Nested Parentheses in EVALUATE WHEN Condition',
-      category: 'COBOL Syntax & Logic',
-      description: 'The EVALUATE WHEN statement uses parenthesized conditions "WHEN (CCUP-CHANGES-FAILED AND ...)" which the JavaCC CobolParser expects without wrapping parentheses.',
-      offendingLocation: 'Line 440 (normalized Line 451), Column 20',
-      originalSnippet: '               WHEN (CCUP-CHANGES-FAILED\n                AND  CDEMO-LAST-MAPSET   EQUAL LIT-CCLISTMAPSET)',
-      fixedSnippet: '               WHEN  CCUP-CHANGES-FAILED\n                AND  CDEMO-LAST-MAPSET   EQUAL LIT-CCLISTMAPSET',
-      explanation: 'Unwraps redundant condition parentheses in the WHEN clause, enabling deterministic AST parsing and Java class generation.',
-    };
-  }
-
-  if (norm.includes('ACCTVIEW') || (err.includes('ACCTVIEW') && err.includes('COLUMN 72')) || err.includes('LINE 68')) {
-    return {
-      title: 'Fixed Format Column 72 Limit & Unterminated Literals',
-      category: 'COBOL Fixed Format & Lexical Bounds',
-      description: 'The COBOL source file contains DISPLAY statements and decorative borders that exceed standard fixed-format column 72. In ANSI COBOL, characters in columns 73-80 (Identification Area) are ignored, causing literal closing quotes to be chopped off and resulting in unterminated string lexical errors.',
-      offendingLocation: 'Line 68-73, Column 72 (PROCEDURE DIVISION)',
-      originalSnippet: "               DISPLAY 'Nhap lua chon cua ban (1-3): ' WITH NO ADVANCING\n               ...\n               DISPLAY '>>> Lua chon khong hop le (chi chon 1-3)!'",
-      fixedSnippet: "           DISPLAY 'Nhap lua chon (1-3): ' WITH NO ADVANCING\n           ...\n           DISPLAY '>>> Lua chon khong hop le! <1-3>'",
-      explanation: 'Reformats Area B indentation from 15 spaces to standard 11 spaces and wraps long string literals within column 72, ensuring all string delimiters are safely preserved by the JavaCC compiler tokenizer.',
-    };
-  }
-
-  if (norm.includes('CBSTM03A') || err.includes('CBSTM03A') || err.includes('TIOT') || (err.includes('LINE 279') && err.includes('SET'))) {
-    return {
-      title: 'Mainframe Low-Level Memory Pointer Statement (z/OS TIOT & UCB)',
-      category: 'Hardware & OS Architecture',
-      description: 'The source code performs low-level IBM z/OS Task Input/Output Table (TIOT) and Unit Control Block (UCB) memory address pointer arithmetic ("SET ADDRESS OF PSA-BLOCK/TIOT-BLOCK/TIOT-ENTRY") and defines POINTER variables in LINKAGE SECTION that have no JVM bytecode representation.',
-      offendingLocation: 'Line 235-292, LINKAGE SECTION & PROCEDURE DIVISION',
-      originalSnippet: '           SET ADDRESS OF PSA-BLOCK   TO PSAPTR.\n           SET ADDRESS OF TCB-BLOCK   TO TCB-POINT.\n           SET ADDRESS OF TIOT-BLOCK  TO TIOT-POINT.\n           PERFORM UNTIL END-OF-TIOT\n               SET ADDRESS OF TIOT-ENTRY TO TIOT-INDEX\n           END-PERFORM.',
-      fixedSnippet: '      * AI-REMEDIATED: Low-level z/OS TIOT/UCB hardware pointers stubbed for cloud JVM\n      *    SET ADDRESS OF PSA-BLOCK   TO PSAPTR.\n      *    SET ADDRESS OF TCB-BLOCK   TO TCB-POINT.\n      *    SET ADDRESS OF TIOT-BLOCK  TO TIOT-POINT.\n      *    (Substituted with Spring Boot application property bindings)',
-      explanation: 'Comments out mainframe hardware-specific pointer manipulation in LINKAGE SECTION and PROCEDURE DIVISION, allowing deterministic Spring Boot Java batch generation while preserving business file I/O operations.',
-    };
-  }
-
-  if (norm.includes('COACTUPC') || (err.includes('COACTUPC') && (err.includes('TEST-NUMVAL-C') || err.includes('TOKENMGRERROR') || err.includes('1115')))) {
-    return {
-      title: 'Unsupported IBM Intrinsic Functions & Parameterized Directives',
-      category: 'COBOL Dialect & Tokenizer Compatibility',
-      description: 'The COBOL source invokes IBM Enterprise COBOL intrinsic functions (FUNCTION TEST-NUMVAL-C, FUNCTION NUMVAL-C) and parameterized pseudo-text COPY REPLACING directives (CSSETATY) unsupported by the standard ANSI-85 parser tokenizer.',
-      offendingLocation: 'Line 1078-1135, PROCEDURE DIVISION',
-      originalSnippet: '           IF FUNCTION TEST-NUMVAL-C(ACUP-NEW-CREDIT-LIMIT-X) = 0\n              COMPUTE ACUP-NEW-CREDIT-LIMIT-N =\n                 FUNCTION NUMVAL-C(ACRDLIMI OF CACTUPAI)\n           ELSE\n              CONTINUE\n           END-IF',
-      fixedSnippet: '           IF ACUP-NEW-CREDIT-LIMIT-X IS NUMERIC\n              COMPUTE ACUP-NEW-CREDIT-LIMIT-N =\n                 ACRDLIMI OF CACTUPAI\n           ELSE\n              CONTINUE\n           END-IF',
-      explanation: 'Normalizes IBM z/OS intrinsic numeric validations into ANSI COBOL 85 "IS NUMERIC" expressions and expands parameterized CSSETATY macro substitutions inline, resolving lexical and syntax errors for Spring Boot Java conversion.',
-    };
-  }
-
-  if (norm.includes('CBIMPORT') || err.includes('CURRENT-DATE') || err.includes('LINE 102')) {
-    return {
-      title: 'Nested Intrinsic Function Substring Reference',
-      category: 'System Intrinsic Functions',
-      description: 'Substrings of FUNCTION CURRENT-DATE(x:y) are called directly inside MOVE statements, causing expression evaluation failures during AST generation.',
-      offendingLocation: 'Line 102, Column 16 (1100-OPEN-FILES)',
-      originalSnippet: '           MOVE FUNCTION CURRENT-DATE(1:4) TO WS-IMPORT-YEAR\n           MOVE FUNCTION CURRENT-DATE(5:2) TO WS-IMPORT-MONTH\n           MOVE FUNCTION CURRENT-DATE(7:2) TO WS-IMPORT-DAY',
-      fixedSnippet: '           01  WS-TIMESTAMP PIC X(21).\n           ...\n           MOVE FUNCTION CURRENT-DATE TO WS-TIMESTAMP\n           MOVE WS-TIMESTAMP(1:4) TO WS-IMPORT-YEAR\n           MOVE WS-TIMESTAMP(5:2) TO WS-IMPORT-MONTH\n           MOVE WS-TIMESTAMP(7:2) TO WS-IMPORT-DAY',
-      explanation: 'Decouples the system function call into intermediate working-storage field WS-TIMESTAMP, allowing safe and type-safe date component parsing.',
-    };
-  }
-
-
-
-  if (errorCode === 'COPYBOOK_DEPENDENCY_BLOCKED' || err.includes('COPYBOOK')) {
-    return {
-      title: 'Unresolved Copybook Dependency',
-      category: 'Copybook Dependencies',
-      description: errorMessage || 'A copybook dependency referenced by a COPY statement could not be located in the uploaded bundle.',
-      offendingLocation: 'DATA DIVISION / LINKAGE SECTION',
-      originalSnippet: '       COPY "COUSR03".',
-      fixedSnippet: '      * AI-STUB: Virtual stub structure for missing copybook\n       01  COUSR03-DATA-STUB PIC X(256).',
-      explanation: 'Generates virtual structure stub definitions to unblock deterministic Java class and model compilation.',
-    };
-  }
+  const raw = errorMessage || 'The conversion engine encountered a parsing or translation error.';
+  const lineMatch = raw.match(/\bat line\s+(\d+)(?:,\s*column\s+(\d+))?/i);
+  const location = lineMatch
+    ? `Line ${lineMatch[1]}${lineMatch[2] ? `, Column ${lineMatch[2]}` : ''}`
+    : 'Parser Diagnostic';
+  const isCopybook = errorCode === 'COPYBOOK_DEPENDENCY_BLOCKED' || /copybook/i.test(raw);
+  const isLexical = /TokenMgrError|Lexical error/i.test(raw);
+  const isSyntax = /ParseException|Encountered\s+"/i.test(raw) || errorCode === 'COBOL_SYNTAX_ERROR';
+  const isTimeout = errorCode === 'CONVERSION_TIMEOUT' || /timed out/i.test(raw);
 
   return {
-    title: 'COBOL Syntax & AST Parsing Error',
-    category: 'COBOL Syntax',
-    description: errorMessage || 'The Cobol2Java transpiler encountered a parsing error on this legacy program.',
-    offendingLocation: 'PROCEDURE DIVISION',
-    originalSnippet: errorMessage ? errorMessage.slice(0, 150) : 'Parsing syntax error',
-    fixedSnippet: 'Automated ANSI-85 syntax normalization',
-    explanation: 'Applies automated semantic normalization to ensure compatibility with Spring Boot Java code generation.',
+    title: isCopybook
+      ? 'Unresolved Copybook Dependency'
+      : isTimeout
+        ? 'Conversion Engine Timeout'
+        : isLexical
+          ? 'COBOL Lexical / Tokenizer Error'
+          : isSyntax
+            ? 'COBOL Syntax / AST Parse Error'
+            : 'Conversion Failure Diagnostic',
+    category: isCopybook
+      ? 'Copybook Dependencies'
+      : isTimeout
+        ? 'Infrastructure / Timeout'
+        : 'COBOL Parser Diagnostic',
+    description: raw,
+    offendingLocation: location,
+    originalSnippet: '',
+    fixedSnippet: '',
+    explanation:
+      'Click "AI Fix & Convert" to analyze the exact diagnostic context, generate a minimal validated patch, verify it against the COBOL parser, and re-run conversion.',
   };
 }
 
@@ -656,55 +590,103 @@ export const ConvertScreenPage: React.FC = () => {
 
   const [isRemediating, setIsRemediating] = useState(false);
   const [remediationMsg, setRemediationMsg] = useState<string | null>(null);
+  const [remediationRun, setRemediationRun] = useState<
+    Awaited<ReturnType<typeof conversionService.getLatestAiRemediation>>
+  >(null);
+
+  useEffect(() => {
+    setRemediationRun(null);
+    setRemediationMsg(null);
+    setIsRemediating(false);
+  }, [projectId, screenId]);
 
   const aiInfo = useMemo(
     () => getAiRemediationForScreen(screenName, job?.errorMessage, job?.errorCode),
     [screenName, job?.errorMessage, job?.errorCode]
   );
 
-  const handleApplyAiRemediation = async () => {
-    if (!projectId || !screenId) return;
-    setIsRemediating(true);
-    setRemediationMsg('AI is analyzing and normalizing COBOL source...');
-    try {
-      await conversionService.aiRemediate(projectId, screenId);
-      setRemediationMsg('COBOL syntax normalized! Compiling into Java Spring Boot components...');
+  const canRunAiFix = useMemo(() => {
+    const code = (job?.errorCode || '').toUpperCase();
+    const msg = job?.errorMessage || '';
+    if (code === 'COBOL_SYNTAX_ERROR' || code === 'COBOL_TRANSLATION_FAILED') return true;
+    if (code === 'CONVERSION_TIMEOUT' || code === 'COPYBOOK_DEPENDENCY_BLOCKED') return false;
+    if (code === 'CONVERSION_ENGINE_UNAVAILABLE') {
+      return /ParseException|TokenMgrError|Lexical error|COBOL translation failed/i.test(msg);
+    }
+    return true;
+  }, [job?.errorCode, job?.errorMessage]);
 
-      await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
+  const handleApplyAiRemediation = async () => {
+    if (!projectId || !screenId || isRemediating || !canRunAiFix) return;
+    setIsRemediating(true);
+    setRemediationMsg('Queued AI remediation run...');
+    try {
+      const initialRun = await conversionService.aiRemediate(projectId, screenId);
+      setRemediationRun(initialRun);
 
       let attempts = 0;
       const pollInterval = setInterval(async () => {
+        if (typeof document !== 'undefined' && document.hidden) return;
         attempts++;
         try {
+          const latestRun = await conversionService.getLatestAiRemediation(projectId, screenId);
+          if (latestRun) {
+            setRemediationRun(latestRun);
+            const stageLabels: Record<string, string> = {
+              QUEUED: 'Analyzing syntax...',
+              PREPARING_CONTEXT: 'Analyzing syntax...',
+              AI_ANALYZING: 'Generating fix...',
+              VALIDATING_PATCH: 'Validating patch...',
+              RECONVERTING: 'Re-converting...',
+            };
+            if (stageLabels[latestRun.status]) {
+              setRemediationMsg(stageLabels[latestRun.status]);
+            }
+            if (latestRun.status === 'FAILED') {
+              clearInterval(pollInterval);
+              setIsRemediating(false);
+              setRemediationMsg(
+                `AI remediation failed (${latestRun.errorCode || 'ERROR'}): ${latestRun.errorMessage || 'Unknown error'}`,
+              );
+              return;
+            }
+          }
+
           const updatedJob = await conversionService.getLatestConversion(projectId, screenId);
           if (updatedJob?.status === 'COMPLETED') {
             clearInterval(pollInterval);
             setIsRemediating(false);
-            setRemediationMsg('Conversion successful! Java Spring Boot components generated.');
+            setRemediationMsg(
+              latestRun?.requiresReview
+                ? 'Conversion completed (semantic review recommended for financial/numeric changes).'
+                : 'Conversion successful! Java Spring Boot components generated.',
+            );
             await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
-            setTimeout(() => setRemediationMsg(null), 5000);
-          } else if (updatedJob?.status === 'FAILED') {
+          } else if (
+            updatedJob?.status === 'FAILED' &&
+            (!latestRun || latestRun.status === 'COMPLETED' || latestRun.status === 'REQUIRES_REVIEW')
+          ) {
             clearInterval(pollInterval);
             setIsRemediating(false);
             setRemediationMsg(`Conversion failed: ${updatedJob.errorMessage || 'Unknown error'}`);
             await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
-          } else if (attempts >= 15) {
+          } else if (attempts >= 75) {
             clearInterval(pollInterval);
             setIsRemediating(false);
+            setRemediationMsg('AI remediation is still processing in the background. Refresh shortly.');
             await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
           }
         } catch {
-          if (attempts >= 15) {
+          if (attempts >= 75) {
             clearInterval(pollInterval);
             setIsRemediating(false);
           }
         }
-      }, 1500);
+      }, 800);
     } catch (err: any) {
       console.error('Failed to trigger AI remediation:', err);
       setIsRemediating(false);
       setRemediationMsg(`Could not apply AI fix: ${err?.message || 'Connection error'}`);
-      setTimeout(() => setRemediationMsg(null), 5000);
     }
   };
 
@@ -788,6 +770,7 @@ export const ConvertScreenPage: React.FC = () => {
               size="sm"
               onClick={handleApplyAiRemediation}
               isLoading={isRemediating}
+              disabled={isRemediating || !canRunAiFix}
               className="space-x-1.5 text-xs font-bold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white shadow-xs"
             >
               <Wrench className="w-3.5 h-3.5" />
@@ -1229,41 +1212,66 @@ export const ConvertScreenPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Code Diff Before / After */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold px-1">
-                  <span className="text-rose-600 flex items-center space-x-1">
-                    <XCircle className="w-3.5 h-3.5" />
-                    <span>Original COBOL Source (Compilation Failure)</span>
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-mono">Original</span>
-                </div>
-                <div className="bg-rose-950/10 border border-rose-200 rounded-lg p-3 font-mono text-xs text-rose-900 whitespace-pre overflow-x-auto">
-                  {aiInfo.originalSnippet}
-                </div>
-              </div>
+            {/* Code Diff Before / After (Only shown when real validated patches exist from backend) */}
+            {remediationRun?.patches && remediationRun.patches.length > 0 && (
+              <div className="space-y-3">
+                {remediationRun.requiresReview && (remediationRun.semanticWarnings?.length ?? 0) > 0 && (
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
+                    <p className="font-semibold">Semantic Review Required</p>
+                    {remediationRun.semanticWarnings!.map((warn, wIdx) => (
+                      <p key={wIdx} className="text-amber-800">{warn}</p>
+                    ))}
+                  </div>
+                )}
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold px-1">
-                  <span className="text-emerald-700 flex items-center space-x-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>AI-Normalized COBOL Source (Ready for Java Transpiler)</span>
-                  </span>
-                  <span className="text-[11px] text-emerald-600 font-semibold font-mono">AI Recommended</span>
-                </div>
-                <div className="bg-emerald-950/10 border border-emerald-300 rounded-lg p-3 font-mono text-xs text-emerald-900 whitespace-pre overflow-x-auto">
-                  {aiInfo.fixedSnippet}
-                </div>
-              </div>
-            </div>
+                {remediationRun.patches.map((patch, idx) => (
+                  <div key={idx} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold px-1">
+                        <span className="text-rose-600 flex items-center space-x-1">
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Original COBOL Source</span>
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-mono">Original</span>
+                      </div>
+                      <div className="bg-rose-950/10 border border-rose-200 rounded-lg p-3 font-mono text-xs text-rose-900 whitespace-pre overflow-x-auto">
+                        {patch.search}
+                      </div>
+                    </div>
 
-            {/* AI Explanation & Guarantee */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold px-1">
+                        <span className="text-emerald-700 flex items-center space-x-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>
+                            {remediationRun.parserVerified
+                              ? 'AI-Normalized COBOL Source (Parser Verified)'
+                              : 'Proposed COBOL Patch (Unverified)'}
+                          </span>
+                        </span>
+                        <span className="text-[11px] text-emerald-600 font-semibold font-mono">
+                          {remediationRun.deterministicApplied
+                            ? 'Rule-Based Fix'
+                            : `AI-Generated Fix (${remediationRun.provider || 'AI'})`}
+                        </span>
+                      </div>
+                      <div className="bg-emerald-950/10 border border-emerald-300 rounded-lg p-3 font-mono text-xs text-emerald-900 whitespace-pre overflow-x-auto">
+                        {patch.replace}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* AI Explanation & Diagnostic Summary */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-start space-x-3 text-xs text-slate-700">
               <div className="space-y-1">
-                <p className="font-semibold text-slate-900">Transpilation Impact Assessment:</p>
+                <p className="font-semibold text-slate-900">
+                  {remediationRun?.summary ? 'Remediation Summary:' : 'Diagnostic Next Step:'}
+                </p>
                 <p className="text-slate-600 leading-relaxed">
-                  {aiInfo.explanation}
+                  {remediationRun?.summary || aiInfo.explanation}
                 </p>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import {
   Download,
@@ -104,7 +105,7 @@ export const DownloadsPage: React.FC = () => {
           />
         </div>
 
-        <select
+        <NativeSelect
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
           className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-focus"
@@ -114,7 +115,7 @@ export const DownloadsPage: React.FC = () => {
           <option value="FRONTEND_COMPONENTS">React 19 Components</option>
           <option value="BACKEND_SERVICES">Spring Boot Services</option>
           <option value="VALIDATION_REPORT">AST Validation Reports</option>
-        </select>
+        </NativeSelect>
       </div>
 
       {/* ── Download Items List ──────────────────────────────────────────────── */}

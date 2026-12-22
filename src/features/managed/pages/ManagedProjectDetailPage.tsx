@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -441,7 +442,7 @@ export const ManagedProjectDetailPage: React.FC = () => {
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border border-[#E2E8F0] rounded-xl bg-[#F8FAFC]/50 text-xs text-[#64748B]">
                     <div className="flex items-center gap-2">
                       <span>Showing</span>
-                      <select
+                      <NativeSelect
                         value={screenPageSize}
                         onChange={(e) => {
                           setScreenPageSize(Number(e.target.value));
@@ -452,7 +453,7 @@ export const ManagedProjectDetailPage: React.FC = () => {
                         <option value={10}>10</option>
                         <option value={20}>20</option>
                         <option value={50}>50</option>
-                      </select>
+                      </NativeSelect>
                       <span>items per page</span>
                       <span className="text-slate-300">|</span>
                       <span>
