@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -298,7 +299,7 @@ export const OrganizationMembersPage: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 w-full md:w-auto shrink-0">
-            <select
+            <NativeSelect
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
               className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
@@ -309,9 +310,9 @@ export const OrganizationMembersPage: React.FC = () => {
               <option value="Modernization Engineer">Modernization Engineer</option>
               <option value="QA Specialist">QA Specialist</option>
               <option value="Viewer">Viewer</option>
-            </select>
+            </NativeSelect>
 
-            <select
+            <NativeSelect
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
@@ -321,7 +322,7 @@ export const OrganizationMembersPage: React.FC = () => {
               <option value="Invited">Invited</option>
               <option value="Locked">Locked</option>
               <option value="Inactive">Inactive</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
       </div>
@@ -505,17 +506,18 @@ export const OrganizationMembersPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Assigned Role</label>
-              <select
+              <NativeSelect
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 <option value="Modernization Engineer">Modernization Engineer</option>
                 <option value="Enterprise Architect">Enterprise Architect</option>
                 <option value="Partner Lead">Partner Lead</option>
                 <option value="QA Specialist">QA Specialist</option>
                 <option value="Viewer">Viewer</option>
-              </select>
+              </NativeSelect>
             </div>
 
             {/* Role Capabilities Preview */}
@@ -552,17 +554,18 @@ export const OrganizationMembersPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Select New Role</label>
-              <select
+              <NativeSelect
                 value={newSelectedRole}
                 onChange={(e) => setNewSelectedRole(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 <option value="Partner Lead">Partner Lead</option>
                 <option value="Enterprise Architect">Enterprise Architect</option>
                 <option value="Modernization Engineer">Modernization Engineer</option>
                 <option value="QA Specialist">QA Specialist</option>
                 <option value="Viewer">Viewer</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1">
@@ -604,28 +607,30 @@ export const OrganizationMembersPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Lock Reason</label>
-              <select
+              <NativeSelect
                 value={lockReason}
                 onChange={(e) => setLockReason(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
+                wrapperClassName="block w-full"
+                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
               >
                 <option value="Security policy violation / Suspicious activity">Security policy violation / Suspicious activity</option>
                 <option value="Temporary access suspension">Temporary access suspension</option>
                 <option value="Administrative hold during review">Administrative hold during review</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Lock Duration</label>
-              <select
+              <NativeSelect
                 value={lockDuration}
                 onChange={(e) => setLockDuration(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
+                wrapperClassName="block w-full"
+                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
               >
                 <option value="24_HOURS">24 Hours</option>
                 <option value="7_DAYS">7 Days</option>
                 <option value="INDEFINITE">Indefinite (Until manually restored)</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="flex justify-end space-x-2 pt-3 border-t border-[#E5EAF0]">
@@ -910,7 +915,7 @@ export const OrganizationTeamsPage: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 w-full md:w-auto shrink-0">
-            <select
+            <NativeSelect
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value)}
               className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
@@ -919,7 +924,7 @@ export const OrganizationTeamsPage: React.FC = () => {
               <option value="CONVERSION">Conversion & Code Generation</option>
               <option value="VALIDATION">Validation & QA</option>
               <option value="SUPPORT">Architecture Support</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
       </div>
@@ -1043,30 +1048,32 @@ export const OrganizationTeamsPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Discipline / Kind</label>
-              <select
+              <NativeSelect
                 value={newTeamKind}
                 onChange={(e) => setNewTeamKind(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
+                wrapperClassName="block w-full"
+                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
               >
                 <option value="CONVERSION">Conversion & Code Generation</option>
                 <option value="VALIDATION">Rule-Based QA & Validation</option>
                 <option value="SUPPORT">Architecture Support</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Squad Lead</label>
-              <select
+              <NativeSelect
                 value={newTeamLead}
                 onChange={(e) => setNewTeamLead(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
+                wrapperClassName="block w-full"
+                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
               >
                 {members.map((m) => (
                   <option key={m.id} value={m.name}>
                     {m.name} ({m.role})
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="space-y-1">
@@ -1157,17 +1164,18 @@ export const OrganizationTeamsPage: React.FC = () => {
           <form noValidate onSubmit={handleSaveAssignedProject} className="space-y-4">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Select Modernization Workspace</label>
-              <select
+              <NativeSelect
                 value={selectedProjectName}
                 onChange={(e) => setSelectedProjectName(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.name}>
                     {p.name} ({p.conversionType === 'BMS_DSPF_TO_FRONTEND' ? 'BMS/DSPF' : 'COBOL'})
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="flex justify-end space-x-2 pt-3 border-t border-[#E5EAF0]">
@@ -1273,7 +1281,7 @@ export const OrganizationProjectsPage: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 w-full md:w-auto shrink-0">
-            <select
+            <NativeSelect
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
@@ -1282,7 +1290,7 @@ export const OrganizationProjectsPage: React.FC = () => {
               <option value="ACTIVE">Active</option>
               <option value="DRAFT">Draft</option>
               <option value="ARCHIVED">Archived</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
       </div>
@@ -1958,7 +1966,7 @@ export const OrganizationAnalyticsPage: React.FC = () => {
         title="Organisation Analytics"
         actions={
           <div className="flex items-center space-x-2">
-            <select
+            <NativeSelect
               value={timeframe}
               onChange={(e) => setTimeframe(e.target.value)}
               className="bg-white border border-[#D9E2EC] rounded-xl px-3 py-1.5 text-xs text-[#091E42] focus:outline-none"
@@ -1966,7 +1974,7 @@ export const OrganizationAnalyticsPage: React.FC = () => {
               <option value="7d">Last 7 Days</option>
               <option value="30d">Last 30 Days</option>
               <option value="ytd">Year to Date</option>
-            </select>
+            </NativeSelect>
             <Button variant="outline" size="sm" onClick={handleExportCsv} className="space-x-1.5">
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
@@ -2241,7 +2249,7 @@ export const OrganizationAuditLogsPage: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 w-full md:w-auto shrink-0">
-            <select
+            <NativeSelect
               value={actionFilter}
               onChange={(e) => {
                 setActionFilter(e.target.value);
@@ -2256,7 +2264,7 @@ export const OrganizationAuditLogsPage: React.FC = () => {
               <option value="TEAM_MEMBER_ASSIGNED">Team Assignments</option>
               <option value="ROLE_PERMISSIONS_UPDATED">Role Permissions</option>
               <option value="MFA_VERIFIED_LOGIN">MFA Logins</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
       </div>

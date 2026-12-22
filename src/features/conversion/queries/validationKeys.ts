@@ -1,5 +1,7 @@
 export const validationKeys = {
   all: ['validation'] as const,
+  projectSummary: (projectId: string) =>
+    [...validationKeys.all, 'project-summary', projectId] as const,
   runs: (projectId: string, conversionJobId: string) =>
     [...validationKeys.all, 'runs', projectId, conversionJobId] as const,
   run: (projectId: string, validationRunId: string) =>

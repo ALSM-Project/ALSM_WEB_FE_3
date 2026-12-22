@@ -10,6 +10,8 @@ export * from './PageHeader';
 export * from './PageContainer';
 export * from './StatCard';
 export * from './Select';
+export * from './NativeSelect';
+export * from './DropdownChevron';
 export * from './Toggle';
 export * from './Tooltip';
 export * from './ModernizationWorkflow';

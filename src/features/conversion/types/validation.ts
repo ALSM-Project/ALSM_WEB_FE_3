@@ -71,6 +71,9 @@ export interface CodeLocation {
 
 export interface ValidationRun {
   truncatedFileCount?: number;
+  coverageRatio?: number;
+  analyzedRangesCount?: number;
+  skippedRangesCount?: number;
   stale?: boolean;
   waitReason?: 'AI_QUOTA' | 'TENANT_CAPACITY';
   eligibleAt?: string;

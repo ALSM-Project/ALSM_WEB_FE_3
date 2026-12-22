@@ -52,16 +52,16 @@ const ProjectFilesPage = lazyNamed(() => import('@/features/projects'), 'Project
 const UploadSourcePage = lazyNamed(() => import('@/features/screens'), 'UploadSourcePage');
 const ScreensListPage = lazyNamed(() => import('@/features/screens'), 'ScreensListPage');
 
-const ConvertScreenPage = lazyNamed(() => import('@/features/conversion'), 'ConvertScreenPage');
-const BulkConvertPage = lazyNamed(() => import('@/features/conversion'), 'BulkConvertPage');
-const ResultInspectionPage = lazyNamed(() => import('@/features/conversion'), 'ResultInspectionPage');
-const VersionHistoryPage = lazyNamed(() => import('@/features/conversion'), 'VersionHistoryPage');
-const PreviewStudioPage = lazyNamed(() => import('@/features/conversion'), 'PreviewStudioPage');
-const FieldMappingPage = lazyNamed(() => import('@/features/conversion'), 'FieldMappingPage');
-const MethodMappingPage = lazyNamed(() => import('@/features/conversion'), 'MethodMappingPage');
-const ExportCodePage = lazyNamed(() => import('@/features/conversion'), 'ExportCodePage');
-const ReviewFindingsPage = lazyNamed(() => import('@/features/conversion'), 'ReviewFindingsPage');
-const InitialQualityReviewPage = lazyNamed(() => import('@/features/conversion'), 'InitialQualityReviewPage');
+const ConvertScreenPage = lazyNamed(() => import('@/features/conversion/pages/ConvertScreenPage'), 'ConvertScreenPage');
+const BulkConvertPage = lazyNamed(() => import('@/features/conversion/pages/BulkConvertPage'), 'BulkConvertPage');
+const ResultInspectionPage = lazyNamed(() => import('@/features/conversion/pages/ResultInspectionPage'), 'ResultInspectionPage');
+const VersionHistoryPage = lazyNamed(() => import('@/features/conversion/pages/VersionHistoryPage'), 'VersionHistoryPage');
+const PreviewStudioPage = lazyNamed(() => import('@/features/conversion/pages/PreviewStudioPage'), 'PreviewStudioPage');
+const FieldMappingPage = lazyNamed(() => import('@/features/conversion/pages/FieldMappingPage'), 'FieldMappingPage');
+const MethodMappingPage = lazyNamed(() => import('@/features/conversion/pages/MethodMappingPage'), 'MethodMappingPage');
+const ExportCodePage = lazyNamed(() => import('@/features/conversion/pages/ExportCodePage'), 'ExportCodePage');
+const ReviewFindingsPage = lazyNamed(() => import('@/features/conversion/pages/ReviewFindingsPage'), 'ReviewFindingsPage');
+const InitialQualityReviewPage = lazyNamed(() => import('@/features/conversion/pages/InitialQualityReviewPage'), 'InitialQualityReviewPage');
 
 const WorkspaceContactPage = lazyNamed(() => import('@/features/contact'), 'WorkspaceContactPage');
 const DiagnosticsPage = lazyNamed(() => import('@/features/diagnostics'), 'DiagnosticsPage');

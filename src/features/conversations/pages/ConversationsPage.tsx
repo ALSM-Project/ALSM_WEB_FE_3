@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -1232,11 +1233,12 @@ export const ConversationsPage: React.FC = () => {
                     <strong>Contract &amp; Billing</strong> or <strong>Technical Support</strong> for account-level inquiries.
                   </div>
                 ) : (
-                  <select
+                  <NativeSelect
                     required
                     value={newForm.projectId}
                     onChange={(e) => setNewForm({ ...newForm, projectId: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] bg-white"
+                    wrapperClassName="block w-full"
+                    className="px-3 py-2 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] bg-white"
                   >
                     <option value="">Select a project...</option>
                     {projects.map((p) => (
@@ -1244,7 +1246,7 @@ export const ConversationsPage: React.FC = () => {
                         {p.name}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 )}
               </div>
             )}

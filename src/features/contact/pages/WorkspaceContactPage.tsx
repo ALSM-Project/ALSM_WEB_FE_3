@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -203,18 +204,19 @@ export const WorkspaceContactPage: React.FC = () => {
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#091E42] mb-1.5">
                     Request Type
                   </label>
-                  <select
+                  <NativeSelect
                     name="requestType"
                     value={formData.requestType}
                     onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all cursor-pointer"
+                    wrapperClassName="block w-full"
+                    className="px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all cursor-pointer"
                   >
                     <option value="LIMIT_UPGRADE">Capacity & Screen Limit Upgrade</option>
                     <option value="CUSTOM_PARSER">Custom BMS / COBOL Parser</option>
                     <option value="ENTERPRISE_DEPLOY">Enterprise Air-Gapped Deployment</option>
                     <option value="TECHNICAL_SUPPORT">Technical & Architectural Support</option>
                     {appeal && <option value="SUSPENSION_APPEAL">Enterprise Suspension Appeal</option>}
-                  </select>
+                  </NativeSelect>
                 </div>
               </div>
 
@@ -222,17 +224,18 @@ export const WorkspaceContactPage: React.FC = () => {
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-[#091E42] mb-1.5">
                   Target Capacity Needed
                 </label>
-                <select
+                <NativeSelect
                   name="targetLimit"
                   value={formData.targetLimit}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all cursor-pointer"
+                  wrapperClassName="block w-full"
+                  className="px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all cursor-pointer"
                 >
                   <option value="50_SCREENS">50 Screens / Programs</option>
                   <option value="100_SCREENS">100+ Screens / Programs</option>
                   <option value="500_SCREENS">500+ Enterprise Mainframe Suite</option>
                   <option value="UNLIMITED">Unlimited Enterprise License</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>

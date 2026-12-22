@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -477,15 +478,16 @@ export const SubmitConversionRequestPage: React.FC = () => {
                   <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Conversion Pipeline <span className="text-rose-500">*</span>
                   </label>
-                  <select
+                  <NativeSelect
                     value={pipeline}
                     onChange={(e) => setPipeline(e.target.value as any)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
+                    wrapperClassName="block w-full"
+                    className="px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:border-focus"
                   >
                     <option value="BMS_DSPF_TO_FRONTEND">IBM BMS / DSPF to React 19 + Tailwind CSS</option>
                     <option value="COBOL_TO_JAVA">Micro Focus / IBM COBOL to Java  Spring Boot</option>
                     <option value="RPG_TO_FRONTEND">AS/400 RPG / DDS to Modern Web</option>
-                  </select>
+                  </NativeSelect>
                 </div>
 
                 <div>

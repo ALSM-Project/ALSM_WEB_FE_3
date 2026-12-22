@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useDocumentPreview } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect } from 'react';
 import { notify } from '@/shared/ui/Toast';
@@ -333,7 +334,7 @@ export const ContractsDashboardPage: React.FC = () => {
               <Filter className="w-3.5 h-3.5" />
               <span>Service:</span>
             </div>
-            <select
+            <NativeSelect
               value={serviceFilter}
               onChange={(e) => setServiceFilter(e.target.value)}
               className="h-8 px-2.5 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-focus/20"
@@ -341,7 +342,7 @@ export const ContractsDashboardPage: React.FC = () => {
               <option value="ALL">All Service Modes</option>
               <option value="SELF_SERVICE">Platform-Based Modernization</option>
               <option value="WE_CONVERT_FOR_YOU">Managed Modernization Services</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
       </div>

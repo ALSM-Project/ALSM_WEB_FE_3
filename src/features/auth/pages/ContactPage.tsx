@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { HelpCircle, Layers, Calendar, Send, CheckCircle2, ArrowRight } from 'lucide-react';
 import './ContactPage.css';
@@ -173,11 +174,12 @@ export const ContactPage: React.FC = () => {
                   <label htmlFor="subject" className="alsm-contact-label">
                     Subject
                   </label>
-                  <select
+                  <NativeSelect
                     id="subject"
                     name="subject"
                     value={formData.subject}
                     onChange={handleChange}
+                    wrapperClassName="block w-full"
                     className="alsm-contact-input"
                   >
                     <option value="General Inquiry">General Inquiry</option>
@@ -187,7 +189,7 @@ export const ContactPage: React.FC = () => {
                     <option value="COBOL to Java Spring Boot Modernization">COBOL to Java Spring Boot Modernization</option>
                     <option value="Partner-Assisted Conversion (Managed Plan)">Partner-Assisted Conversion (Managed Plan)</option>
                     <option value="Technical Support & Incident Escalation">Technical Support & Incident Escalation</option>
-                  </select>
+                  </NativeSelect>
                 </div>
 
                 <div className="alsm-contact-field-group">

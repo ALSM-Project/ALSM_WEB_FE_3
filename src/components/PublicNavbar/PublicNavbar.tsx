@@ -1,10 +1,10 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/app/providers';
 import { env } from '@/shared/constants/env';
 import {
   Cpu,
-  ChevronDown,
   Menu,
   X,
   Monitor,
@@ -332,7 +332,7 @@ export const PublicNavbar: React.FC = () => {
                 onClick={() => toggleDropdown('platform')}
               >
                 <TextRollover text="Platform" />
-                <ChevronDown className="alsm-nav-caret" />
+                <DropdownChevron className="alsm-nav-caret" />
               </button>
               {renderDropdownPanel(
                 PLATFORM_SECTIONS,
@@ -353,7 +353,7 @@ export const PublicNavbar: React.FC = () => {
                 onClick={() => toggleDropdown('tools')}
               >
                 <TextRollover text="Tools" />
-                <ChevronDown className="alsm-nav-caret" />
+                <DropdownChevron className="alsm-nav-caret" />
               </button>
               {renderDropdownPanel(TOOLS_SECTIONS, 'tools', openDropdown === 'tools', true)}
             </div>
@@ -388,15 +388,15 @@ export const PublicNavbar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setProfileOpen(!profileOpen)}
-                    className="flex items-center space-x-2 p-1.5 rounded-full hover:bg-slate-100 transition-colors border border-slate-200"
+                    className="flex items-center gap-2 p-1.5 pr-3 min-w-0 rounded-full hover:bg-slate-100 transition-colors border border-slate-200"
                   >
-                    <div className="w-8 h-8 rounded-full bg-[#244A70] text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                    <div className="w-8 h-8 shrink-0 rounded-full bg-[#244A70] text-white font-bold flex items-center justify-center text-xs shadow-xs">
                       {getInitials(user?.fullName)}
                     </div>
-                    <span className="hidden sm:inline font-semibold text-xs text-[#091E42] max-w-[120px] truncate">
+                    <span className="hidden sm:inline min-w-0 font-semibold text-xs text-[#091E42] max-w-[120px] truncate">
                       {user?.fullName || 'Account'}
                     </span>
-                    <ChevronDown className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                    <DropdownChevron />
                   </button>
 
                   {profileOpen && (
@@ -514,7 +514,7 @@ export const PublicNavbar: React.FC = () => {
               aria-expanded={mobilePlatformOpen}
             >
               Platform
-              <ChevronDown
+              <DropdownChevron
                 className="alsm-nav-caret"
                 style={{ transform: mobilePlatformOpen ? 'rotate(180deg)' : 'none' }}
               />
@@ -549,7 +549,7 @@ export const PublicNavbar: React.FC = () => {
               aria-expanded={mobileToolsOpen}
             >
               Tools
-              <ChevronDown
+              <DropdownChevron
                 className="alsm-nav-caret"
                 style={{ transform: mobileToolsOpen ? 'rotate(180deg)' : 'none' }}
               />

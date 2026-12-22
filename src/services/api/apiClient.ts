@@ -46,6 +46,7 @@ export class ApiClient {
   private readonly axios: AxiosInstance;
   private readonly baseUrl: string;
   private authFailureHandler: (() => void) | null = null;
+  private readonly inFlightGets = new Map<string, Promise<unknown>>();
 
   constructor() {
     this.baseUrl = apiV1BaseUrl(env.apiBaseUrl);
@@ -132,7 +133,21 @@ export class ApiClient {
   }
 
   async get<T>(endpoint: string, options: Omit<RequestOptions, 'method'> = {}): Promise<T> {
-    return this.request<T>(endpoint, { ...options, method: 'GET' });
+    if (options.signal || options.responseType === 'blob') {
+      return this.request<T>(endpoint, { ...options, method: 'GET' });
+    }
+    const authEpoch = options.auth === false ? 'noauth' : tokenStore.epoch();
+    const headerKey = options.headers ? JSON.stringify(options.headers) : '';
+    const dedupKey = `${authEpoch}|${endpoint}|${headerKey}`;
+    const existing = this.inFlightGets.get(dedupKey);
+    if (existing) {
+      return existing as Promise<T>;
+    }
+    const promise = this.request<T>(endpoint, { ...options, method: 'GET' }).finally(() => {
+      this.inFlightGets.delete(dedupKey);
+    });
+    this.inFlightGets.set(dedupKey, promise);
+    return promise;
   }
 
   async post<T>(endpoint: string, body?: unknown, options: Omit<RequestOptions, 'method' | 'body'> = {}): Promise<T> {

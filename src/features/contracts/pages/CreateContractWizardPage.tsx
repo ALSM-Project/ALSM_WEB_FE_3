@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -567,15 +568,16 @@ export const CreateContractWizardPage: React.FC = () => {
 
               <div>
                 <label className="text-xs font-semibold text-[#0F172A] block mb-1">Service Tier</label>
-                <select
+                <NativeSelect
                   value={planTier}
                   onChange={(e) => setPlanTier(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] focus:bg-white focus:outline-none"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] focus:bg-white focus:outline-none"
                 >
                   <option value="Enterprise Core Modernization">Enterprise Core Modernization</option>
                   <option value="Tier-1 Mission Critical Banking">Tier-1 Mission Critical Banking</option>
                   <option value="Government & High Assurance">Government & High Assurance</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
@@ -761,14 +763,15 @@ export const CreateContractWizardPage: React.FC = () => {
 
                   <div>
                     <label className="text-xs font-semibold text-[#0F172A] block mb-1">Currency</label>
-                    <select
+                    <NativeSelect
                       value={currency}
                       onChange={(e) => setCurrency(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] focus:bg-white"
+                      wrapperClassName="block w-full"
+                      className="px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] focus:bg-white"
                     >
                       <option value="VND">Vietnamese Dong (VND)</option>
                       <option value="USD">US Dollar (USD)</option>
-                    </select>
+                    </NativeSelect>
                   </div>
 
                   <div>

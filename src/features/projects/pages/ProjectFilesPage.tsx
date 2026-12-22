@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { notify } from '@/shared/ui/Toast';
 import { confirmDialog } from '@/shared/ui/ConfirmationDialog';
@@ -498,9 +499,9 @@ export const ProjectFilesPage: React.FC = () => {
         {/* Project Selector & Direct Action */}
         <div className="flex items-center gap-3 shrink-0 flex-wrap">
           {projects.length > 0 && (
-            <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0] shadow-2xs">
+            <div className="flex items-center gap-2 bg-white pl-3 py-1.5 rounded-xl border border-[#E2E8F0] shadow-2xs min-w-0">
               <span className="text-xs font-semibold text-[#64748B]">Project:</span>
-              <select
+              <NativeSelect
                 value={selectedProjectId}
                 onChange={(e) => setSelectedProjectId(e.target.value)}
                 className="text-xs font-bold text-[#0F172A] bg-transparent focus:outline-none cursor-pointer"
@@ -510,7 +511,7 @@ export const ProjectFilesPage: React.FC = () => {
                     {p.name} ({p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL 2 Java' : 'BMS 2 React 19'})
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           )}
         </div>
@@ -860,7 +861,7 @@ export const ProjectFilesPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]/50 text-xs text-[#64748B]">
                 <div className="flex items-center gap-2">
                   <span>Showing</span>
-                  <select
+                  <NativeSelect
                     value={pageSize}
                     onChange={(e) => {
                       setPageSize(Number(e.target.value));
@@ -871,7 +872,7 @@ export const ProjectFilesPage: React.FC = () => {
                     <option value={10}>10</option>
                     <option value={20}>20</option>
                     <option value={50}>50</option>
-                  </select>
+                  </NativeSelect>
                   <span>rows per page</span>
                   <span className="text-slate-300">|</span>
                   <span>
@@ -1121,7 +1122,7 @@ export const ProjectFilesPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]/50 text-xs text-[#64748B]">
                   <div className="flex items-center gap-2">
                     <span>Showing</span>
-                    <select
+                    <NativeSelect
                       value={delivPageSize}
                       onChange={(e) => {
                         setDelivPageSize(Number(e.target.value));
@@ -1132,7 +1133,7 @@ export const ProjectFilesPage: React.FC = () => {
                       <option value={10}>10</option>
                       <option value={20}>20</option>
                       <option value={50}>50</option>
-                    </select>
+                    </NativeSelect>
                     <span>packages per page</span>
                     <span className="text-slate-300">|</span>
                     <span>

@@ -1,4 +1,5 @@
-import React, { useState, useRef, useCallback } from 'react';
+import { NativeSelect } from '@/shared/ui/NativeSelect';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { UploadCloud, FileText, CheckCircle2, ArrowRight, Trash2, FolderPlus, FolderUp, Code2, Play, Eye, AlertCircle } from 'lucide-react';
 import { conversionService } from '@/features/conversion/services/conversion.service';
@@ -19,6 +20,7 @@ import {
   newClientId,
   runResilientBatchUpload,
   type ResilientFileStatus,
+  type UploadSessionState,
 } from '@/features/conversion/utils/resilientUpload';
 
 /** Source types that are uploaded and listed as programs rather than screens. */
@@ -140,6 +142,14 @@ export const UploadSourcePage: React.FC = () => {
     if (!activeProjectId) return;
     let cancelled = false;
 
+    if (typeof conversionService.getActiveUploadSession === 'function') {
+      Promise.resolve(conversionService.getActiveUploadSession(activeProjectId))
+        ?.then((session) => {
+          if (!cancelled && session) setBackgroundSession(session);
+        })
+        ?.catch(() => {});
+    }
+
     Promise.resolve(projectService.getProjectById(activeProjectId))
       ?.then((p) => {
         if (!cancelled && p) {
@@ -206,6 +216,7 @@ export const UploadSourcePage: React.FC = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadLabel, setUploadLabel] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [backgroundSession, setBackgroundSession] = useState<UploadSessionState | null>(null);
   const [resilientItems, setResilientItems] = useState<
     Array<{
       clientFileId: string;
@@ -335,6 +346,47 @@ export const UploadSourcePage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (!activeProjectId || !backgroundSession?.sessionId) return;
+    if (backgroundSession.status !== 'PROCESSING' && backgroundSession.status !== 'UPLOADING') {
+      return;
+    }
+    let cancelled = false;
+    const poll = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      try {
+        const next = await conversionService.getUploadSession(activeProjectId, backgroundSession.sessionId);
+        if (cancelled) return;
+        setBackgroundSession(next);
+        if (next.status === 'FINALIZED' || next.status === 'PARTIAL_FAILED') {
+          const screens = await conversionService.getScreens(activeProjectId);
+          if (!cancelled && Array.isArray(screens)) {
+            const toSourceFile = (s: (typeof screens)[number]): SourceFile => ({
+              id: s.id,
+              fileName: s.name,
+              sizeKb: s.sizeKb ?? 10,
+              uploadedAt: s.lastUpdated ?? 'Recently',
+              status: s.status,
+              inputReference: s.inputReference,
+              screenId: s.id,
+            });
+            setScreenFiles(screens.filter((s) => !PROGRAM_TYPES.has(s.sourceType)).map(toSourceFile));
+            setProgramFiles(screens.filter((s) => PROGRAM_TYPES.has(s.sourceType)).map(toSourceFile));
+          }
+        }
+      } catch {
+        // retry on next interval
+      }
+    };
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 2000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [activeProjectId, backgroundSession?.sessionId, backgroundSession?.status]);
+
   const confirmPendingUpload = () => {
     if (!pendingUploadFiles || pendingUploadFiles.length === 0) return;
     const filesToUpload = pendingUploadFiles;
@@ -442,6 +494,9 @@ export const UploadSourcePage: React.FC = () => {
           );
         },
         onOverallProgress: setUploadProgress,
+        onBackgroundSessionUpdate: (session) => {
+          setBackgroundSession(session);
+        },
         onBatchSucceeded: (result) => {
           const screenByName = new Map(result.screens.map((s) => [s.name, s]));
           const newRows: SourceFile[] =
@@ -524,9 +579,9 @@ export const UploadSourcePage: React.FC = () => {
 
         <div className="flex items-center gap-3 shrink-0">
           {userProjects.length > 0 && (
-            <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-[#E2E8F0] shadow-2xs">
+            <div className="flex items-center gap-2 bg-white pl-3 py-1.5 rounded-lg border border-[#E2E8F0] shadow-2xs min-w-0">
               <span className="text-xs font-semibold text-[#64748B]">Project:</span>
-              <select
+              <NativeSelect
                 value={activeProjectId}
                 onChange={(e) => setSelectedProjectId(e.target.value)}
                 className="text-xs font-bold text-[#0F172A] bg-transparent focus:outline-none cursor-pointer"
@@ -536,7 +591,7 @@ export const UploadSourcePage: React.FC = () => {
                     {p.name} ({p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL' : 'BMS/DSPF'})
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           )}
 
@@ -777,7 +832,7 @@ export const UploadSourcePage: React.FC = () => {
       {isUploading && (
         <div className="bg-white border border-slate-200 p-4 rounded-xl space-y-2 shadow-sm">
           <div className="flex justify-between items-center text-xs font-semibold">
-            <span className="text-brand-600">{uploadLabel || 'Uploading…'}</span>
+            <span className="text-brand-600">File Transfer Progress — {uploadLabel || 'Uploading…'}</span>
             <div className="flex items-center space-x-3">
               <span className="text-slate-700">{uploadProgress}%</span>
               <button
@@ -791,6 +846,29 @@ export const UploadSourcePage: React.FC = () => {
             </div>
           </div>
           <ProgressBar progress={uploadProgress} color="indigo" />
+        </div>
+      )}
+
+      {backgroundSession?.summary && (
+        <div className="bg-white border border-[#D9E2EC] p-4 rounded-xl space-y-2.5 shadow-xs">
+          <div className="flex justify-between items-center text-xs font-semibold">
+            <span className="text-[#091E42]">
+              Background Processing Progress ({backgroundSession.status.replace('_', ' ')})
+            </span>
+            <span className="text-slate-700">{backgroundSession.summary.processingPercent}%</span>
+          </div>
+          <ProgressBar
+            progress={backgroundSession.summary.processingPercent}
+            color={backgroundSession.status === 'PARTIAL_FAILED' ? 'rose' : 'emerald'}
+          />
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1 text-[11px] text-slate-600">
+            <div>Total: <span className="font-bold text-slate-900">{backgroundSession.summary.totalFiles}</span></div>
+            <div>Transferred: <span className="font-bold text-slate-900">{backgroundSession.summary.transferred}</span></div>
+            <div>Queued: <span className="font-bold text-slate-900">{backgroundSession.summary.queued}</span></div>
+            <div>Processing: <span className="font-bold text-blue-700">{backgroundSession.summary.processing}</span></div>
+            <div>Ready: <span className="font-bold text-emerald-700">{backgroundSession.summary.ready}</span></div>
+            <div>Failed: <span className="font-bold text-rose-700">{backgroundSession.summary.failed}</span></div>
+          </div>
         </div>
       )}
 
@@ -968,7 +1046,11 @@ export const UploadSourcePage: React.FC = () => {
             <FolderUp className="w-4 h-4 text-slate-600" />
             <span>Add Folder</span>
           </Button>
-          <Button onClick={() => navigate(ROUTES.PROJECTS.SCREENS(activeProjectId))} className="space-x-2 font-semibold">
+          <Button
+            onClick={() => navigate(ROUTES.PROJECTS.SCREENS(activeProjectId))}
+            disabled={isUploading || backgroundSession?.status === 'PROCESSING' || backgroundSession?.status === 'UPLOADING'}
+            className="space-x-2 font-semibold"
+          >
             <span>Proceed to Conversion</span>
             <ArrowRight className="w-4 h-4" />
           </Button>

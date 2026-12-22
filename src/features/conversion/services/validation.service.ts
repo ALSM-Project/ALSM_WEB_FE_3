@@ -5,6 +5,52 @@ import type {
   ValidationRun,
 } from '../types/validation';
 
+export type ProjectValidationStatusCategory =
+  | 'PASSED'
+  | 'STATIC_PASSED'
+  | 'STATIC_ISSUES'
+  | 'ISSUES_FOUND'
+  | 'REQUIRES_REVIEW'
+  | 'QUEUED'
+  | 'WAITING_FOR_RATE_LIMIT'
+  | 'PROCESSING'
+  | 'FAILED'
+  | 'STALE'
+  | 'NOT_VALIDATED'
+  | 'CONVERSION_INCOMPLETE';
+
+export interface ProjectValidationProgramRow {
+  screenId: string;
+  screenName: string;
+  conversionJobId?: string;
+  conversionStatus: string;
+  latestRun: ValidationRun | null;
+  statusCategory: ProjectValidationStatusCategory;
+}
+
+export interface ProjectValidationSummaryResponse {
+  projectId: string;
+  totalPrograms: number;
+  conversionCompleted: number;
+  conversionFailed: number;
+  eligibleForValidation: number;
+  queued: number;
+  waitingForRateLimit: number;
+  processing: number;
+  passed: number;
+  staticPassed: number;
+  staticIssues: number;
+  requiresReview: number;
+  programsWithFindings: number;
+  totalFindings: number;
+  failed: number;
+  notValidated: number;
+  staleCount: number;
+  completedCount: number;
+  fullyValidated: boolean;
+  programs: ProjectValidationProgramRow[];
+}
+
 export class ValidationService {
   checkAiValidationReadiness(projectId: string): Promise<{ ready: true }> {
     return apiClient.get<{ ready: true }>(`/projects/${encodeURIComponent(projectId)}/ai-validation-readiness`);
@@ -25,6 +71,39 @@ export class ValidationService {
     return apiClient.get<ValidationRun[]>(
       `/projects/${projectId}/conversions/${conversionJobId}/validation-runs`,
     );
+  }
+
+  getProjectValidationSummary(projectId: string): Promise<ProjectValidationSummaryResponse> {
+    return apiClient.get<ProjectValidationSummaryResponse>(
+      `/projects/${encodeURIComponent(projectId)}/validation-summary`,
+    );
+  }
+
+  triggerBulkAiValidation(
+    projectId: string,
+    payload: { conversionJobIds?: string[]; mode?: 'FAILED_ONLY' | 'ALL_ELIGIBLE' | 'SELECTED' },
+  ): Promise<{ queuedCount: number; queuedRunIds: string[]; skipped: Array<{ conversionJobId: string; reason: string }> }> {
+    return apiClient.post(
+      `/projects/${encodeURIComponent(projectId)}/validation-runs/bulk`,
+      payload,
+    );
+  }
+
+  runProjectStaticValidation(projectId: string): Promise<{
+    projectId: string;
+    programsChecked: number;
+    totalStaticFindings: number;
+    durationMs: number;
+    crossProgram?: {
+      programsAnalyzed: number;
+      callEdges: unknown[];
+      sharedCopybooks: string[];
+      missingTargetsCount: number;
+      paramMismatchesCount: number;
+    } | null;
+    summary: ProjectValidationSummaryResponse;
+  }> {
+    return apiClient.post(`/projects/${encodeURIComponent(projectId)}/static-validation`);
   }
 
   getValidationRun(projectId: string, validationRunId: string): Promise<ValidationRun> {

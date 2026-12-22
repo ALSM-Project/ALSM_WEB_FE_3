@@ -1,6 +1,7 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
-import { Settings, ChevronDown, User, CreditCard, LogOut, BarChart3, FileText, Search, Zap, Building2, Menu } from 'lucide-react';
+import { Settings, User, CreditCard, LogOut, BarChart3, FileText, Search, Zap, Building2, Menu } from 'lucide-react';
 import { Breadcrumb } from '@/shared/navigation/Breadcrumb';
 import { Sidebar } from '@/components/Sidebar/Sidebar';
 import { NotificationsBell } from '@/features/notifications/components/NotificationsBell';
@@ -207,14 +208,14 @@ export const AppLayoutContent: React.FC = () => {
             <div className="relative border-l border-[#E2E8F0] pl-3">
               <button
                 onClick={() => setProfileOpen(!profileOpen)}
-                className="flex items-center space-x-2 p-1 rounded-lg hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                className="flex items-center gap-2 p-1 pr-3 min-w-0 rounded-lg hover:bg-[#F1F5F9] transition-colors cursor-pointer"
                 aria-label="User account menu"
               >
-                <div className="w-7 h-7 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] font-bold flex items-center justify-center text-xs shadow-2xs">
+                <div className="w-7 h-7 shrink-0 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] font-bold flex items-center justify-center text-xs shadow-2xs">
                   {getInitials(user?.fullName)}
                 </div>
-                <span className="hidden sm:inline font-semibold text-[#0F172A]">{user?.fullName || 'User'}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" aria-hidden="true" />
+                <span className="hidden sm:inline min-w-0 max-w-[140px] truncate font-semibold text-[#0F172A]">{user?.fullName || 'User'}</span>
+                <DropdownChevron className="w-3.5 h-3.5" />
               </button>
 
               {profileOpen && (

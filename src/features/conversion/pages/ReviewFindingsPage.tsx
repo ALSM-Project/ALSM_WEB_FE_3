@@ -881,6 +881,11 @@ const ReviewFindingsContent: React.FC = () => {
             <CircleCheck className="h-4 w-4 text-[#059669] shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{reviewedCount} of {findings.length} findings reviewed</span>
             <span className="font-normal text-[#64748B]">Review decisions are saved automatically.</span>
+            {findings.some((f) => f.severity === 'CRITICAL' && f.status === ValidationFindingStatus.PENDING) && (
+              <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 border border-rose-200">
+                <TriangleAlert className="h-3 w-3" /> Unreviewed critical findings
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center justify-center md:justify-end gap-2 sm:gap-2.5">
             <Button

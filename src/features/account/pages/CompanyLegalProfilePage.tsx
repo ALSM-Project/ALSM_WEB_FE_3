@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import {
   Building2,
@@ -333,15 +334,16 @@ export const CompanyLegalProfilePage: React.FC = () => {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                     Enterprise Operating Status
                   </label>
-                  <select
+                  <NativeSelect
                     value={companyStatus}
                     onChange={(e) => setCompanyStatus(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus shadow-2xs"
+                    wrapperClassName="block w-full"
+                    className="h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus shadow-2xs"
                   >
                     <option value="ACTIVE">ACTIVE / Operating</option>
                     <option value="PENDING_VERIFICATION">PENDING_VERIFICATION / Pending Verification</option>
                     <option value="RESTRUCTURING">RESTRUCTURING / Restructuring</option>
-                  </select>
+                  </NativeSelect>
                 </div>
               </div>
             </div>

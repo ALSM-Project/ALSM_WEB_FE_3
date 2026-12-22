@@ -17,6 +17,48 @@ export function validationRunPollingInterval(run: ValidationRun | undefined): nu
   return run && ACTIVE_VALIDATION_STATUSES.has(run.status) ? 3000 : false;
 }
 
+export function useProjectValidationSummary(projectId: string, enabled = true) {
+  return useQuery({
+    queryKey: validationKeys.projectSummary(projectId),
+    queryFn: () => validationService.getProjectValidationSummary(projectId),
+    enabled: enabled && Boolean(projectId),
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (!data) return false;
+      const active = data.queued + data.waitingForRateLimit + data.processing;
+      return active > 0 ? 4000 : false;
+    },
+    refetchIntervalInBackground: false,
+  });
+}
+
+export function useBulkTriggerAiValidation(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { conversionJobIds?: string[]; mode?: 'FAILED_ONLY' | 'ALL_ELIGIBLE' | 'SELECTED' }) =>
+      validationService.triggerBulkAiValidation(projectId, payload),
+    retry: false,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: validationKeys.projectSummary(projectId) });
+    },
+  });
+}
+
+export function useRunProjectStaticValidation(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => validationService.runProjectStaticValidation(projectId),
+    retry: false,
+    onSuccess: (res) => {
+      if (res?.summary) {
+        queryClient.setQueryData(validationKeys.projectSummary(projectId), res.summary);
+      } else {
+        queryClient.invalidateQueries({ queryKey: validationKeys.projectSummary(projectId) });
+      }
+    },
+  });
+}
+
 export function useValidationRuns(
   projectId: string,
   conversionJobId: string | undefined,
