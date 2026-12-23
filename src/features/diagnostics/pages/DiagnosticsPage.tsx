@@ -257,11 +257,11 @@ export const DiagnosticsPage: React.FC = () => {
         <div className="flex items-center space-x-3 w-full sm:w-auto">
           <div className="relative flex items-center">
             <Filter className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0 text-[#6B778C]" aria-hidden="true" />
-            <NativeSelect
+            <NativeSelect variant="compact"
               aria-label="Filter by Severity"
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
-              className="h-8 pl-8 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-focus cursor-pointer"
+              className="pl-8 font-semibold"
             >
               <option value="ALL">All Severities</option>
               <option value="FATAL">Fatal</option>
@@ -272,11 +272,11 @@ export const DiagnosticsPage: React.FC = () => {
 
           <div className="relative flex items-center">
             <Clock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0 text-[#6B778C]" aria-hidden="true" />
-            <NativeSelect
+            <NativeSelect variant="compact"
               aria-label="Filter by Time Range"
               value={timeFilter}
               onChange={(e) => setTimeFilter(e.target.value)}
-              className="h-8 pl-8 py-0 bg-[#F7F9FC] border border-[#D9E2EC] text-[#091E42] text-xs font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-focus cursor-pointer"
+              className="pl-8 font-semibold"
             >
               <option value="24h">Last 24 Hours</option>
               <option value="7d">Last 7 Days</option>

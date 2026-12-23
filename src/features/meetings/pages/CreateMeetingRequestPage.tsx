@@ -240,11 +240,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 <label className="block font-bold text-[#091E42] mb-1.5">
                   Meeting Type <span className="text-rose-500">*</span>
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={consultationType}
                   onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
                 >
                   {consultationTypes.length > 0 ? (
                     consultationTypes.map((t) => (
@@ -269,11 +268,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
                 <label className="block font-bold text-[#091E42] mb-1.5">
                   Related Project
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
                 >
                   <option value="">Select project (optional)</option>
                   {projects.map((p) => (
@@ -340,11 +338,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
               <label className="block font-bold text-[#091E42] mb-1.5">
                 Duration
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
                 wrapperClassName="block w-full"
-                className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value={30}>30 minutes</option>
                 <option value={45}>45 minutes (Recommended)</option>
@@ -480,11 +477,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
               <label className="block font-bold text-[#091E42] mb-1.5">
                 Estimated Project Scale
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={projectScale}
                 onChange={(e) => setProjectScale(e.target.value as any)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value="SMALL">Small (1 - 20 screens)</option>
                 <option value="MEDIUM">Medium (21 - 100 screens)</option>
@@ -497,11 +493,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
               <label className="block font-bold text-[#091E42] mb-1.5">
                 Request Priority
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as MeetingPriority)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] text-xs"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium (Standard)</option>

@@ -299,10 +299,9 @@ export const OrganizationMembersPage: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 w-full md:w-auto shrink-0">
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
             >
               <option value="ALL">All Roles</option>
               <option value="Partner Lead">Partner Lead</option>
@@ -312,10 +311,9 @@ export const OrganizationMembersPage: React.FC = () => {
               <option value="Viewer">Viewer</option>
             </NativeSelect>
 
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
             >
               <option value="ALL">All Statuses</option>
               <option value="Active">Active</option>
@@ -506,11 +504,10 @@ export const OrganizationMembersPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Assigned Role</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 <option value="Modernization Engineer">Modernization Engineer</option>
                 <option value="Enterprise Architect">Enterprise Architect</option>
@@ -554,11 +551,10 @@ export const OrganizationMembersPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Select New Role</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={newSelectedRole}
                 onChange={(e) => setNewSelectedRole(e.target.value)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 <option value="Partner Lead">Partner Lead</option>
                 <option value="Enterprise Architect">Enterprise Architect</option>
@@ -607,11 +603,10 @@ export const OrganizationMembersPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Lock Reason</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={lockReason}
                 onChange={(e) => setLockReason(e.target.value)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
               >
                 <option value="Security policy violation / Suspicious activity">Security policy violation / Suspicious activity</option>
                 <option value="Temporary access suspension">Temporary access suspension</option>
@@ -621,11 +616,10 @@ export const OrganizationMembersPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Lock Duration</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={lockDuration}
                 onChange={(e) => setLockDuration(e.target.value)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
               >
                 <option value="24_HOURS">24 Hours</option>
                 <option value="7_DAYS">7 Days</option>
@@ -915,10 +909,9 @@ export const OrganizationTeamsPage: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 w-full md:w-auto shrink-0">
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value)}
-              className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
             >
               <option value="ALL">All Disciplines</option>
               <option value="CONVERSION">Conversion & Code Generation</option>
@@ -1048,11 +1041,10 @@ export const OrganizationTeamsPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Discipline / Kind</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={newTeamKind}
                 onChange={(e) => setNewTeamKind(e.target.value)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
               >
                 <option value="CONVERSION">Conversion & Code Generation</option>
                 <option value="VALIDATION">Rule-Based QA & Validation</option>
@@ -1062,11 +1054,10 @@ export const OrganizationTeamsPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Squad Lead</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={newTeamLead}
                 onChange={(e) => setNewTeamLead(e.target.value)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white"
               >
                 {members.map((m) => (
                   <option key={m.id} value={m.name}>
@@ -1164,11 +1155,10 @@ export const OrganizationTeamsPage: React.FC = () => {
           <form noValidate onSubmit={handleSaveAssignedProject} className="space-y-4">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#091E42] block">Select Modernization Workspace</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={selectedProjectName}
                 onChange={(e) => setSelectedProjectName(e.target.value)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2 text-xs border border-[#D9E2EC] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.name}>
@@ -1281,10 +1271,9 @@ export const OrganizationProjectsPage: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 w-full md:w-auto shrink-0">
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
             >
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active</option>
@@ -1966,10 +1955,9 @@ export const OrganizationAnalyticsPage: React.FC = () => {
         title="Organisation Analytics"
         actions={
           <div className="flex items-center space-x-2">
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={timeframe}
               onChange={(e) => setTimeframe(e.target.value)}
-              className="bg-white border border-[#D9E2EC] rounded-xl px-3 py-1.5 text-xs text-[#091E42] focus:outline-none"
             >
               <option value="7d">Last 7 Days</option>
               <option value="30d">Last 30 Days</option>
@@ -2249,13 +2237,12 @@ export const OrganizationAuditLogsPage: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 w-full md:w-auto shrink-0">
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={actionFilter}
               onChange={(e) => {
                 setActionFilter(e.target.value);
                 setCursor(undefined);
               }}
-              className="bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl px-3 py-2 text-xs text-[#091E42] focus:outline-none"
             >
               <option value="ALL">All Event Types</option>
               <option value="PROJECT_CREATED">Project Creation</option>

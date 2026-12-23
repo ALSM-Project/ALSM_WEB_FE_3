@@ -204,12 +204,11 @@ export const WorkspaceContactPage: React.FC = () => {
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#091E42] mb-1.5">
                     Request Type
                   </label>
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     name="requestType"
                     value={formData.requestType}
                     onChange={handleChange}
                     wrapperClassName="block w-full"
-                    className="px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all cursor-pointer"
                   >
                     <option value="LIMIT_UPGRADE">Capacity & Screen Limit Upgrade</option>
                     <option value="CUSTOM_PARSER">Custom BMS / COBOL Parser</option>
@@ -224,12 +223,11 @@ export const WorkspaceContactPage: React.FC = () => {
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-[#091E42] mb-1.5">
                   Target Capacity Needed
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   name="targetLimit"
                   value={formData.targetLimit}
                   onChange={handleChange}
                   wrapperClassName="block w-full"
-                  className="px-3.5 py-2.5 bg-[#F7F9FC] border border-[#D9E2EC] rounded-xl text-xs text-[#091E42] focus:bg-white focus:border-focus focus:ring-2 focus:ring-focus/20 outline-none transition-all cursor-pointer"
                 >
                   <option value="50_SCREENS">50 Screens / Programs</option>
                   <option value="100_SCREENS">100+ Screens / Programs</option>

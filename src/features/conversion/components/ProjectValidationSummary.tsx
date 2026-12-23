@@ -14,7 +14,6 @@ import { Pagination } from '@/shared/ui/Pagination';
 import {
   useBulkTriggerAiValidation,
   useProjectValidationSummary,
-  useRunProjectStaticValidation,
 } from '../queries/useValidation';
 import type { ProjectValidationProgramRow } from '../services/validation.service';
 
@@ -33,7 +32,6 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
 }) => {
   const summaryQuery = useProjectValidationSummary(projectId);
   const bulkTrigger = useBulkTriggerAiValidation(projectId);
-  const staticCheck = useRunProjectStaticValidation(projectId);
   const [filter, setFilter] = useState<SummaryFilter>('ALL');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -140,26 +138,14 @@ export const ProjectValidationSummary: React.FC<ProjectValidationSummaryProps> =
             <span>
               {(summary.notValidated ?? 0) > 0 && `${summary.notValidated} not validated · `}
               {(summary.staleCount ?? 0) > 0 && `${summary.staleCount} stale · `}
-              {(summary.waitingForRateLimit ?? 0) > 0 && 'Quota window active (20 req/min/org)'}
+              {(summary.waitingForRateLimit ?? 0) > 0 && 'Waiting for the AI quota window (per-minute or daily limit); queued programs resume automatically'}
             </span>
           ) : (
             <span className="text-emerald-700 font-medium">All eligible programs validated.</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={staticCheck.isPending || (summary?.eligibleForValidation ?? 0) === 0}
-            onClick={() => staticCheck.mutate()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
-          >
-            {staticCheck.isPending ? (
-              <LoaderCircle className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <CheckCircle2 className="w-3.5 h-3.5" />
-            )}
-            <span>Run Fast Static Check</span>
-          </button>
+      
           {(summary?.failed ?? 0) > 0 && (
             <button
               type="button"

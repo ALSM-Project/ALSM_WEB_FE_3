@@ -581,10 +581,10 @@ export const UploadSourcePage: React.FC = () => {
           {userProjects.length > 0 && (
             <div className="flex items-center gap-2 bg-white pl-3 py-1.5 rounded-lg border border-[#E2E8F0] shadow-2xs min-w-0">
               <span className="text-xs font-semibold text-[#64748B]">Project:</span>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={activeProjectId}
                 onChange={(e) => setSelectedProjectId(e.target.value)}
-                className="text-xs font-bold text-[#0F172A] bg-transparent focus:outline-none cursor-pointer"
+                className="font-bold"
               >
                 {userProjects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -832,7 +832,11 @@ export const UploadSourcePage: React.FC = () => {
       {isUploading && (
         <div className="bg-white border border-slate-200 p-4 rounded-xl space-y-2 shadow-sm">
           <div className="flex justify-between items-center text-xs font-semibold">
-            <span className="text-brand-600">File Transfer Progress — {uploadLabel || 'Uploading…'}</span>
+            <span className="text-brand-600">
+              {uploadProgress >= 100
+                ? 'File transfer complete — registering programs on the server, this can take up to a minute…'
+                : `File Transfer Progress — ${uploadLabel || 'Uploading…'}`}
+            </span>
             <div className="flex items-center space-x-3">
               <span className="text-slate-700">{uploadProgress}%</span>
               <button
@@ -845,7 +849,13 @@ export const UploadSourcePage: React.FC = () => {
               </button>
             </div>
           </div>
-          <ProgressBar progress={uploadProgress} color="indigo" />
+          {uploadProgress >= 100 ? (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-busy="true">
+              <div className="h-full w-full animate-pulse rounded-full bg-indigo-400/70" />
+            </div>
+          ) : (
+            <ProgressBar progress={uploadProgress} color="indigo" />
+          )}
         </div>
       )}
 
@@ -855,12 +865,23 @@ export const UploadSourcePage: React.FC = () => {
             <span className="text-[#091E42]">
               Background Processing Progress ({backgroundSession.status.replace('_', ' ')})
             </span>
-            <span className="text-slate-700">{backgroundSession.summary.processingPercent}%</span>
+            <span className="text-slate-700">
+              {backgroundSession.status === 'PROCESSING' && backgroundSession.summary.ready === 0
+                ? 'Registering programs…'
+                : `${backgroundSession.summary.processingPercent}%`}
+            </span>
           </div>
-          <ProgressBar
-            progress={backgroundSession.summary.processingPercent}
-            color={backgroundSession.status === 'PARTIAL_FAILED' ? 'rose' : 'emerald'}
-          />
+          {backgroundSession.status === 'PROCESSING' && backgroundSession.summary.ready === 0 ? (
+            // Files are registered as one batch, so there is no per-file progress to show until it finishes.
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-busy="true">
+              <div className="h-full w-full animate-pulse rounded-full bg-emerald-400/70" />
+            </div>
+          ) : (
+            <ProgressBar
+              progress={backgroundSession.summary.processingPercent}
+              color={backgroundSession.status === 'PARTIAL_FAILED' ? 'rose' : 'emerald'}
+            />
+          )}
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1 text-[11px] text-slate-600">
             <div>Total: <span className="font-bold text-slate-900">{backgroundSession.summary.totalFiles}</span></div>
             <div>Transferred: <span className="font-bold text-slate-900">{backgroundSession.summary.transferred}</span></div>

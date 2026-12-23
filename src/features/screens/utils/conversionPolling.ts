@@ -2,6 +2,40 @@ import type { LegacyScreen } from '../types/screen';
 
 /** How often the list is refreshed while a conversion is running. */
 export const POLL_INTERVAL_MS = 3000;
+/** Above this many programs the list is refreshed less often: every refresh moves the whole list. */
+export const LARGE_LIST_THRESHOLD = 200;
+export const LARGE_LIST_POLL_INTERVAL_MS = 10000;
+/** On a large list only the changed screens are fetched; every Nth refresh is a full one (picks up deletions). */
+export const FULL_REFRESH_EVERY = 6;
+
+/** Refresh interval for a list of this size. */
+export const pollIntervalFor = (count: number): number =>
+  count > LARGE_LIST_THRESHOLD ? LARGE_LIST_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
+
+/** Newest `updatedAt` among the screens (ISO text), the cursor for a "changed since" refresh. */
+export function latestUpdatedAt(assets: LegacyScreen[]): string | undefined {
+  let latest: string | undefined;
+  let latestMs = -Infinity;
+  for (const asset of assets) {
+    const ms = asset.updatedAt ? Date.parse(asset.updatedAt) : NaN;
+    if (!Number.isNaN(ms) && ms > latestMs) {
+      latestMs = ms;
+      latest = asset.updatedAt;
+    }
+  }
+  // A little overlap so a change written at the same instant is never missed; merging is idempotent.
+  return latest ? new Date(latestMs - 2000).toISOString() : undefined;
+}
+
+/** Puts the changed screens into the list: known ones are replaced in place, new ones go first. */
+export function mergeChangedScreens(current: LegacyScreen[], changed: LegacyScreen[]): LegacyScreen[] {
+  if (changed.length === 0) return current;
+  const byId = new Map(changed.map((screen) => [screen.id, screen]));
+  const merged = current.map((screen) => byId.get(screen.id) ?? screen);
+  const known = new Set(current.map((screen) => screen.id));
+  const added = changed.filter((screen) => !known.has(screen.id));
+  return added.length ? [...added, ...merged] : merged;
+}
 /** A screen the backend still shows as unfinished this long after it was sent is given up on. */
 export const TRACK_MAX_MS = 30 * 60 * 1000;
 /** A screen that was already finished when it was sent again waits this long for its new job to start. */

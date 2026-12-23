@@ -629,23 +629,23 @@ const ExportCodeContent: React.FC = () => {
                   {isCobol ? 'Java version' : 'React version'}
                 </label>
                 {isCobol ? (
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     id="export-runtime"
                     value={frameworkTarget}
                     onChange={(e) => setFrameworkTarget(e.target.value as FrameworkTarget)}
                     wrapperClassName="block w-full"
-                    className="bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-focus focus:outline-none"
+                    className="font-semibold"
                   >
                     <option value="java-17">Java 17 (LTS)</option>
                     <option value="java-21">Java 21 (LTS)</option>
                   </NativeSelect>
                 ) : (
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     id="export-runtime"
                     value={frameworkTarget}
                     onChange={(e) => setFrameworkTarget(e.target.value as FrameworkTarget)}
                     wrapperClassName="block w-full"
-                    className="bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-focus focus:outline-none"
+                    className="font-semibold"
                   >
                     <option value="react-19">React 19.x (Modern with Compiler)</option>
                     <option value="react-18">React 18.2.0 (Stable LTS)</option>

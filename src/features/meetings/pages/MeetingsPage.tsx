@@ -690,11 +690,10 @@ export const MeetingsPage: React.FC = () => {
                 <label className="block text-[10px] font-bold uppercase text-[#6B778C] mb-1">
                   Meeting Type
                 </label>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={selectedType}
                   onChange={(e) => setSelectedType(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
                 >
                   <option value="ALL">All Types</option>
                   {(consultationTypes.length > 0
@@ -715,11 +714,10 @@ export const MeetingsPage: React.FC = () => {
                 <label className="block text-[10px] font-bold uppercase text-[#6B778C] mb-1">
                   Related Project
                 </label>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={selectedProject}
                   onChange={(e) => setSelectedProject(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
                 >
                   <option value="ALL">All Projects</option>
                   {projects.map((p) => (
@@ -755,11 +753,10 @@ export const MeetingsPage: React.FC = () => {
                   <label className="block text-[10px] font-bold uppercase text-[#6B778C] mb-1">
                     Sort Order
                   </label>
-                  <NativeSelect
+                  <NativeSelect variant="compact"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as 'newest' | 'upcoming')}
                     wrapperClassName="block w-full"
-                    className="h-8 px-2.5 bg-[#F8FAFC] border border-[#DFE3E8] rounded-lg text-[#091E42]"
                   >
                     <option value="newest">Newest Created</option>
                     <option value="upcoming">Scheduled Date</option>

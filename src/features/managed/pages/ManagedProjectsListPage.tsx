@@ -109,10 +109,9 @@ export const ManagedProjectsListPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <NativeSelect
+          <NativeSelect variant="compact"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-focus"
           >
             <option value="ALL">All Conversion Engines</option>
             <option value="BMS_DSPF_TO_FRONTEND">IBM 3270 BMS & DSPF</option>

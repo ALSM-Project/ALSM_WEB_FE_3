@@ -174,7 +174,7 @@ export const ContactPage: React.FC = () => {
                   <label htmlFor="subject" className="alsm-contact-label">
                     Subject
                   </label>
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     id="subject"
                     name="subject"
                     value={formData.subject}

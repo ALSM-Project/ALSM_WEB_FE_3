@@ -568,11 +568,10 @@ export const CreateContractWizardPage: React.FC = () => {
 
               <div>
                 <label className="text-xs font-semibold text-[#0F172A] block mb-1">Service Tier</label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={planTier}
                   onChange={(e) => setPlanTier(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] focus:bg-white focus:outline-none"
                 >
                   <option value="Enterprise Core Modernization">Enterprise Core Modernization</option>
                   <option value="Tier-1 Mission Critical Banking">Tier-1 Mission Critical Banking</option>
@@ -763,11 +762,10 @@ export const CreateContractWizardPage: React.FC = () => {
 
                   <div>
                     <label className="text-xs font-semibold text-[#0F172A] block mb-1">Currency</label>
-                    <NativeSelect
+                    <NativeSelect variant="default"
                       value={currency}
                       onChange={(e) => setCurrency(e.target.value)}
                       wrapperClassName="block w-full"
-                      className="px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] focus:bg-white"
                     >
                       <option value="VND">Vietnamese Dong (VND)</option>
                       <option value="USD">US Dollar (USD)</option>

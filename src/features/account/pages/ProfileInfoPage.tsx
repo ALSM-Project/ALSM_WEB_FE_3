@@ -179,11 +179,11 @@ export const ProfileInfoPage: React.FC = () => {
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                 <Clock className="w-4 h-4" />
               </div>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
                 wrapperClassName="block w-full"
-                className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
+                className="pl-10"
               >
                 <option value="Asia/Ho_Chi_Minh">UTC+07:00 (Bangkok, Hanoi, Jakarta)</option>
                 <option value="Asia/Tokyo">UTC+09:00 (Tokyo, Seoul)</option>
@@ -203,11 +203,11 @@ export const ProfileInfoPage: React.FC = () => {
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                 <Globe className="w-4 h-4" />
               </div>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
                 wrapperClassName="block w-full"
-                className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg pl-10 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
+                className="pl-10"
               >
                 <option value="en">English (United States)</option>
                 <option value="vi">Vietnamese</option>

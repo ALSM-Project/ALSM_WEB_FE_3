@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -468,12 +469,12 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {completedEntries.length > 1 && (
-              <NativeSelect
+              <NativeSelect variant="compact"
                 aria-label="Select program scope for AI validation"
                 value={selectedScope}
                 disabled={isAiRunning}
                 onChange={(e) => setSelectedScope(e.target.value)}
-                className="h-9 px-3 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:border-focus"
+                className="h-9"
               >
                 <option value="ALL">All Completed Programs ({completedEntries.length})</option>
                 {completedEntries.map((entry) => (
@@ -700,52 +701,16 @@ export const ValidateBuildView: React.FC<ValidateBuildViewProps> = ({
                 </tbody>
               </table>
             </div>
-            <div className="px-4 pt-3 pb-1 border-t border-[#E5EAF0] flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-600 font-medium">
-              <div className="flex items-center space-x-3">
-                <span>
-                  Showing {totalEntries === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + pageSize, totalEntries)} of {totalEntries} programs
-                </span>
-                <div className="flex items-center space-x-1.5">
-                  <span className="text-xs text-slate-600 font-medium">Per page:</span>
-                  <NativeSelect
-                    aria-label="Programs per page"
-                    value={pageSize}
-                    onChange={(e) => changePageSize(Number(e.target.value))}
-                    className="bg-white border border-[#D9E2EC] rounded-md px-2 py-1 text-xs font-semibold text-[#091E42]"
-                  >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
-                  </NativeSelect>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={effectivePage <= 1}
-                  className="text-xs px-2.5 py-1"
-                >
-                  Previous
-                </Button>
-                <span className="px-2 text-xs font-bold text-[#091E42]">
-                  Page {effectivePage} of {totalPages}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={effectivePage >= totalPages}
-                  className="text-xs px-2.5 py-1"
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+            <Pagination
+              page={effectivePage}
+              pageSize={pageSize}
+              total={totalEntries}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={changePageSize}
+              pageSizeOptions={[10, 20, 50]}
+              itemLabel="programs"
+              className="rounded-b-lg"
+            />
           </div>
         )}
       </div>
