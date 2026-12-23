@@ -334,10 +334,9 @@ export const ContractsDashboardPage: React.FC = () => {
               <Filter className="w-3.5 h-3.5" />
               <span>Service:</span>
             </div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={serviceFilter}
               onChange={(e) => setServiceFilter(e.target.value)}
-              className="h-8 px-2.5 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-focus/20"
             >
               <option value="ALL">All Service Modes</option>
               <option value="SELF_SERVICE">Platform-Based Modernization</option>

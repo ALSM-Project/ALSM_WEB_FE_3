@@ -7,7 +7,7 @@ export interface ModalProps {
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl';
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -33,12 +33,18 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen) return null;
 
+  // Widths as values, capped to the viewport inline. Two Tailwind max-w classes on one element do not combine:
+  // the one generated last wins, which made every modal as wide as the screen.
   const maxWidths = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    '2xl': 'max-w-2xl',
+    sm: '24rem',
+    md: '28rem',
+    lg: '32rem',
+    xl: '36rem',
+    '2xl': '42rem',
+    '3xl': '48rem',
+    '4xl': '56rem',
+    '5xl': '64rem',
+    '6xl': '72rem',
   };
 
   return createPortal(
@@ -48,7 +54,8 @@ export const Modal: React.FC<ModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidths[maxWidth]} max-w-[calc(100vw-1.5rem)] bg-white border border-[#D9E2EC] rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_rgba(9,30,66,0.15)] overflow-hidden flex flex-col max-h-[90dvh] my-auto animate-scaleUp`}
+        style={{ maxWidth: `min(${maxWidths[maxWidth] ?? maxWidths.md}, calc(100vw - 1.5rem))` }}
+        className={`w-full bg-white border border-[#D9E2EC] rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_rgba(9,30,66,0.15)] overflow-hidden flex flex-col max-h-[90dvh] my-auto animate-scaleUp`}
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}

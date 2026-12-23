@@ -334,11 +334,11 @@ export const CompanyLegalProfilePage: React.FC = () => {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                     Enterprise Operating Status
                   </label>
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     value={companyStatus}
                     onChange={(e) => setCompanyStatus(e.target.value)}
                     wrapperClassName="block w-full"
-                    className="h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus shadow-2xs"
+                    className="shadow-2xs"
                   >
                     <option value="ACTIVE">ACTIVE / Operating</option>
                     <option value="PENDING_VERIFICATION">PENDING_VERIFICATION / Pending Verification</option>

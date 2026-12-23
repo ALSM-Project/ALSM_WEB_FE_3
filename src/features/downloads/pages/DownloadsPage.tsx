@@ -105,10 +105,9 @@ export const DownloadsPage: React.FC = () => {
           />
         </div>
 
-        <NativeSelect
+        <NativeSelect variant="compact"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-focus"
         >
           <option value="ALL">All Package Types</option>
           <option value="FULL_MODERNIZATION_PACKAGE">Full Modernization Packages</option>

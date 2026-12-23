@@ -1233,12 +1233,11 @@ export const ConversationsPage: React.FC = () => {
                     <strong>Contract &amp; Billing</strong> or <strong>Technical Support</strong> for account-level inquiries.
                   </div>
                 ) : (
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     required
                     value={newForm.projectId}
                     onChange={(e) => setNewForm({ ...newForm, projectId: e.target.value })}
                     wrapperClassName="block w-full"
-                    className="px-3 py-2 text-xs border border-[#DFE3E8] rounded-lg focus:outline-none focus:border-focus text-[#091E42] bg-white"
                   >
                     <option value="">Select a project...</option>
                     {projects.map((p) => (

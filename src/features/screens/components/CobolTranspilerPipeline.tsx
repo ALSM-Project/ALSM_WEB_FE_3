@@ -17,6 +17,8 @@ interface CobolTranspilerPipelineProps {
   convertedCount: number;
   failedCount: number;
   processingCount: number;
+  /** True until the first program list has arrived, so an empty list is not shown as "No programs". */
+  loading?: boolean;
   missingCopybooks?: string[];
   diagnosticsWarnings?: string[];
 }
@@ -26,6 +28,7 @@ export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = (
   convertedCount,
   failedCount,
   processingCount,
+  loading = false,
   missingCopybooks = [],
   diagnosticsWarnings = [],
 }) => {
@@ -42,7 +45,9 @@ export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = (
     ? 'COMPLETED'
     : 'PENDING';
 
-  const headerBadge = !hasPrograms
+  const headerBadge = !hasPrograms && loading
+    ? { dot: 'bg-blue-500 animate-pulse', text: 'Loading programs…' }
+    : !hasPrograms
     ? { dot: 'bg-slate-400', text: 'No programs uploaded' }
     : processingCount > 0
     ? { dot: 'bg-blue-500 animate-pulse', text: `Converting (${processingCount} in progress)` }
@@ -60,6 +65,8 @@ export const CobolTranspilerPipeline: React.FC<CobolTranspilerPipelineProps> = (
       status: hasPrograms ? 'COMPLETED' : 'PENDING',
       summary: hasPrograms
         ? `${programsCount} COBOL program(s) registered in workspace.`
+        : loading
+        ? 'Reading project programs…'
         : 'Awaiting source file ingestion.',
       errors: 0,
       warnings: 0,

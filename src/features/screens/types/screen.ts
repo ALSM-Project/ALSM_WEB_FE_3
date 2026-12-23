@@ -11,6 +11,8 @@ export interface LegacyScreen {
   status: ScreenStatus;
   framework: TargetFramework;
   lastUpdated: string;
+  /** Raw ISO time of the last change, used to ask the backend only for what changed. */
+  updatedAt?: string;
   path?: string;
   sizeKb?: number;
   /** Storage reference returned by the real conversion-sources upload endpoint, if this screen was uploaded (not seed/mock data). */

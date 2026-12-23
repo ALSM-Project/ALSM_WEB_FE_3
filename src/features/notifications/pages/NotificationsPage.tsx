@@ -216,11 +216,11 @@ export const NotificationsPage: React.FC = () => {
           ))}
         </div>
 
-        <NativeSelect
+        <NativeSelect variant="compact"
           aria-label="Category filter"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | NotificationCategory)}
-          className="h-8 px-2.5 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] outline-none focus:border-focus"
+          className="font-medium"
         >
           {CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>

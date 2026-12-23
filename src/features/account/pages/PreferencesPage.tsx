@@ -49,11 +49,10 @@ export const PreferencesPage: React.FC = () => {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Workspace Display Density
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={displayDensity}
                   onChange={(e) => setDisplayDensity(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                 >
                   <option value="comfortable">Comfortable (Enterprise Standard)</option>
                   <option value="compact">Compact (High-Density AST Inspector)</option>
@@ -141,11 +140,10 @@ export const PreferencesPage: React.FC = () => {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                     Target Framework Default
                   </label>
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     value={defaultFramework}
                     onChange={(e) => setDefaultFramework(e.target.value as 'REACT' | 'JAVA')}
                     wrapperClassName="block w-full"
-                    className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                   >
                     <option value="REACT">React 19 (TypeScript)</option>
                     <option value="JAVA">Java 17 (Spring Boot)</option>
@@ -156,11 +154,10 @@ export const PreferencesPage: React.FC = () => {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                     Code Editor Theme
                   </label>
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     value={editorTheme}
                     onChange={(e) => setEditorTheme(e.target.value)}
                     wrapperClassName="block w-full"
-                    className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                   >
                     <option value="dark">Deep Navy (#0B132B)</option>
                     <option value="light">Clean Light (#FFFFFF)</option>
@@ -197,11 +194,10 @@ export const PreferencesPage: React.FC = () => {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Inactivity Auto-Logout Timeout
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={sessionTimeout}
                   onChange={(e) => setSessionTimeout(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="h-11 bg-white border border-slate-200 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:border-focus focus:ring-[3px] focus:ring-focus transition-all shadow-xs"
                 >
                   <option value="15">15 minutes</option>
                   <option value="30">30 minutes (Recommended)</option>

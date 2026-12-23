@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -588,6 +588,7 @@ export const ConvertScreenPage: React.FC = () => {
     };
   }, [files, job]);
 
+  const remediationRequest = useRef(0);
   const [isRemediating, setIsRemediating] = useState(false);
   const [remediationMsg, setRemediationMsg] = useState<string | null>(null);
   const [remediationRun, setRemediationRun] = useState<
@@ -598,6 +599,20 @@ export const ConvertScreenPage: React.FC = () => {
     setRemediationRun(null);
     setRemediationMsg(null);
     setIsRemediating(false);
+    return () => { remediationRequest.current++; };
+  }, [projectId, screenId]);
+
+  // A patch proposed earlier (or in another session) is still waiting for approval after a reload.
+  useEffect(() => {
+    if (!projectId || !screenId) return;
+    let cancelled = false;
+    conversionService
+      .getLatestAiRemediation(projectId, screenId)
+      .then((run) => {
+        if (!cancelled && run?.status === 'AWAITING_APPROVAL') setRemediationRun(run);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
   }, [projectId, screenId]);
 
   const aiInfo = useMemo(
@@ -618,75 +633,97 @@ export const ConvertScreenPage: React.FC = () => {
 
   const handleApplyAiRemediation = async () => {
     if (!projectId || !screenId || isRemediating || !canRunAiFix) return;
+    const requestId = ++remediationRequest.current;
     setIsRemediating(true);
     setRemediationMsg('Queued AI remediation run...');
     try {
       const initialRun = await conversionService.aiRemediate(projectId, screenId);
+      if (requestId !== remediationRequest.current) return;
       setRemediationRun(initialRun);
 
-      let attempts = 0;
-      const pollInterval = setInterval(async () => {
-        if (typeof document !== 'undefined' && document.hidden) return;
+      const stageLabels: Record<string, string> = {
+        QUEUED: 'Analyzing syntax...',
+        PREPARING_CONTEXT: 'Analyzing syntax...',
+        AI_ANALYZING: 'Generating fix...',
+        VALIDATING_PATCH: 'Validating patch...',
+        RECONVERTING: 'Re-converting...',
+        COMPLETED: 'Re-converting...',
+        REQUIRES_REVIEW: 'Re-converting...',
+      };
+
+      for (let attempts = 0; attempts < 375;) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        if (requestId !== remediationRequest.current) return;
+        if (document.hidden) continue;
         attempts++;
         try {
           const latestRun = await conversionService.getLatestAiRemediation(projectId, screenId);
-          if (latestRun) {
-            setRemediationRun(latestRun);
-            const stageLabels: Record<string, string> = {
-              QUEUED: 'Analyzing syntax...',
-              PREPARING_CONTEXT: 'Analyzing syntax...',
-              AI_ANALYZING: 'Generating fix...',
-              VALIDATING_PATCH: 'Validating patch...',
-              RECONVERTING: 'Re-converting...',
-            };
-            if (stageLabels[latestRun.status]) {
-              setRemediationMsg(stageLabels[latestRun.status]);
-            }
-            if (latestRun.status === 'FAILED') {
-              clearInterval(pollInterval);
-              setIsRemediating(false);
-              setRemediationMsg(
-                `AI remediation failed (${latestRun.errorCode || 'ERROR'}): ${latestRun.errorMessage || 'Unknown error'}`,
-              );
-              return;
-            }
+          if (requestId !== remediationRequest.current) return;
+          if (!latestRun) continue;
+          if (latestRun.runId !== initialRun.runId) {
+            setRemediationMsg('A newer AI remediation run exists. Select AI Fix to check its status.');
+            return;
           }
 
-          const updatedJob = await conversionService.getLatestConversion(projectId, screenId);
-          if (updatedJob?.status === 'COMPLETED') {
-            clearInterval(pollInterval);
-            setIsRemediating(false);
+          setRemediationRun(latestRun);
+          if (stageLabels[latestRun.status]) setRemediationMsg(stageLabels[latestRun.status]);
+          if (latestRun.status === 'AWAITING_APPROVAL') {
+            setRemediationMsg('AI patch is ready. Review the changes below, then approve it to apply the patch and re-run the conversion.');
+            return;
+          }
+          if (latestRun.status === 'FAILED') {
             setRemediationMsg(
-              latestRun?.requiresReview
+              `AI remediation failed (${latestRun.errorCode || 'ERROR'}): ${latestRun.errorMessage || 'Unknown error'}`,
+            );
+            return;
+          }
+          if (!latestRun.conversionJobId) continue;
+          const updatedJob = await conversionService.getConversionJobById(latestRun.conversionJobId);
+          if (requestId !== remediationRequest.current) return;
+          if (updatedJob.status === 'COMPLETED') {
+            setRemediationMsg(
+              latestRun.requiresReview
                 ? 'Conversion completed (semantic review recommended for financial/numeric changes).'
-                : 'Conversion successful! Java Spring Boot components generated.',
+                : 'Conversion successful! Generated conversion components.',
             );
             await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
-          } else if (
-            updatedJob?.status === 'FAILED' &&
-            (!latestRun || latestRun.status === 'COMPLETED' || latestRun.status === 'REQUIRES_REVIEW')
-          ) {
-            clearInterval(pollInterval);
-            setIsRemediating(false);
-            setRemediationMsg(`Conversion failed: ${updatedJob.errorMessage || 'Unknown error'}`);
+            return;
+          }
+          if (['FAILED', 'DEAD', 'CANCELLED'].includes(updatedJob.status)) {
+            setRemediationMsg(`Conversion failed: ${updatedJob.errorMessage || updatedJob.status}`);
             await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
-          } else if (attempts >= 75) {
-            clearInterval(pollInterval);
-            setIsRemediating(false);
-            setRemediationMsg('AI remediation is still processing in the background. Refresh shortly.');
-            await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
+            return;
           }
         } catch {
-          if (attempts >= 75) {
-            clearInterval(pollInterval);
-            setIsRemediating(false);
-          }
+          // A transient polling failure can be retried without starting a second AI run.
         }
-      }, 800);
+      }
+
+      setRemediationMsg('AI remediation status is still pending. Refresh shortly.');
+      await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
     } catch (err: any) {
+      if (requestId !== remediationRequest.current) return;
       console.error('Failed to trigger AI remediation:', err);
-      setIsRemediating(false);
       setRemediationMsg(`Could not apply AI fix: ${err?.message || 'Connection error'}`);
+    } finally {
+      if (requestId === remediationRequest.current) setIsRemediating(false);
+    }
+  };
+
+
+  const handleApproveAiRemediation = async () => {
+    if (!projectId || !screenId || !remediationRun || isRemediating) return;
+    setIsRemediating(true);
+    setRemediationMsg('Applying the approved patch...');
+    try {
+      const applied = await conversionService.applyAiRemediation(projectId, screenId, remediationRun.runId);
+      setRemediationRun(applied);
+      setRemediationMsg('Patch applied. The conversion was started again.');
+      await queryClient.invalidateQueries({ queryKey: conversionKeys.all });
+    } catch (err: any) {
+      setRemediationMsg(`Could not apply the patch: ${err?.message || 'Connection error'}`);
+    } finally {
+      setIsRemediating(false);
     }
   };
 
@@ -871,7 +908,7 @@ export const ConvertScreenPage: React.FC = () => {
               <span className="w-3 h-3 rounded-full bg-amber-400"></span>
               <span className="w-3 h-3 rounded-full bg-emerald-400"></span>
               <div className="bg-white px-3 py-1 rounded-md border border-slate-200 text-slate-600 font-mono text-[11px] ml-1">
-                http://localhost:3000/{screenName.toLowerCase()}
+                http://localhost:3000/{screenName.toLowerCase().replace(/\.(bms|dspf|cob|cbl)$/i, '')}
               </div>
               {isCodeModified && (
                 <span className="bg-amber-50 text-amber-800 border border-amber-300 text-[10px] px-2 py-0.5 rounded font-mono font-medium">
@@ -1211,6 +1248,26 @@ export const ConvertScreenPage: React.FC = () => {
                 {aiInfo.description}
               </p>
             </div>
+
+            {remediationRun?.status === 'AWAITING_APPROVAL' && (
+              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">Approval needed before this patch is applied</p>
+                  <p className="mt-0.5 text-amber-800">
+                    This fix touches numeric, currency or CICS logic. Your source file is unchanged until you approve it.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={handleApproveAiRemediation}
+                  isLoading={isRemediating}
+                  disabled={isRemediating}
+                  className="text-xs font-bold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white shadow-xs shrink-0"
+                >
+                  Approve &amp; apply patch
+                </Button>
+              </div>
+            )}
 
             {/* Code Diff Before / After (Only shown when real validated patches exist from backend) */}
             {remediationRun?.patches && remediationRun.patches.length > 0 && (

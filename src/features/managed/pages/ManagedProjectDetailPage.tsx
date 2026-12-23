@@ -1,4 +1,4 @@
-import { NativeSelect } from '@/shared/ui/NativeSelect';
+import { Pagination } from '@/shared/ui/Pagination';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -17,8 +17,6 @@ import {
   Filter,
   FolderUp,
   Folder,
-  ChevronLeft,
-  ChevronRight,
   FileCheck,
   Upload,
 } from 'lucide-react';
@@ -439,67 +437,19 @@ export const ManagedProjectDetailPage: React.FC = () => {
 
                 {/* Pagination Controls */}
                 {totalScreenCount > 0 && (
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border border-[#E2E8F0] rounded-xl bg-[#F8FAFC]/50 text-xs text-[#64748B]">
-                    <div className="flex items-center gap-2">
-                      <span>Showing</span>
-                      <NativeSelect
-                        value={screenPageSize}
-                        onChange={(e) => {
-                          setScreenPageSize(Number(e.target.value));
-                          setScreenPage(1);
-                        }}
-                        className="px-2 py-1 bg-white border border-[#E2E8F0] rounded-md text-xs font-semibold text-[#0F172A] focus:outline-none cursor-pointer"
-                      >
-                        <option value={10}>10</option>
-                        <option value={20}>20</option>
-                        <option value={50}>50</option>
-                      </NativeSelect>
-                      <span>items per page</span>
-                      <span className="text-slate-300">|</span>
-                      <span>
-                        <strong>{screenStartIndex + 1}</strong> - <strong>{Math.min(screenStartIndex + screenPageSize, totalScreenCount)}</strong> of <strong>{totalScreenCount}</strong> files
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setScreenPage((p) => Math.max(1, p - 1))}
-                        disabled={safeScreenPage <= 1}
-                        className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                        title="Previous page"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-
-                      <div className="flex items-center gap-1 px-1">
-                        {Array.from({ length: totalScreenPages }, (_, i) => i + 1).map((pageNum) => (
-                          <button
-                            key={pageNum}
-                            type="button"
-                            onClick={() => setScreenPage(pageNum)}
-                            className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                              safeScreenPage === pageNum
-                                ? 'bg-primary text-white shadow-2xs'
-                                : 'bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-slate-50'
-                            }`}
-                          >
-                            {pageNum}
-                          </button>
-                        ))}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setScreenPage((p) => Math.min(totalScreenPages, p + 1))}
-                        disabled={safeScreenPage >= totalScreenPages}
-                        className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                        title="Next page"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
+                  <Pagination
+                    page={safeScreenPage}
+                    pageSize={screenPageSize}
+                    total={totalScreenCount}
+                    onPageChange={setScreenPage}
+                    onPageSizeChange={(size) => {
+                      setScreenPageSize(size);
+                      setScreenPage(1);
+                    }}
+                    pageSizeOptions={[10, 20, 50]}
+                    itemLabel="files"
+                    className="rounded-lg border border-[#E2E8F0]"
+                  />
                 )}
               </>
             ) : (

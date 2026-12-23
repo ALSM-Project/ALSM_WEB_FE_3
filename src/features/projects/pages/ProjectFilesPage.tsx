@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { notify } from '@/shared/ui/Toast';
@@ -24,8 +25,6 @@ import {
   RefreshCw,
   X,
   FileCode,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { projectService } from '../services/project.service';
 import { conversionService } from '@/features/conversion/services/conversion.service';
@@ -501,10 +500,10 @@ export const ProjectFilesPage: React.FC = () => {
           {projects.length > 0 && (
             <div className="flex items-center gap-2 bg-white pl-3 py-1.5 rounded-xl border border-[#E2E8F0] shadow-2xs min-w-0">
               <span className="text-xs font-semibold text-[#64748B]">Project:</span>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={selectedProjectId}
                 onChange={(e) => setSelectedProjectId(e.target.value)}
-                className="text-xs font-bold text-[#0F172A] bg-transparent focus:outline-none cursor-pointer"
+                className="font-bold"
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -858,81 +857,19 @@ export const ProjectFilesPage: React.FC = () => {
 
             {/* Pagination Controls */}
             {totalFilesCount > 0 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]/50 text-xs text-[#64748B]">
-                <div className="flex items-center gap-2">
-                  <span>Showing</span>
-                  <NativeSelect
-                    value={pageSize}
-                    onChange={(e) => {
-                      setPageSize(Number(e.target.value));
-                      setCurrentPage(1);
-                    }}
-                    className="px-2 py-1 bg-white border border-[#E2E8F0] rounded-md text-xs font-semibold text-[#0F172A] focus:outline-none cursor-pointer"
-                  >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
-                  </NativeSelect>
-                  <span>rows per page</span>
-                  <span className="text-slate-300">|</span>
-                  <span>
-                    <strong>{fileStartIndex + 1}</strong> - <strong>{Math.min(fileStartIndex + pageSize, totalFilesCount)}</strong> of <strong>{totalFilesCount}</strong> files
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={safeFilePage <= 1}
-                    className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                    title="Previous page"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-
-                  <div className="flex items-center gap-1 px-1">
-                    {Array.from({ length: totalFilePages }, (_, i) => i + 1).map((pageNum) => {
-                      if (
-                        totalFilePages > 7 &&
-                        pageNum !== 1 &&
-                        pageNum !== totalFilePages &&
-                        Math.abs(pageNum - safeFilePage) > 1
-                      ) {
-                        if (pageNum === 2 || pageNum === totalFilePages - 1) {
-                          return <span key={pageNum} className="px-1 text-slate-400">...</span>;
-                        }
-                        return null;
-                      }
-
-                      return (
-                        <button
-                          key={pageNum}
-                          type="button"
-                          onClick={() => setCurrentPage(pageNum)}
-                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            safeFilePage === pageNum
-                              ? 'bg-primary text-white shadow-2xs'
-                              : 'bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-slate-50'
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.min(totalFilePages, p + 1))}
-                    disabled={safeFilePage >= totalFilePages}
-                    className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                    title="Next page"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+              <Pagination
+                page={safeFilePage}
+                pageSize={pageSize}
+                total={totalFilesCount}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setCurrentPage(1);
+                }}
+                pageSizeOptions={[10, 20, 50]}
+                itemLabel="files"
+                className=""
+              />
             )}
           </div>
         </div>
@@ -1119,67 +1056,19 @@ export const ProjectFilesPage: React.FC = () => {
 
               {/* Deliverables Pagination Controls */}
               {totalDelivCount > 0 && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]/50 text-xs text-[#64748B]">
-                  <div className="flex items-center gap-2">
-                    <span>Showing</span>
-                    <NativeSelect
-                      value={delivPageSize}
-                      onChange={(e) => {
-                        setDelivPageSize(Number(e.target.value));
-                        setDelivPage(1);
-                      }}
-                      className="px-2 py-1 bg-white border border-[#E2E8F0] rounded-md text-xs font-semibold text-[#0F172A] focus:outline-none cursor-pointer"
-                    >
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value={50}>50</option>
-                    </NativeSelect>
-                    <span>packages per page</span>
-                    <span className="text-slate-300">|</span>
-                    <span>
-                      <strong>{delivStartIndex + 1}</strong> - <strong>{Math.min(delivStartIndex + delivPageSize, totalDelivCount)}</strong> of <strong>{totalDelivCount}</strong> deliverables
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setDelivPage((p) => Math.max(1, p - 1))}
-                      disabled={safeDelivPage <= 1}
-                      className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                      title="Previous page"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-
-                    <div className="flex items-center gap-1 px-1">
-                      {Array.from({ length: totalDelivPages }, (_, i) => i + 1).map((pageNum) => (
-                        <button
-                          key={pageNum}
-                          type="button"
-                          onClick={() => setDelivPage(pageNum)}
-                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            safeDelivPage === pageNum
-                              ? 'bg-primary text-white shadow-2xs'
-                              : 'bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-slate-50'
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setDelivPage((p) => Math.min(totalDelivPages, p + 1))}
-                      disabled={safeDelivPage >= totalDelivPages}
-                      className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                      title="Next page"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+                <Pagination
+                  page={safeDelivPage}
+                  pageSize={delivPageSize}
+                  total={totalDelivCount}
+                  onPageChange={setDelivPage}
+                  onPageSizeChange={(size) => {
+                    setDelivPageSize(size);
+                    setDelivPage(1);
+                  }}
+                  pageSizeOptions={[10, 20, 50]}
+                  itemLabel="deliverables"
+                  className=""
+                />
               )}
             </div>
           )}

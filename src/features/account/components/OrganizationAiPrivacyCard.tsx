@@ -108,7 +108,7 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
             >
               AI processing consent
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               id="org-ai-processing-policy"
               value={policy}
               onChange={(e) => {
@@ -120,7 +120,6 @@ export const OrganizationAiPrivacyCard: React.FC = () => {
                 }
               }}
               wrapperClassName="block w-full"
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
             >
               <option value="RULE_BASED_ONLY">
                 Rule-based only

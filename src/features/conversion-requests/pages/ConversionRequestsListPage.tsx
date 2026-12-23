@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -321,29 +322,20 @@ export const ConversionRequestsListPage: React.FC = () => {
 
         {/* ── Pagination Footer ──────────────────────────────────────────────── */}
         {(pagination.hasPreviousPage || pagination.hasNextPage) && (
-          <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
-            <span>
-              Showing {requests.length} request(s)
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => pagination.previousCursor && setCursor(pagination.previousCursor)}
-                disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
-                className="px-3 py-1 bg-white border border-[#CBD5E1] rounded-md disabled:opacity-50 hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => pagination.nextCursor && setCursor(pagination.nextCursor)}
-                disabled={!pagination.hasNextPage || !pagination.nextCursor}
-                className="px-3 py-1 bg-white border border-[#CBD5E1] rounded-md disabled:opacity-50 hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={1}
+            pageSize={10}
+            total={requests.length}
+            onPageChange={() => {}}
+            itemLabel="requests"
+            cursor={{
+              hasPrevious: Boolean(pagination.hasPreviousPage && pagination.previousCursor),
+              hasNext: Boolean(pagination.hasNextPage && pagination.nextCursor),
+              onPrevious: () => pagination.previousCursor && setCursor(pagination.previousCursor),
+              onNext: () => pagination.nextCursor && setCursor(pagination.nextCursor),
+            }}
+            className="rounded-b-lg"
+          />
         )}
       </div>
     </div>
